@@ -52,6 +52,8 @@ class Sim:
         lc = cfg["latency"]
         self.infl, self.hop_ms = lc["inflation"], lc["per_hop_ms"]
         self.extra_load = np.zeros(self.env.n)
+        self.drop_kind = cfg["adversary"]["kind"] if cfg["adversary"]["kind"] in ("drop_fraction", "selective_dos") else None
+        self.failed = []  # per round: fraction of user circuits killed by a dropping adversary
         self.state_hook = None  # optional callable(dict) invoked every round (theory checks)  # e.g. Byzantine client floods, filled by schemes/adversary
 
     def _msgs(self, t):
@@ -87,6 +89,25 @@ class Sim:
              + prop_latency_s(env.lat[ex], env.lon[ex], env.dest_lat[m.dest], env.dest_lon[m.dest], self.infl, self.hop_ms))
         return p + qdelay[g] + qdelay[mid] + qdelay[ex]
 
+    def _apply_drops(self, t, m, mids, exits, y):
+        """Adversaries that kill circuits (opt-in kinds only). drop_fraction: an adversarial relay drops a
+        fraction φ of the circuits through it (their load at it is not carried). selective_dos: an
+        adversarial exit kills every circuit whose guard is not adversarial."""
+        A = self.env.A
+        n = self.env.n
+        if self.drop_kind == "drop_fraction":
+            phi = self.cfg["adversary"].get("phi", 0.05)
+            r = np.random.default_rng([int(self.cfg["seed"]), 991, t]).random((2, m.N))
+            dm = A[mids] & (r[0] < phi)
+            de = A[exits] & (r[1] < phi) & ~dm
+            y = y - np.bincount(mids[dm], minlength=n) - np.bincount(exits[de | dm], minlength=n)
+            self.failed.append(float((dm | de).mean()) if m.N else 0.0)
+        else:
+            kill = A[exits] & ~A[m.guard]
+            y = y - np.bincount(exits[kill], minlength=n)
+            self.failed.append(float(kill.mean()) if m.N else 0.0)
+        return np.maximum(y, 0.0)
+
     def run(self, verbose=False):
         env, sch, rec = self.env, self.scheme, self.rec
         S = rec.series
@@ -110,6 +131,8 @@ class Sim:
             y = gl + ml + el + env.bg + self.extra_load
             if dummy is not None:
                 y = y + dummy
+            if self.drop_kind is not None:
+                y = self._apply_drops(t, m, mids, exits, y)
             c = env.c
             work = self.q + y
             q_new = np.maximum(0.0, work - c)
@@ -180,6 +203,8 @@ class Sim:
         out["last_gl"] = self.last_gl
         out["c0"] = env.c0
         out["synthetic"] = env.synthetic
+        if self.drop_kind is not None:
+            out["failed"] = np.array(self.failed)
         return out
 
 

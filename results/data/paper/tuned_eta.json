@@ -1,0 +1,25 @@
+{
+ "small": {
+  "scale": "small",
+  "tuned_eta": 0.0001,
+  "eta_max_strict": 5.164765422321397e-05,
+  "eta_unconstrained_best": 0.3,
+  "eta_max_load_weighted": 0.0012356502067250833,
+  "tuned_eta_load_weighted": 0.001,
+  "grid": [
+   0.0001,
+   0.0003,
+   0.001,
+   0.003,
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   3.0,
+   10.0,
+   30.0,
+   100.0
+  ]
+ }
+}

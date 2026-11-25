@@ -15,7 +15,7 @@ from .geo import haversine_km
 from .torweights import bw_weights, position_totals, position_weights
 
 PURPOSE = {"cap": 1, "bg": 2, "churn": 3, "clients": 4, "dir": 5, "adv": 6, "sample": 7, "scheme": 8,
-           "lat": 9, "ref": 10, "metrics": 11}
+           "lat": 9, "ref": 10, "metrics": 11, "probe": 12, "committee": 13}
 
 
 def rng_for(seed, purpose, *extra):

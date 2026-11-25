@@ -1,0 +1,461 @@
+"""The scheme of the paper "Decentralized No-Regret Routing for Anonymity Networks" (regretor_paper).
+
+Per chooser and window (paper Algorithm 1): probe relays of the pool with probability
+q(u) = min(1, max(B·π̄(u), q_min)); reading X = round-trip cost-to-go through u (and, for a guard,
+through an exit drawn from u's current list), capped at X_max; unbiased estimate ℓ̂ = X/(X_max q).
+Constant-step Hedge σ̃ ∝ σ·exp(-η ℓ̂), earned-share budget c ← min(Γ, c + γ − e), committee reference
+(seat-weighted median of a sortition sample of lists), and KL projection onto the box
+[e^-θ π̄, π̄(1 + min(e^θ − 1, c + γ))]. Every list clients use is certified (inside its box) unless the
+chooser's witnesses are captured. Guards are chosen as in Tor (vanilla) in every arm.
+
+Readings never use self-reported quantities: they are computed from the true queueing state.
+Every option is a key in PAPER_DEFAULTS (schemes/__init__.py) so it can be switched off for ablations.
+"""
+import numpy as np
+
+from ..band import kl_project_bounds, median_reference, normalize, weighted_median_reference
+from ..env import rng_for
+from ..geo import prop_latency_s
+from ..metrics import per_hop_slowdown
+from ..sampling import StackedSampler
+from .base import Scheme
+
+
+def probe_estimate(X, q, X_max):
+    """Unbiased loss estimate of a probed relay: X/(X_max q) (0 for unprobed relays)."""
+    return np.minimum(X, X_max) / (X_max * q)
+
+
+def budget_upper(ref, credit, theta, gamma):
+    """Upper limit of the box under the earned-share budget: π̄(1 + min(e^θ − 1, c + γ))."""
+    return ref * (1.0 + np.minimum(np.exp(theta) - 1.0, credit + gamma))
+
+
+def budget_step(sigma, ref, credit, gamma, Gamma):
+    """Credit update after a window: c ← min(Γ, c + γ − e), e = (σ/π̄ − 1)^+. Returns (credit, e)."""
+    e = np.maximum(0.0, np.divide(sigma, ref, out=np.ones_like(sigma), where=ref > 0) - 1.0)
+    return np.clip(credit + gamma - e, 0.0, Gamma), e
+
+
+class PaperPool:
+    def __init__(self, sch, name, choosers, succs, prior, theta):
+        self.sch, self.name = sch, name
+        pc = sch.pc
+        env = sch.env
+        self.ch = np.asarray(choosers)
+        self.su = np.asarray(succs)
+        self.C, self.m = len(self.ch), len(self.su)
+        self.row_of = np.full(env.n, -1)
+        self.row_of[self.ch] = np.arange(self.C)
+        self.col_of = np.full(env.n, -1)
+        self.col_of[self.su] = np.arange(self.m)
+        self.theta = theta
+        self.band = pc["band"]
+        if pc["prior"] == "uniform":
+            prior = np.ones(self.m)
+        self.ref = normalize(np.asarray(prior, float))
+        self.sigma = np.tile(self.ref, (self.C, 1))
+        self.credit = np.full((self.C, self.m), float(pc["budget_Gamma"]))
+        self.byz = np.zeros(self.C, bool)
+        self.captured = np.zeros(self.C, bool)
+        self.colluder_cols = np.flatnonzero(env.A[self.su])
+        self.posted = self.sigma
+        self.client = self.sigma
+        self.sampler = StackedSampler(self.client)
+        self.win = 0
+        self._reset()
+
+    def _reset(self):
+        C, m = self.C, self.m
+        self.lsum = np.zeros(C * m)       # Σ ℓ̂ contributions (probes) or Σ X (user traffic)
+        self.lcnt = np.zeros(C * m)
+        self.K = np.zeros(C)              # user circuits per chooser this window
+        self.qd_sum = np.zeros(self.sch.env.n)
+        self.rho_sum = np.zeros(self.sch.env.n)
+        self.nr = 0
+        self.n_probe = 0
+        self.err_abs = []                 # |X - Q| for probed entries (reading error)
+
+    # ---------------------------------------------------------------- lists
+    def skewed(self):
+        s = np.zeros(self.m)
+        if len(self.colluder_cols):
+            s[self.colluder_cols] = 1.0 / len(self.colluder_cols)
+        return s
+
+    def bounds(self, ref, credit):
+        lo = np.exp(-self.theta) * ref
+        if self.sch.pc["budget"]:
+            hi = budget_upper(ref[None, :], credit, self.theta, self.sch.pc["budget_gamma"])
+        else:
+            hi = np.broadcast_to(np.exp(self.theta) * ref, credit.shape)
+        return lo, hi
+
+    def project(self, P, ref, credit):
+        if not self.band:
+            return normalize(P)
+        lo, hi = self.bounds(ref, credit)
+        return kl_project_bounds(P, lo, hi)
+
+    def probe_q(self):
+        pc = self.sch.pc
+        if pc["probe_alloc"] == "uniform":
+            return np.full(self.m, min(1.0, pc["probe_budget"] / self.m))
+        return np.minimum(1.0, np.maximum(pc["probe_budget"] * self.ref, pc["q_min"]))
+
+    def sample(self, rows, u):
+        return self.su[self.sampler.sample(rows, u)]
+
+
+class PaperRegreTor(Scheme):
+    name = "regretor_paper"
+
+    def __init__(self, sim):
+        super().__init__(sim)
+        self.pc = pc = self.cfg["paper"]
+        env = self.env
+        env.directory(0)
+        self.w = pc["w"]
+        self.X_max = pc["X_max"]
+        self.eta = float(pc["eta"])
+        self.ps = pc["probe_size"] if pc["probe_size"] is not None else self.cfg["regretor"]["dummy_size"]
+        ex_ids = np.flatnonzero(env.exit)
+        self.mid = PaperPool(self, "mid", np.flatnonzero(env.guard), np.arange(env.n), env.wm, pc["theta_guard"])
+        self.ex = PaperPool(self, "exit", np.arange(env.n), ex_ids, env.we[ex_ids], pc["theta_middle"])
+        self.pools = (self.mid, self.ex)
+        self.rng_p = rng_for(self.cfg["seed"], "probe")
+        self.rng_c = rng_for(self.cfg["seed"], "committee")
+        adv = self.cfg["adversary"]
+        self.adv_kind = adv["kind"]
+        r = rng_for(self.cfg["seed"], "adv", 1)
+        for p, share in ((self.mid, env.wg), (self.ex, env.wm)):
+            if adv["beta_ch"] > 0:
+                tw = share[p.ch] / max(share[p.ch].sum(), 1e-12)
+                order = r.permutation(p.C)
+                k = int(np.searchsorted(np.cumsum(tw[order]), adv["beta_ch"])) + 1
+                p.byz[order[:k]] = True
+                byz_rows = np.flatnonzero(p.byz)
+                nc = int(round(pc["witnesses_captured_frac"] * len(byz_rows)))
+                p.captured[byz_rows[:nc]] = True
+            self._publish(p)
+        # propagation tables (s, one way); client→guard computed per sample
+        f = lambda a1, o1, a2, o2: prop_latency_s(a1[:, None], o1[:, None], a2[None, :], o2[None, :],
+                                                  sim.infl, sim.hop_ms)
+        self.rr = f(env.lat, env.lon, env.lat, env.lon)
+        if pc["probe_loss"] == "queueing_only":
+            self.rr = np.zeros_like(self.rr)
+        self.base_s = self.cfg["queue"]["base_ms"] / 1000.0
+        self.rho_cap = self.cfg["queue"]["rho_cap"]
+        self.pending = []
+        self.sched = {}
+        self.wlog = []              # per-window records
+        self.sel_mid = []           # per-window middle selection counts
+        self.ml_win = np.zeros(env.n)
+        self.rtt = []
+        self.snap = []              # theory snapshots
+        self.track_rows = {p.name: None for p in self.pools}
+        self.track = {p.name: [] for p in self.pools}
+        if pc["theory_log"]:
+            rt = rng_for(self.cfg["seed"], "metrics")
+            for p in self.pools:
+                hon = np.flatnonzero(~p.byz)
+                self.track_rows[p.name] = rt.choice(hon, size=min(8, len(hon)), replace=False)
+        self.dummy_last = (0.0, 0.0, 0.0)
+
+    # ---------------------------------------------------------------- publication
+    def _publish(self, p):
+        """Posted lists (what witnesses certify) and the lists clients sample from."""
+        posted = p.sigma.copy()
+        client = posted
+        if p.byz.any() and len(p.colluder_cols):
+            sk = np.broadcast_to(p.skewed(), (int(p.byz.sum()), p.m))
+            enf = p.byz & ~p.captured
+            if enf.any():
+                posted[enf] = p.project(sk[: int(enf.sum())], p.ref, p.credit[enf])
+            client = posted.copy()
+            if p.captured.any():
+                k = int(p.captured.sum())
+                posted[p.captured] = sk[:k]
+                # captured witnesses certify anything; clients still clip each leaf to e^θ π̄
+                client[p.captured] = normalize(np.minimum(sk[:k], np.exp(p.theta) * p.ref))
+            p.sigma[p.byz] = posted[p.byz]
+        p.posted = posted
+        p.client = client
+        p.sampler = StackedSampler(client)
+
+    # ---------------------------------------------------------------- path selection
+    def choose(self, t, m, gl, dry=False):
+        u = self.rng.random((2, m.N))
+        rg = self.mid.row_of[m.guard]
+        mids = self.mid.sample(rg, u[0])
+        # exit hop: k points under path rules; the simulator models no path rules, so the first point is used
+        rm = self.ex.row_of[mids]
+        exits = self.ex.sample(rm, u[1])
+        if not dry:
+            self.mid.K += np.bincount(rg, minlength=self.mid.C)
+            self.ex.K += np.bincount(rm, minlength=self.ex.C)
+            self.ml_win += np.bincount(mids, minlength=self.env.n)
+        return mids, exits
+
+    # ---------------------------------------------------------------- probes
+    def _schedule(self, p):
+        """Draw this window's probes: Bernoulli(q(u)) per (honest chooser, relay), random round in window."""
+        q = p.probe_q()
+        hon = np.flatnonzero(~p.byz)
+        mask = self.rng_p.random((len(hon), p.m)) < q[None, :]
+        r, c = np.nonzero(mask)
+        rows = hon[r]
+        off = self.rng_p.integers(0, self.w, size=len(rows))
+        o = np.argsort(off, kind="stable")
+        rows, c, off = rows[o], c[o], off[o]
+        bnd = np.searchsorted(off, np.arange(self.w + 1))
+        self.sched[p.name] = (rows, c, q[c], bnd)
+        p.n_probe += len(rows)
+
+    def dummy_load(self, t, m, mids, exits):
+        if self.pc["feedback"] != "probes":
+            self.dummy_last = (0.0, 0.0, 0.0)
+            return None
+        ph = t % self.w
+        if ph == 0:
+            for p in self.pools:
+                self._schedule(p)
+        load = np.zeros(self.env.n)
+        self.pending = []
+        n = 0
+        for p in self.pools:
+            rows, cols, q, bnd = self.sched[p.name]
+            sl = slice(bnd[ph], bnd[ph + 1])
+            r, c, qq = rows[sl], cols[sl], q[sl]
+            u = p.su[c]
+            e = None
+            np.add.at(load, u, 1.0)
+            if p is self.mid:
+                # the probe follows u's own committed list to an exit
+                e = self.ex.sample(self.ex.row_of[u], self.rng_p.random(len(u)))
+                np.add.at(load, e, 1.0)
+            n += len(r)
+            self.pending.append((p, r, c, qq, u, e))
+        self.dummy_last = (0.0, n * self.ps, 0.0)
+        return load * self.ps
+
+    def dummy_counts(self):
+        return self.dummy_last
+
+    def _readings(self, p, v, u, e, qd):
+        """Round-trip cost-to-go of a probe from chooser v through u (and exit e), capped at X_max."""
+        X = 2.0 * self.rr[v, u] + qd[u]
+        if e is not None:
+            X = X + 2.0 * self.rr[u, e] + qd[e]
+        A = self.env.A
+        kind, adv = self.adv_kind, self.cfg["adversary"]
+        if kind == "drop_fraction":
+            phi = adv.get("phi", 0.05)
+            drop = A[u] & (self.rng_p.random(len(u)) < phi)
+            if e is not None:
+                drop |= A[e] & (self.rng_p.random(len(u)) < phi)
+            X = np.where(drop, self.X_max, X)
+        elif kind == "selective_dos":
+            # an adversarial exit kills every circuit whose first hop (the prober) is not adversarial
+            last = e if e is not None else u
+            X = np.where(A[last] & ~A[v], self.X_max, X)
+        return np.minimum(X, self.X_max)
+
+    # ---------------------------------------------------------------- feedback
+    def observe(self, t, obs, m, mids, exits):
+        pc = self.pc
+        qd = obs.qdelay
+        for p in self.pools:
+            p.qd_sum += qd
+            p.rho_sum += obs.rho
+            p.nr += 1
+        if pc["feedback"] == "probes":
+            for p, r, c, qq, u, e in self.pending:
+                if not len(r):
+                    continue
+                X = self._readings(p, p.ch[r], u, e, qd)
+                keys = r * p.m + c
+                p.lsum[keys] += probe_estimate(X, qq, self.X_max)
+                p.lcnt[keys] += 1
+        elif pc["feedback"] == "real_only_iw":
+            # bandit feedback from users' circuits: cost-to-go of the hops they actually took
+            g = m.guard
+            Xm = 2.0 * (self.rr[g, mids] + self.rr[mids, exits]) + qd[mids] + qd[exits]
+            Xe = 2.0 * self.rr[mids, exits] + qd[exits]
+            for p, key, X in ((self.mid, self.mid.row_of[g] * self.mid.m + self.mid.col_of[mids], Xm),
+                              (self.ex, self.ex.row_of[mids] * self.ex.m + self.ex.col_of[exits], Xe)):
+                p.lsum += np.bincount(key, weights=np.minimum(X, self.X_max), minlength=p.C * p.m)
+                p.lcnt += np.bincount(key, minlength=p.C * p.m)
+        if pc["rtt_log"] and m.N:
+            k = min(50, m.N)
+            i = self.rng_p.choice(m.N, size=k, replace=False)
+            env = self.env
+            g = m.guard[i]
+            cg = prop_latency_s(env.cl_lat[m.loc[i]], env.cl_lon[m.loc[i]], env.lat[g], env.lon[g],
+                                self.sim.infl, self.sim.hop_ms)
+            rr = prop_latency_s(env.lat[g], env.lon[g], env.lat[mids[i]], env.lon[mids[i]], self.sim.infl, self.sim.hop_ms) \
+                + prop_latency_s(env.lat[mids[i]], env.lon[mids[i]], env.lat[exits[i]], env.lon[exits[i]], self.sim.infl, self.sim.hop_ms)
+            self.rtt.append(2.0 * (cg + rr) + qd[g] + qd[mids[i]] + qd[exits[i]])
+        if (t + 1) % self.w == 0:
+            self._window_end(t, m)
+
+    # ---------------------------------------------------------------- the update (Algorithm 1)
+    def _true_q(self, p, qd):
+        """True cost-to-go Q_v(u) (s) for every (chooser, relay) at window-average queueing delays."""
+        if p is self.ex:
+            return 2.0 * self.rr[np.ix_(p.ch, p.su)] + qd[p.su][None, :]
+        ex = self.ex
+        # expected exit part through each middle u under u's client list
+        sig = ex.client  # (n, E) rows indexed by relay id (every relay is an exit-pool chooser)
+        tail = (sig * (2.0 * self.rr[np.ix_(ex.ch, ex.su)] + qd[ex.su][None, :])).sum(1)
+        tail_u = tail[ex.row_of[p.su]]
+        return 2.0 * self.rr[np.ix_(p.ch, p.su)] + qd[p.su][None, :] + tail_u[None, :]
+
+    def _potential(self, gl, c):
+        """Position potential Φ (per round): Σ_u ∫ delay + fixed latencies, from expected loads of the lists."""
+        env = self.env
+        k = gl[self.mid.ch]
+        ym = np.zeros(env.n)
+        ym[self.mid.su] = k @ self.mid.client
+        ye = np.zeros(env.n)
+        ye[self.ex.su] = ym[self.ex.ch] @ self.ex.client
+        y = gl + ym + ye + env.bg
+        # ∫ delay dy with the delay the readings measure: base/(1-ρ) up to the cap, its tangent beyond, plus
+        # the backlog wait Δ·(ρ-1)^+ of overloaded relays; fixed part = round-trip propagation (as in the loss)
+        rho = y / c
+        cap, b = self.rho_cap, self.base_s
+        r1 = np.minimum(rho, cap)
+        over = np.maximum(rho - cap, 0.0)
+        integ = -b * np.log1p(-r1) + b / (1 - cap) * over + b / (1 - cap) ** 2 * over ** 2 / 2 \
+            + env.delta * np.maximum(rho - 1.0, 0.0) ** 2 / 2
+        cong = float(np.sum(c * integ))
+        fixed = 2.0 * float(k @ (self.mid.client * self.rr[np.ix_(self.mid.ch, self.mid.su)]).sum(1)
+                            + ym[self.ex.ch] @ (self.ex.client * self.rr[np.ix_(self.ex.ch, self.ex.su)]).sum(1))
+        return cong + fixed
+
+    def _eta_max(self, p, rho, c, K):
+        """Proposition 5.5 bound 2 X_max/(K D') at current loads; D' = Σ over remaining hops of max dd/dy."""
+        w = self.w
+        slope = self.base_s / (np.maximum(1.0 - np.minimum(rho, self.rho_cap), 1.0 - self.rho_cap) ** 2 * w * c)
+        def hop_max(pool):
+            s = slope[pool.su[pool.ref > 0]]
+            return float(s.max()) if len(s) else 0.0
+        def hop_wavg(pool):
+            wts = pool.ref
+            return float(np.sum(wts * slope[pool.su]))
+        Dp = hop_max(self.mid) + hop_max(self.ex) if p is self.mid else hop_max(self.ex)
+        Dw = hop_wavg(self.mid) + hop_wavg(self.ex) if p is self.mid else hop_wavg(self.ex)
+        return 2.0 * self.X_max / max(K * Dp, 1e-300), 2.0 * self.X_max / max(K * Dw, 1e-300)
+
+    def _committee(self, p):
+        pc = self.pc
+        posted = p.posted
+        full = median_reference(posted)
+        if pc["reference"] == "full_median" or pc["committee_size"] == "all":
+            return full, full
+        if p is self.mid:
+            wts = self.env.wg[p.ch]
+        else:
+            wts = np.zeros(p.C)
+            wts = self.mid.ref[self.mid.col_of[p.ch]]
+        wts = wts / wts.sum()
+        seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
+        sel = np.flatnonzero(seats)
+        return weighted_median_reference(posted[sel], seats[sel]), full
+
+    def _window_end(self, t, m):
+        pc = self.pc
+        env = self.env
+        rec = {"t": t}
+        gl = self.sim.last_gl
+        c = env.c
+        Phi0 = self._potential(gl, c) if pc["stability_log"] else np.nan
+        qd = None
+        for p in self.pools:
+            qd = p.qd_sum / max(p.nr, 1)
+            rho = p.rho_sum / max(p.nr, 1)
+            C, mm = p.C, p.m
+            # ---- loss estimates
+            if pc["feedback"] == "probes":
+                lhat = p.lsum.reshape(C, mm)
+            else:
+                cnt = p.lcnt.reshape(C, mm)
+                avg = np.divide(p.lsum.reshape(C, mm), cnt, out=np.zeros((C, mm)), where=cnt > 0)
+                o = np.maximum(1.0 - (1.0 - p.client) ** p.K[:, None], pc["iw_omin"])
+                lhat = np.where(cnt > 0, avg / (self.X_max * o), 0.0)
+            # ---- reading error / theory logs against the true cost-to-go
+            if pc["theory_log"] or pc["accuracy_log"]:
+                Q = self._true_q(p, qd)
+                hon = ~p.byz
+                if pc["feedback"] == "probes":
+                    q = p.probe_q()
+                    probed = p.lcnt.reshape(C, mm) > 0
+                    X = lhat * self.X_max * q[None, :]
+                    rec[f"read_mae_{p.name}"] = float(np.abs(X - np.minimum(Q, self.X_max))[probed & hon[:, None]].mean()) if probed.any() else np.nan
+                    rec[f"est_mae_{p.name}"] = float(np.abs(lhat * self.X_max - np.minimum(Q, self.X_max))[hon].mean())
+                    rec[f"Q_mean_{p.name}"] = float(np.minimum(Q, self.X_max)[hon].mean())
+                rows = self.track_rows[p.name]
+                if rows is not None:
+                    lo, hi = p.bounds(p.ref, p.credit[rows])
+                    self.track[p.name].append(dict(sigma=p.client[rows].copy(), loss=np.minimum(Q[rows], self.X_max) / self.X_max,
+                                                   lhat=lhat[rows].copy(), lo=np.broadcast_to(lo, hi.shape).copy(), hi=hi.copy()))
+            # ---- Hedge step
+            lw = np.log(np.maximum(p.sigma, 1e-300)) - self.eta * lhat
+            lw -= lw.max(1, keepdims=True)
+            tilde = normalize(np.exp(lw) * (p.sigma > 0))
+            # ---- budget
+            p.credit, e = budget_step(p.sigma, p.ref, p.credit, pc["budget_gamma"], pc["budget_Gamma"])
+            # ---- reference (committee of current certified lists)
+            per = max(1, int(pc["ref_period"]) // self.w)
+            stalled = pc["stall_start"] is not None and pc["stall_start"] <= t < pc["stall_start"] + pc["stall_windows"] * self.w
+            if (p.win + 1) % per == 0 and not stalled and pc["band"]:
+                new, full = self._committee(p)
+                sup = full > 0
+                rec[f"comm_l1_{p.name}"] = float(np.abs(new - full).sum())
+                rec[f"comm_relerr_{p.name}"] = float(np.median(np.abs(new[sup] - full[sup]) / full[sup]))
+                p.ref = new
+            p.win += 1
+            # ---- projection onto the box
+            p.sigma = p.project(tilde, p.ref, p.credit)
+            self._publish(p)
+            # ---- logs
+            K = float(p.K.sum())
+            em, ew = self._eta_max(p, rho, c, K)
+            rec[f"eta_max_{p.name}"] = em
+            rec[f"eta_max_wavg_{p.name}"] = ew
+            rec[f"K_{p.name}"] = K
+            rec[f"probes_per_chooser_{p.name}"] = p.n_probe / max(int((~p.byz).sum()), 1)
+            if len(p.colluder_cols):
+                rec[f"KD_{p.name}"] = float(p.K[p.byz].sum())
+                rec[f"refA_{p.name}"] = p.ref[p.colluder_cols].copy()
+            if p is self.mid:
+                hon = ~p.byz
+                ref = p.ref
+                sup = ref > 0
+                s = p.client[hon][:, sup]
+                kl = np.sum(np.where(s > 0, s * np.log(np.maximum(s, 1e-300) / ref[sup]), 0.0), 1)
+                rec["kl_guard"] = kl
+                rec["excess_e_mean_mid"] = float(e[hon].mean())
+            p._reset()
+        if pc["stability_log"]:
+            rec["dPhi"] = self._potential(gl, c) - Phi0
+            rec["Phi"] = Phi0
+        self.sel_mid.append(self.ml_win.copy())
+        self.ml_win[:] = 0
+        if pc["theory_log"] and (len(self.wlog) % 6 == 0):
+            self.snap.append(dict(t=t, sig_mid=self.mid.client.copy(), sig_ex=self.ex.client.copy(), gl=gl.copy(),
+                                  qd=qd.copy(), ref_mid=self.mid.ref.copy(), ref_ex=self.ex.ref.copy()))
+        self.wlog.append(rec)
+
+    def final_stats(self):
+        out = {"wlog": self.wlog, "sel_mid": np.array(self.sel_mid), "n_choosers": self.mid.C + self.ex.C,
+               "C_mid": self.mid.C, "C_exit": self.ex.C, "su_mid": self.mid.su, "su_exit": self.ex.su,
+               "eta": self.eta, "track": self.track, "snap": self.snap,
+               "rtt": np.concatenate(self.rtt) if self.rtt else np.array([])}
+        for p in self.pools:
+            out[f"ref_{p.name}"] = p.ref
+            out[f"sigma_{p.name}"] = p.client
+            out[f"byz_{p.name}"] = p.byz
+            out[f"colluders_{p.name}"] = p.su[p.colluder_cols]
+        out["rr_ch_mid"] = None
+        return out

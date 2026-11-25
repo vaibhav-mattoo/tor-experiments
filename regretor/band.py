@@ -153,3 +153,21 @@ def squeeze_bounds(pi, lo, hi, tol=1e-12, max_iter=500):
         if active.size == 0:
             break
     return s[0] if np.ndim(pi) == 1 else s
+
+
+def weighted_median_reference(lists, weights):
+    """Seat-weighted coordinate-wise median of lists (rows), renormalised. With equal weights it equals
+    ``median_reference`` (the two middle values are averaged when the cumulative weight hits one half)."""
+    L = np.asarray(lists, float)
+    w = np.asarray(weights, float)
+    o = np.argsort(L, axis=0, kind="stable")
+    v = np.take_along_axis(L, o, axis=0)
+    cw = np.cumsum(w[o], axis=0)
+    half = 0.5 * w.sum()
+    i = np.argmax(cw >= half - 1e-12 * half, axis=0)
+    cols = np.arange(L.shape[1])
+    lo = v[i, cols]
+    tie = np.isclose(cw[i, cols], half, rtol=1e-12, atol=0.0) & (i + 1 < L.shape[0])
+    hi = v[np.minimum(i + 1, L.shape[0] - 1), cols]
+    med = np.where(tie, 0.5 * (lo + hi), lo)
+    return normalize(med)
