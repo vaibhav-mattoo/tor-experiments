@@ -1,0 +1,16 @@
+check,stat,value,detail
+Theorem 5.1 identity,max relative error,5.898202937808828e-14,48 window snapshots x 2 comparison routings
+Theorem 5.1 identity,max absolute error (s),8.640199666842818e-12,
+"Lemma 5.3 interval regret (exit, τ=3)",max empirical regret (s),2.1312168669762115,mean 0.3821 s; bound 38.63 s; V=1.18; intervals with a feasible fixed comparator 1102/1104
+"Lemma 5.3 interval regret (exit, τ=6)",max empirical regret (s),2.4363421645484133,mean 0.6815 s; bound 43.94 s; V=1.18; intervals with a feasible fixed comparator 224/360
+"Lemma 5.3 interval regret (exit, τ=12)",max empirical regret (s),2.6911441660297024,mean 1.432 s; bound 54.54 s; V=1.18; intervals with a feasible fixed comparator 47/168
+"Lemma 5.3 interval regret (exit, τ=36)",max empirical regret (s),,mean nan s; bound 96.95 s; V=1.18; intervals with a feasible fixed comparator 0/24
+"Lemma 5.3 interval regret (mid, τ=3)",max empirical regret (s),0.7814069661667082,mean 0.1379 s; bound 26.55 s; V=2.2; intervals with a feasible fixed comparator 689/1104
+"Lemma 5.3 interval regret (mid, τ=6)",max empirical regret (s),0.33479374689401675,mean 0.2103 s; bound 36.44 s; V=2.2; intervals with a feasible fixed comparator 16/360
+"Lemma 5.3 interval regret (mid, τ=12)",max empirical regret (s),,mean nan s; bound 56.21 s; V=2.2; intervals with a feasible fixed comparator 0/168
+"Lemma 5.3 interval regret (mid, τ=36)",max empirical regret (s),,mean nan s; bound 135.3 s; V=2.2; intervals with a feasible fixed comparator 0/24
+guard discovery KL per circuit,mean (nats),0.009367774315440254,worst case θ₁tanh(θ₁/2) = 0.0311
+guard discovery KL per circuit,quantile 0.5,0.009296456126942198,
+guard discovery KL per circuit,quantile 0.9,0.01164822309729607,
+guard discovery KL per circuit,quantile 0.99,0.0136693289481677,
+guard discovery KL per circuit,quantile 1.0,0.017060729638299292,

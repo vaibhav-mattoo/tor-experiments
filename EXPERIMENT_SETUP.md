@@ -458,3 +458,42 @@ Known open questions a next iteration could pick up: the two ablation effects no
 (§1.6); v2 needs audits (a ≈ 0.2) against fake readings; v2's Fixed-Share learner is too slow for the
 aggressive mixnet references (the strongly adaptive learner is kept there); Shadow evidence rests on
 3 seeds, 10 measured minutes and self-reported readings (§3.6).
+
+---
+
+## 7. The paper's scheme (`regretor_paper`) and its experiment drivers (added 2026-11-25)
+
+**Scheme.** `regretor/schemes/paper.py`, registered as `regretor_paper`, defaults `PAPER_DEFAULTS` in
+`regretor/schemes/__init__.py`, overrides via `cfg["regretor_paper"] = {...}`. It is a separate class
+(`PaperRegreTor`, `PaperPool`) that shares no code path with `regretor`/`regretor_v2`, so the earlier schemes are
+unchanged. Per window (w = 30 rounds = 5 min) and per chooser it:
+* probes relay u with probability q(u) = min(1, max(B·π̄(u), q_min)) (`probe_budget` B = 250, `q_min` = 0.002;
+  `probe_alloc: uniform` for q = B/m) at a random round of the window; the probe adds `probe_size` (default the
+  existing `dummy_size` 0.01) to u and, for a guard, to an exit drawn from u's current list;
+* reads the round-trip cost-to-go at that round: 2 × great-circle propagation (v→u, and u→exit for guards) plus
+  the simulator's queueing delay (10 ms/(1−ρ) + backlog wait) at u (and the exit), capped at `X_max` = 10 s
+  (`probe_loss: queueing_only` drops propagation); estimate ℓ̂ = X/(X_max q). `feedback: real_only_iw` instead
+  uses the cost-to-go of users' own circuits, importance-weighted. Readings never use self-reported values;
+* updates with constant-step Hedge (`eta`), the earned-share budget (`budget`, `budget_gamma` γ = 0.05,
+  `budget_Gamma` Γ = 3), a new reference, and the KL projection onto [e^−θ π̄, π̄(1 + min(e^θ − 1, c + γ))]
+  (`theta_guard` θ₁ = 0.25 for guards' lists over middles, `theta_middle` θ₂ = 0.5 for middles' lists over
+  exits; `band: false` and `prior: uniform` for the ablation);
+* reference: `reference: committee` draws `committee_size` seats (default 100, or `"all"`) with probability
+  proportional to chooser weight (guards: consensus guard weight; middles: middle reference share) and takes the
+  seat-weighted coordinate-wise median of the members' current certified lists (`band.weighted_median_reference`);
+  `full_median` uses all lists; `ref_period` (rounds) and `stall_start`/`stall_windows` freeze it;
+* witness enforcement: Byzantine choosers' skewed lists are projected into their box; a fraction
+  `witnesses_captured_frac` of them is unenforced, and clients then clip each entry at e^θ π̄.
+Guards are chosen as in Tor in every arm. Logs (`theory_log`, `accuracy_log`, `stability_log`, `rtt_log`) add
+the true cost-to-go, the position potential Φ, η_max of Prop. 5.5 (strict and traffic-weighted D′), committee
+error, guard KL, per-window selection counts and circuit RTT samples to `out["scheme_stats"]`.
+
+**New adversaries** (in `regretor/sim.py`, opt-in): `adversary.kind: drop_fraction` (`phi`) drops a fraction of
+circuits through A; `selective_dos` kills circuits whose exit is in A and guard is not. Both remove the killed load
+and log `out["failed"]`.
+
+**Drivers.** `python -m regretor.experiments.paper --phase {0,A,B,C} --jobs 11 [--only A1 A2 ...]`, cache
+`results/cache_paper/`, figures `results/figures/paper/`, CSVs `results/data/paper/`; tuning seeds 1000–1004, report
+seeds 3000–3002 (Phase A, 300 relays) and 3000–3004 (Phase B, 654 relays). `python -m
+regretor.experiments.paper_report` regenerates `RESULTS_PAPER.md` and `paper_numbers.tex` from the CSVs. Status:
+`PAPER_EXPERIMENTS_STATUS.md`. Run cost: `regretor_paper` ≈ 0.006 s/round at 300 relays and 0.019 s/round at 654.

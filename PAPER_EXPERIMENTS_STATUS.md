@@ -15,6 +15,11 @@ Paper source: `main.tex` in the repo root (the brief referred to `paper/main.tex
   potential never increased; Φ increases in 30–48 % of windows for η ≥ 1. Experiments use η = 0.3 and report
   the constrained value separately (see RESULTS_PAPER.md, "Contradictions").
 
-## Phase A — PENDING
-## Phase B — PENDING
+## Phase A: first usable results — DONE (2026-11-25)
+300 relays / 5 000 clients, 2 h, seeds 3000–3002. 375 runs, ≈ 2.5 min of simulation on 11 workers, plus ≈ 3 min of
+diagnostics on tuning seeds. A1–A8 all produced (figures `results/figures/paper/pA*`, CSVs `results/data/paper/pA*`);
+`RESULTS_PAPER.md` v1 and `paper_numbers.tex` v1 written. Main findings: probes defeat fake readings, dropping and
+selective DoS; enforcement keeps colluders at their capacity share; the identity of Theorem 5.1 holds to 6e-14;
+but the scheme's efficiency is ≈ 11 % excess at σ = 0.67 (v2: 1.8 %), diagnosed in RESULTS_PAPER.md.
+## Phase B — RUNNING (654 relays / 20 000 clients, seeds 3000–3004)
 ## Phase C — PENDING

@@ -1,0 +1,18 @@
+item,value
+"middle pool size (real 2026-10-02 consensus, running relays)",9357.0
+"exit pool size (Exit flag, not BadExit)",3059.0
+leaf bytes,34.0
+"path bytes, middle pool",448.0
+"path bytes, exit pool",384.0
+certificate bytes,100.0
+middle hop bytes (1 point),482.0
+exit hop bytes (k=3 points),1254.0
+total bytes per circuit incl. 2 certificates,1936.0
+cells per circuit (509-byte payload),4.0
+fraction of the ~10 cells a circuit already exchanges,0.4
+total bytes without guard certificate (cached per window),1836.0
+"circuit RTT quantile 0.1 (s), hop-echo cost on on-demand circuits",0.2550961696752039
+"circuit RTT quantile 0.5 (s), hop-echo cost on on-demand circuits",0.5835266511595107
+"circuit RTT quantile 0.9 (s), hop-echo cost on on-demand circuits",31.32514148304744
+"circuit RTT quantile 0.99 (s), hop-echo cost on on-demand circuits",58.60052203249506
+circuit RTT mean (s),7.288446092037822
