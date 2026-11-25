@@ -1,0 +1,13 @@
+item,value,assumption
+relays / guards / exits,9357 / 5145 / 3059,real consensus 2026-10-02
+probes per guard per window,251.79694692491063,"Σ_u min(1, max(B π̄, q_min)), π̄ ∝ consensus weight"
+probes per middle per window,250.11058070699357,as above over exits
+probe bytes per relay crossed,6144,12 cells × 512 B
+"probe relay-bytes per second, network-wide",100992517.88866907,"guard probes cross 2 relays, middle probes 1"
+total observed relay bandwidth (B/s),158119913807.0,Σ observed bandwidth from descriptors
+probe bytes / total observed relay bandwidth,0.0006387084046348507,upper bound on carried traffic; divide by utilisation for the share of carried traffic
+probe bytes / carried traffic at 50 % utilisation,0.0012774168092697014,relays carry half their observed bandwidth
+"users (Tor Metrics, Aug–Sep 2026 mean)",3142444.2517615007,userstats-relay-country
+user bytes per 10 s round per hop,167724.97366062072,total relay bandwidth ÷ 3 hops ÷ users × 10 s
+probe size in simulator message units,0.036631396421810965,6 KB ÷ user bytes per round per hop
+probe bytes per second per chooser (guard),10313.60294604434,paper says ≈ 5 KB/s at B = 250

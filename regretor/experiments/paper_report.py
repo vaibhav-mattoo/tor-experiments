@@ -303,6 +303,134 @@ def section_committee(md, N):
             N.add("captureTenPct", "$" + sci(r.iloc[0]["p_exact_binomial"]).replace("e-", "\\times10^{-") + "}$", f"P(≥34 of 100 seats), β=0.1; {DAT}/pA8_capture.csv")
 
 
+def section_b3(md, N):
+    d = rd("pB3_capture_6h")
+    if d is None:
+        return
+    md.append("### E5/E11 Route capture over 6 h (B3, 654 relays / 20 000 clients, seeds 3000–3004)\n\n")
+    md.append("Setup: 20 % Byzantine choosers (by chooser weight) skew lists to a colluding set A with 10 % of capacity; "
+              "6 h (2160 rounds). Strategies: persistent steering; \"flood honest relays\" (20 % of honest capacity "
+              "drops to ×0.3 from round 222 for 1 h, `capacity: {process: step, step_honest_only: true, step_end_round: 582}`); "
+              "bait-and-switch (A at full capacity for 2 h, then ×0.05 for 1 h, repeating, offset 97 rounds). Extra excess and "
+              "the cumulative bound are against a matched honest run (β = 0) with the same strategy.\n\n")
+    md.append("| strategy | arm | A's share | middle | exit | extra excess (pp) |\n|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['strategy']} | {r['arm']} | {pm(r['share_pct'], r['share_ci95'])} | {f(r['share_mid_pct'])}% | "
+                  f"{f(r['share_exit_pct'])}% | {pm(r['extra_excess_pp'], r['extra_ci95'], 2, '')} |\n")
+    c = rd("pB3_cumulative")
+    if c is not None:
+        md.append("\nTheorem 6.4 over 6 h (cumulative excess load on A vs the bound):\n\n| strategy | position | arm | final measured | final bound | max measured/bound | violated |\n|---|---|---|---|---|---|---|\n")
+        for (st, pos, arm), g in c.groupby(["strategy", "position", "arm"]):
+            md.append(f"| {st} | {pos} | {arm} | {g.final_cum_excess.mean():.0f} | {g.final_bound.mean():.0f} | {g.max_ratio.max():.2f} | {int(g.violated.sum())}/{len(g)} |\n")
+    md.append(f"\nFigures `{FIG}/pB3_capture_6h.pdf`, `{FIG}/pB3_cumulative.pdf`; CSVs `{DAT}/pB3_capture_6h.csv`, `{DAT}/pB3_cumulative.csv`.\n")
+    md.append("Paper slots: §7.3 \"accomplices holding \\prelim{10.1\\%} ... \\prelim{11.0\\%} ... \\prelim{21.9\\%}\"; Theorem 6.4; E11 (floods, bait and switch).\n\n")
+    r = pick(d, strategy="persistent steering", arm="band+budget")
+    r2 = pick(d, strategy="persistent steering", arm="enforcement off")
+    if r is not None:
+        N.add("capBandSixH", f"{r['share_pct']:.1f}\\%", f"±{r['share_ci95']:.1f}; 654 relays, 6 h, β=0.2, band+budget; {DAT}/pB3_capture_6h.csv")
+    if r2 is not None:
+        N.add("capNoEnfSixH", f"{r2['share_pct']:.1f}\\%", f"±{r2['share_ci95']:.1f}; 654 relays, 6 h, β=0.2, enforcement off; {DAT}/pB3_capture_6h.csv")
+
+
+def section_b4(md, N):
+    d = rd("pB4_probes")
+    if d is None:
+        return
+    md.append("### E2 Probe accuracy and cost (B4, 654 relays, σ = 0.67, 2 h, seeds 3000–3004)\n\n")
+    md.append("Reading error = mean |X − Q| over probed (chooser, relay) pairs, where Q is the true cost-to-go at window-average "
+              "queueing delays (capped); estimate error = mean |X_max·ℓ̂ − Q| over all pairs (includes the importance-weighting "
+              "noise of unprobed relays). Probe load = probe crossings × probe_size as a fraction of user hop-load (3N per round). "
+              "With w ≠ 5 min the reference period stays 5 min (w = 10 min: every window).\n\n")
+    md.append("| B | w (min) | probe size | reading error (s) | estimate error (s) | mean true Q (s) | excess | probe load (% of carried) | probes / guard / window |\n|---|---|---|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {int(r['B'])} | {r['window_min']:g} | {r['probe_size']:g} | {f(r.get('reading_mae_s'), 3)} | {f(r.get('est_mae_s'), 3)} | "
+                  f"{f(r.get('mean_true_cost_to_go_s'), 3)} | {pm(r['excess_pct'], r['excess_ci95'])} | {pm(r['probe_load_pct_of_carried'], r['probe_load_ci95'], 3)} | "
+                  f"{f(r.get('probes_per_guard_window'), 0)} |\n")
+    b = rd("pB4_probe_bytes")
+    if b is not None:
+        md.append("\nBytes on the real network (2026-10-02 consensus, defaults B = 250, w = 5 min):\n\n| item | value | assumption |\n|---|---|---|\n")
+        for _, r in b.iterrows():
+            v = r["value"]
+            try:
+                vf = float(v)
+                vs = f"{vf:.3g}" if (vf < 0.01 or vf > 1e5) else f"{vf:.4g}"
+            except ValueError:
+                vs = v
+            md.append(f"| {r['item']} | {vs} | {r['assumption']} |\n")
+        bb = b.set_index("item")["value"]
+        N.add("probeOverheadObserved", f"{100 * float(bb['probe bytes / total observed relay bandwidth']):.2f}\\%", f"probe bytes / total observed relay bandwidth; {DAT}/pB4_probe_bytes.csv")
+        N.add("probeOverheadCarried", f"{100 * float(bb['probe bytes / carried traffic at 50 % utilisation']):.2f}\\%", f"probe bytes / carried traffic at 50% utilisation; {DAT}/pB4_probe_bytes.csv")
+        N.add("probeKBpsPerGuard", f"{float(bb['probe bytes per second per chooser (guard)']) / 1000:.1f}", f"KB/s of probe relay-bytes per guard (2 relays crossed); {DAT}/pB4_probe_bytes.csv")
+    md.append(f"\nFigure `{FIG}/pB4_probes.pdf`; CSVs `{DAT}/pB4_probes.csv`, `{DAT}/pB4_probe_bytes.csv`. Paper slots: §4.4 Scope and Cost "
+              "(\"about a dozen cells, or 6 KB ... \\todo{measure}\"; \"about 5 KB/s of probe traffic\"), E2.\n\n")
+
+
+def section_b5(md, N):
+    d = rd("pB5_compromise")
+    if d is None:
+        return
+    md.append("### E6 Compromise (B5, 654 relays, 2 h, seeds 3000–3004)\n\n")
+    md.append("Adversary holds β of every flag class's capacity (`adversary: {kind: passive, frac: β}`); metric = fraction of "
+              "circuits whose guard and exit are both adversarial (second half). Bound = e^{θ₂} · P(guard ∈ A) · π̄_E(A), "
+              "with π̄_E(A) the adversary's share of the exit reference.\n\n")
+    md.append("| β | scheme | both ends adversarial | guard adversarial | exit adversarial | bound |\n|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['beta']} | {r['scheme']} | {pm(r['compromise_pct'], r['ci95'], 3)} | {f(r['guard_adv_pct'], 2)}% | {f(r['exit_adv_pct'], 2)}% | "
+                  f"{pm(r.get('bound_pct'), r.get('bound_ci95'), 3) if np.isfinite(r.get('bound_pct', np.nan)) else ''} |\n")
+    md.append(f"\nFigure `{FIG}/pB5_compromise.pdf`; CSV `{DAT}/pB5_compromise.csv`. Paper slot: Prop. 6.2 discussion (\"at most e^{{θ₂}}β_E\"), E6.\n\n")
+
+
+def section_b6(md, N):
+    d = rd("pB6_guard_discovery")
+    if d is None:
+        return
+    md.append("### E8 Guard discovery (B6, 654 relays, σ = 0.67, 2 h, seeds 3000–3004)\n\n")
+    md.append("An adversary that knows every published guard list observes the middles of n linked circuits of one client "
+              "(circuits drawn at random windows of the second hour from the client's guard's list) and computes the "
+              "posterior over guards with the Tor guard-selection prior. 2 000 simulated clients per seed. Vanilla = the "
+              "prior alone (middles carry no information). Fano bounds use N_G = exp(H(prior)). Pairwise KL between two random "
+              "guards' final lists.\n\n")
+    md.append("| probe loss | n | top-1 | top-10 | vanilla top-1 | vanilla top-10 | Fano (worst-case KL) | Fano (realised KL) | realised KL/circuit | pairwise KL |\n|---|---|---|---|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['probe_loss']} | {int(r['n'])} | {100 * r['top1']:.2f}% | {100 * r['top10']:.2f}% | {100 * r['vanilla_top1']:.2f}% | "
+                  f"{100 * r['vanilla_top10']:.2f}% | {100 * r['fano_worst']:.1f}% | {100 * r['fano_realised']:.1f}% | {r['kl_mean']:.4f} | {r['pairwise_kl_mean']:.4f} |\n")
+    md.append(f"\nFigure `{FIG}/pB6_guard_discovery.pdf`; CSV `{DAT}/pB6_guard_discovery.csv`. Paper slots: Theorem 6.5 discussion and "
+              "Table tab:anon (\"the real leakage is smaller, which experiment E8 measures\"), E8.\n\n")
+    for pl, nm in (("full_delay", "Full"), ("queueing_only", "Qonly")):
+        g = d[(d.probe_loss == pl)]
+        for n in (200, 1000):
+            r = g[g.n == n]
+            if len(r):
+                N.add(f"guessTopOne{nm}N{n}", f"{100 * r.iloc[0]['top1']:.1f}\\%", f"top-1 guard guess after {n} circuits, {pl}; vanilla {100 * r.iloc[0]['vanilla_top1']:.1f}%; {DAT}/pB6_guard_discovery.csv")
+        if len(g):
+            N.add(f"guardKLScaled{nm}", f"{g.iloc[0]['kl_mean']:.4f}", f"nats per circuit at 654 relays, {pl}; {DAT}/pB6_guard_discovery.csv")
+
+
+def section_b8(md):
+    d = rd("pB8_sensitivity")
+    if d is None:
+        return
+    md.append("### Sensitivity (B8, 654 relays, 2 h, seeds 3000–3002, one parameter at a time)\n\n")
+    md.append("| parameter | value | excess at σ = 0.67 | colluders' share at β = 0.2 |\n|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['param']} | {r['value']:g} | {pm(r['excess_pct'], r['excess_ci95'])} | {pm(r['capture_share_pct'], r['capture_ci95'])} |\n")
+    md.append(f"\nFigure `{FIG}/pB8_sensitivity.pdf`; CSV `{DAT}/pB8_sensitivity.csv`. Paper slot: Appendix C parameter table.\n\n")
+
+
+def section_c1(md):
+    d = rd("pC1_long_runs")
+    if d is None:
+        return
+    md.append("### E11 Long runs (C1, 654 relays, 12 h, hourly capacity switches + 20 % Byzantine choosers, seeds 3000–3002)\n\n")
+    md.append("| arm | excess h0–3 | h3–6 | h6–9 | h9–12 | share h0–3 | h9–12 | extra excess vs honest (pp) | cumulative excess on A per hour, first 6 h / last 6 h | bound violated |\n|---|---|---|---|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['arm']} | {f(r['excess_h0_3'])}% | {f(r['excess_h3_6'])}% | {f(r['excess_h6_9'])}% | {f(r['excess_h9_12'])}% | "
+                  f"{f(r['share_h0_3'])}% | {f(r['share_h9_12'])}% | {pm(r['extra_excess_pp'], r['extra_ci95'], 2, '')} | "
+                  f"{f(r.get('cum_excess_per_hour_first6h'), 0)} / {f(r.get('cum_excess_per_hour_last6h'), 0)} | "
+                  f"{'' if pd.isna(r.get('bound_violated_seeds', np.nan)) else int(r['bound_violated_seeds'])} |\n")
+    md.append(f"\nFigure `{FIG}/pC1_long_runs.pdf`; CSV `{DAT}/pC1_long_runs.csv`. Paper slot: Theorem 6.4 \"Nothing compounds\", E11.\n\n")
+
+
 def main():
     md = []
     N = Numbers()
@@ -342,11 +470,13 @@ def main():
     section_e3(md, N)
     section_e4(md, N, "B", "654 relays / 20 000 clients", "3000–3004")
     section_e4(md, N, "A", "300 relays / 5 000 clients", "3000–3002")
-    section_e5(md, N, "B", "654 relays / 20 000 clients", "3000–3004", horizon="6 h")
     section_e5(md, N, "A", "300 relays / 5 000 clients", "3000–3002")
-    extra = os.path.join(ROOT, "results", "data", "paper", "phaseB_sections.md")
-    if os.path.exists(extra):
-        md.append(open(extra).read())
+    section_b3(md, N)
+    section_b4(md, N)
+    section_b5(md, N)
+    section_b6(md, N)
+    section_c1(md)
+    section_b8(md)
     section_ablation(md, "A5", "300 relays, σ = 0.67 steady and hourly switches, 2 h, seeds 3000–3002")
     section_ablation(md, "B7", "654 relays, 3 seeds")
     section_theory(md, N)

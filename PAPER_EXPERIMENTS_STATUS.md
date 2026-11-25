@@ -21,5 +21,9 @@ diagnostics on tuning seeds. A1–A8 all produced (figures `results/figures/pape
 `RESULTS_PAPER.md` v1 and `paper_numbers.tex` v1 written. Main findings: probes defeat fake readings, dropping and
 selective DoS; enforcement keeps colluders at their capacity share; the identity of Theorem 5.1 holds to 6e-14;
 but the scheme's efficiency is ≈ 11 % excess at σ = 0.67 (v2: 1.8 %), diagnosed in RESULTS_PAPER.md.
-## Phase B — RUNNING (654 relays / 20 000 clients, seeds 3000–3004)
-## Phase C — PENDING
+## Phase B: full-scale numbers — DONE (2026-11-25)
+654 relays / 20 000 clients, seeds 3000–3004 (B7, B8: 3000–3002). Scale tuning (65 runs) + 583 runs in 13 min of
+simulation; B6 analysis re-run after a fix (guard weights not initialised in the analysis). B1–B8 figures and CSVs in
+`results/figures/paper/pB*`, `results/data/paper/pB*`; CLAPS-CR included in B1 with 5 seeds.
+Headline: paper scheme 11.6 % excess at σ = 0.67 (vanilla 52 %, CLAPS-CR 47 %, v2 1.1 %, oracle 0.75 %).
+## Phase C — RUNNING (C1 long runs, C2 mixnet check); C3 Shadow → `shadow/DELTA_AGENT_PROMPT_3.md` (no sbatch here)

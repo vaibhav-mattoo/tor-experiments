@@ -16,6 +16,7 @@ PAPER_DEFAULTS = {
     "probe_loss": "full_delay", "probe_size": None, "reference": "committee", "committee_size": 100,
     "ref_period": 30, "stall_start": None, "stall_windows": 0, "witnesses_captured_frac": 0.0, "k_exit": 3,
     "iw_omin": 0.02, "theory_log": False, "accuracy_log": False, "stability_log": False, "rtt_log": False,
+    "list_log": False,
 }
 
 from .base import LagOracle, Oracle, Uniform, Vanilla

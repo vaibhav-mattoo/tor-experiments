@@ -227,8 +227,14 @@ class Env:
         elif self.proc == "step":
             if not hasattr(self, "_step_set"):
                 r = rng_for(self.seed, "cap", 99)
-                self._step_set = self._pick_set(self.df, self.c0, cc["step_frac"], r)
-            if t >= cc["step_round"]:
+                cap = self.c0
+                if cc.get("step_honest_only", False):  # opt-in: only honest relays drop (a flood on honest relays)
+                    cap = np.where(self.A, 0.0, self.c0)
+                self._step_set = self._pick_set(self.df, cap, cc["step_frac"], r)
+                if cc.get("step_honest_only", False):
+                    self._step_set &= ~self.A
+            end = cc.get("step_end_round")
+            if t >= cc["step_round"] and (end is None or t < end):
                 mult[self._step_set] = cc["step_mult"]
         elif self.proc != "static":
             raise ValueError(self.proc)

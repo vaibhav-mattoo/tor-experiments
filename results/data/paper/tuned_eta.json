@@ -21,5 +21,28 @@
    30.0,
    100.0
   ]
+ },
+ "scaled": {
+  "scale": "scaled",
+  "tuned_eta": 0.0001,
+  "eta_max_strict": 4.864877828693369e-06,
+  "eta_unconstrained_best": 0.3,
+  "eta_max_load_weighted": 0.000573652774969707,
+  "tuned_eta_load_weighted": 0.0003,
+  "grid": [
+   0.0001,
+   0.0003,
+   0.001,
+   0.003,
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   3.0,
+   10.0,
+   30.0,
+   100.0
+  ]
  }
 }

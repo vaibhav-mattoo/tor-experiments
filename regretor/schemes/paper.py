@@ -150,6 +150,7 @@ class PaperRegreTor(Scheme):
         self.sched = {}
         self.wlog = []              # per-window records
         self.sel_mid = []           # per-window middle selection counts
+        self.lists_mid = []         # per-window guards' lists (list_log)
         self.ml_win = np.zeros(env.n)
         self.rtt = []
         self.snap = []              # theory snapshots
@@ -236,7 +237,7 @@ class PaperRegreTor(Scheme):
                 np.add.at(load, e, 1.0)
             n += len(r)
             self.pending.append((p, r, c, qq, u, e))
-        self.dummy_last = (0.0, n * self.ps, 0.0)
+        self.dummy_last = (0.0, float(load.sum()) * self.ps, 0.0)  # probe load = relays crossed × probe_size
         return load * self.ps
 
     def dummy_counts(self):
@@ -440,6 +441,8 @@ class PaperRegreTor(Scheme):
         if pc["stability_log"]:
             rec["dPhi"] = self._potential(gl, c) - Phi0
             rec["Phi"] = Phi0
+        if pc.get("list_log", False):
+            self.lists_mid.append(self.mid.client.astype(np.float32))
         self.sel_mid.append(self.ml_win.copy())
         self.ml_win[:] = 0
         if pc["theory_log"] and (len(self.wlog) % 6 == 0):
@@ -451,6 +454,7 @@ class PaperRegreTor(Scheme):
         out = {"wlog": self.wlog, "sel_mid": np.array(self.sel_mid), "n_choosers": self.mid.C + self.ex.C,
                "C_mid": self.mid.C, "C_exit": self.ex.C, "su_mid": self.mid.su, "su_exit": self.ex.su,
                "eta": self.eta, "track": self.track, "snap": self.snap,
+               "lists_mid": np.array(self.lists_mid) if self.lists_mid else None, "guards": self.mid.ch,
                "rtt": np.concatenate(self.rtt) if self.rtt else np.array([])}
         for p in self.pools:
             out[f"ref_{p.name}"] = p.ref
