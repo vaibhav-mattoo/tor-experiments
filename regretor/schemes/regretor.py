@@ -39,7 +39,7 @@ class Pool:
         T_win = sch.cfg["time"]["rounds"] // self.w + 2
         self.learner = make_learner(rc["learner"], self.prior, self.C, eta_scale=rc["eta_scale"],
                                     horizon=rc["fs_horizon"], horizon_windows=T_win, k_min=rc["k_min"],
-                                    mix_to_prior=rc.get("fs_mix_to_ref", False))
+                                    mix_to_prior=rc.get("fs_mix_to_ref", False), alpha=rc.get("fs_alpha"))
         # v2 band: asymmetric θ and a minimum-share cutoff (no floor below it); original: symmetric e^±θ
         self.v2band = rc.get("band_mode", "symmetric") == "asym_cutoff"
         self.th_down = rc.get("theta_down", self.theta)
@@ -52,6 +52,9 @@ class Pool:
             self.tiny = self.ref < self.min_share
         else:
             self.learner.proj = lambda P: kl_project(P, self.ref, self.theta)
+        if not rc.get("learner_projection", True):  # ablation: learners run unprojected
+            self.learner.proj = None
+        self.client_squeeze = rc.get("client_squeeze", True)  # ablation: clients sample the posted list as is
         self.byz = np.zeros(self.C, bool)
         self.colluder_cols = np.flatnonzero(env.A[self.su])
         self.poison_rows = np.zeros(self.C, bool)
@@ -93,6 +96,8 @@ class Pool:
         return band_bounds(ref, self.th_down, self.th_up, self.min_share)
 
     def _squeeze(self, pi, ref):
+        if not self.client_squeeze:
+            return normalize(pi)
         return squeeze_bounds(pi, *self.bounds(ref)) if self.v2band else squeeze(pi, ref, self.theta)
 
     def resqueeze(self):
@@ -487,6 +492,13 @@ class RegreTor(Scheme):
                "max_ratio_hon": float(ratio[used & hon].max()) if (used & hon).any() else np.nan,
                "t": obs.t, "K_mean": float(Kw.mean()),
                "pad_pred": float(np.mean(np.exp(-np.outer(Kw, np.exp(-2 * self.theta_of(p)) * p.ref_main)).sum(1)))}
+        # max |log σ/π̄| and |log π/π̄| over honest lists used this window, on successors with a band floor
+        core = sup & ~p.tiny
+        if (used & hon).any() and core.any():
+            uh = used & hon
+            for key, L in (("band_sigma", p.sig_main), ("band_pi", p.pi)):
+                lr = np.abs(np.log(np.maximum(L[uh][:, core], 1e-300) / p.ref_main[core]))
+                rec[f"max_abslog_{key}"] = float(lr.max())
         self.sim.rec.window.append(rec)
         p._reset_acc()
 

@@ -1,14 +1,17 @@
 # Experimental setup: how the three test beds were built and run
 
 This document describes **how** Balance-RegreTor was evaluated, not what was found (for results see
-`RESULTS_STANDALONE.md` and `RESULTS_SIMPLIFIED_V2.md`). There are three test beds:
+`RESULTS_STANDALONE.md`, `RESULTS_SIMPLIFIED_V2.md` and `results/figures/essential/SUMMARY.md`).
+It is written so that someone without the repository can understand the setup and write the next task
+for an agent that does have it; §6 lists what such a task should specify. Last updated 2026-11-25
+(state of branch `regretor-sim`). There are three test beds:
 
 | | A. Tor simulator | B. Mixnet simulator | C. Shadow (real tor) |
 |---|---|---|---|
 | what it is | our own round-based Python simulator of Tor path selection | our own 3-layer stratified mixnet simulator | the Shadow discrete-event simulator running unmodified tor binaries |
 | network | 654-relay stratified sample of the real 2 Oct 2026 Tor network (300-relay sample for development) | Nym (80 nodes/layer) and RIPE Atlas (200/layer) latency data from the OptiMix artifact | 0.5–1 % tornettools network from September 2026 Tor data (46–95 relays) |
 | where it ran | 12-core laptop | 12-core laptop | NCSA Delta (Slurm, 32 cores/job) |
-| scale of the campaign | ≈ 1 750 runs + 147 for v2 | ≈ 2 600 runs + 126 for v2 | 6 paired runs + ≈ 10 setup runs |
+| scale of the campaign | ≈ 1 750 runs + 147 for v2 + 105 ablation runs | ≈ 2 600 runs + 126 for v2 | 6 paired runs + ≈ 10 setup runs |
 | code | `regretor/` | `regretor/mixnet/`, `latency_aware/` | `shadow/` (branch `shadow-delta`, merged into `master`) |
 
 All three use **the same algorithm code**: the learners (`regretor/learners.py`) and the band functions
@@ -159,10 +162,28 @@ and every relay is a chooser over Exit relays. Each pool holds, as matrices (cho
   [e^−θ_loc, e^θ_loc], or best-of-k chain timing.
 
 v2 changes, each an opt-in option so the original code path is unchanged (verified bit-for-bit against
-the pre-change code): Fixed-Share mixing toward π̄ (`mix_to_prior`), no 2 % uniform mix in the initial
+the pre-change code): Fixed-Share mixing toward π̄ (`fs_mix_to_ref`), no 2 % uniform mix in the initial
 reference, an asymmetric band with a minimum-share cutoff (`band.band_bounds`: floor 0 and no padding for
 successors with π̄ < 2.5·10⁻⁵, with a 5 % resurrection probe and the median reading of observed successors
 filling in), a 5-minute reference, one (latest) reading per successor per window, and w = 30 rounds.
+The full v2 option set is `V2_DEFAULTS` in `regretor/schemes/__init__.py`; any key can be overridden per
+run with `cfg["regretor_v2"] = {...}`.
+
+**Ablation options** (added for the leave-one-out figures, all opt-in, read with `.get()`, defaults keep
+the behaviour above; verified bit-for-bit on three fixed-seed runs and with `make test`):
+
+| option | default | effect when changed |
+|---|---|---|
+| `feedback` | `real_plus_padding` | `real_only_iw` (no dummies) or `probe_uniform` (uniform probes) instead of padding |
+| `learner_projection` | true | false: learners run without the KL projection onto the band |
+| `client_squeeze` | true | false: clients sample the posted list directly (no band enforcement) |
+| `fs_alpha` | none (= 1/fs_horizon) | Fixed-Share share rate α; 0 turns mixing toward the reference off |
+| `min_share_cutoff`, `padding_cutoff` | 2.5·10⁻⁵, true | 0 and false: every successor gets a band floor and padding |
+| `ref_period` | 30 rounds | 360 = hourly reference |
+| `audit_rate` | 0 | probability a per successor per window |
+
+Each window record (`out["window"]`) also logs `max_abslog_band_pi` and `max_abslog_band_sigma`: the largest
+|log(list/π̄)| over honest lists used that window, for posted lists π and for clients' squeezed lists σ.
 
 ### 1.5 Adversaries (`env.py`, `schemes/regretor.py`)
 
@@ -185,8 +206,27 @@ the median).
   runs (consensus-error sweep with 5 conditions; capacity switches every 10 min and 1 h; step change with
   three reference variants; internal buffering with audit rates 0/0.05/0.2; bait-and-switch with matched
   no-attack runs for damage) plus the 126 mixnet runs of §2.4. Horizons 3–4 h (bait-and-switch 3.5 h).
-* **Typical run cost** (654 relays, 20 k clients): original ≈ 0.045–0.1 s per round, v2 ≈ 0.02 s, baselines
-  ≈ 0.01 s. A 6-hour run of the original takes 3.5–6 min on one core.
+* **Leave-one-out ablations** (`python -m regretor.experiments.essential --jobs 11`, 2026-10-23): 105 runs,
+  44 s wall in total. 300 relays / 5 000 clients (chosen to fit a 5-minute budget), 2 h (720 rounds), metrics
+  over the second half, seeds 2000–2002. Six figures F1–F6, each removing one step of v2: net effect
+  across consensus-error conditions; feedback mode under hourly switches; in-learner projection and client
+  squeeze (with 20 % Byzantine choosers); min-share cutoff × mix-back with consensus-as-capacity; hourly vs
+  5-min reference after a step at 37 min; audits against internal buffering. Cache `results/cache_essential/`,
+  figures `results/figures/essential/` (with `SUMMARY.md`), CSVs `results/data/essential/`. Two
+  expected effects did not appear at this size and horizon (projection off did not raise excess within
+  2 h; removing the cutoff did not push excess above vanilla); a 654-relay, longer rerun is still open.
+* **Run cost**, measured per round with 11 runs in parallel on the 12-core laptop (setup < 0.5 s per run):
+
+  | scheme | 654 relays, 20 k clients | 300 relays, 5 k clients |
+  |---|---|---|
+  | vanilla | 0.012 s | 0.002 s |
+  | oracle | 0.013 s | 0.006 s |
+  | original Balance-RegreTor | 0.07 s (up to 0.1 s on long runs) | 0.015 s |
+  | v2 | 0.028 s | 0.0085 s |
+  | v2 without projection | 0.032 s | 0.009 s |
+
+  So a 2-hour (720-round) v2 run costs ≈ 20 s at 654 relays and ≈ 6 s at 300; a 6-hour original run
+  3.5–6 min. Divide the sum of core-seconds by ≈ 11 for wall time.
 
 ### 1.7 Tests (`regretor/tests/`, 24 tests, `make test`)
 
@@ -374,9 +414,47 @@ make test                                               # 24 tests
 python -m regretor.run --config regretor/configs/fig01.yaml   # any Phase 2 figure (see regretor/README.md)
 ./run_phase2b.sh                                         # the reduced Phase 2 list
 python -m regretor.experiments.v2 --jobs 11              # the v2 campaign (~13 min)
+python -m regretor.experiments.essential --jobs 11       # leave-one-out ablations F1–F6 (~1 min)
 regretor/baselines/optimix/fetch.sh                      # OptiMix artifact for the mixnet runs
 python -m regretor.mixnet.experiments --jobs 8           # main mixnet sweep
 python -m latency_aware.experiments --jobs 8             # latency-aware sweep
 # Shadow (on Delta): shadow/scripts/m1_build.sh, m2_fetch.sh, m2_stage.sh, then
 # sbatch --array=0-5 --export=ALL,RATE_FACTOR=0.60 shadow/slurm/s4_array.slurm
 ```
+
+---
+
+## 6. Writing the next task for the coding agent
+
+The coding agent works in this repository on the 12-core laptop (and, for Shadow, on Delta). A task that
+gets good results specifies:
+
+* **What to build and where.** New scheme variants go in `regretor/schemes/` and are registered in
+  `make_scheme` (`schemes/__init__.py`); a new variant of v2 is best expressed as new opt-in keys on the
+  existing `RegreTor`/`Pool` classes (read with `.get()`, defaults unchanged), as was done for v2 and the
+  ablations. New experiment drivers go in `regretor/experiments/<name>.py` with a `--jobs` flag; mixnet
+  work goes in a separate package like `latency_aware/` so the Tor code is not touched. `shadow/` should only
+  be changed in tasks about Shadow.
+* **Non-regression rules.** Never change existing defaults or CLI flags; after any code change, rerun one
+  existing config at a fixed seed and confirm it is bit-for-bit identical, run `make test`, and write
+  results to a fresh cache directory (the cache key is the config only, so stale results are otherwise
+  reused).
+* **Network, horizon and seeds.** 654 relays / 20 k clients (`build("scaled", ...)`) for reported numbers,
+  300 / 5 k (`"small"`) for development or tight budgets; never mix sizes within one figure. Steady-state
+  numbers need ≥ 2 h (720 rounds) measured on the second half. Use fresh seeds for new reports (2000–2002
+  were used for v2 and the ablations; 0–4 for the original campaign; 1000–1004 only for tuning).
+* **A time budget**, with an instruction to time the schemes first and print an estimate (use the run-cost
+  table in §1.6 as a starting point).
+* **Timing pitfalls.** Keep capacity changes, attacks and steps offset from the hourly consensus refresh
+  (rounds that are multiples of 360) — `switch_phase`/`phase` = 97 or a step at round 222 — otherwise
+  lagged schemes look artificially good.
+* **Expected results with an instruction to report deviations rather than tune toward them**, and the
+  outputs wanted: PNG+PDF figures, a CSV per figure, and a summary with setup, CIs, config diff vs
+  `V2_DEFAULTS`, wall time and every code change.
+* **Commit/push policy.** Work on a branch (currently `regretor-sim`); push to the GitHub remote
+  `vaibhav-mattoo/tor-experiments` only when asked.
+
+Known open questions a next iteration could pick up: the two ablation effects not seen at 300 relays / 2 h
+(§1.6); v2 needs audits (a ≈ 0.2) against fake readings; v2's Fixed-Share learner is too slow for the
+aggressive mixnet references (the strongly adaptive learner is kept there); Shadow evidence rests on
+3 seeds, 10 measured minutes and self-reported readings (§3.6).
