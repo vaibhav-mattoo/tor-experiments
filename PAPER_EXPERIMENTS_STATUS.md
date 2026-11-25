@@ -26,4 +26,14 @@ but the scheme's efficiency is ≈ 11 % excess at σ = 0.67 (v2: 1.8 %), diagnos
 simulation; B6 analysis re-run after a fix (guard weights not initialised in the analysis). B1–B8 figures and CSVs in
 `results/figures/paper/pB*`, `results/data/paper/pB*`; CLAPS-CR included in B1 with 5 seeds.
 Headline: paper scheme 11.6 % excess at σ = 0.67 (vanilla 52 %, CLAPS-CR 47 %, v2 1.1 %, oracle 0.75 %).
-## Phase C — RUNNING (C1 long runs, C2 mixnet check); C3 Shadow → `shadow/DELTA_AGENT_PROMPT_3.md` (no sbatch here)
+## Phase C — DONE locally (2026-11-25)
+- C1: 12 h runs at 654 relays, 3 seeds (`pC1_long_runs`).
+- C2: mixnet check on Nym, 3 seeds (`pC2_mixnet`).
+- C3 (Shadow): NOT RUN — this machine has no `sbatch`. Exact instructions for a Delta session are in
+  `shadow/DELTA_AGENT_PROMPT_3.md` (probe mode for `s_relay.py`, committee reference in `listdir.py`, a third arm,
+  Run 1: 15 jobs at scale 0.005 for 30 sim-min; Run 2: 6 jobs at scale 0.01 for 60 sim-min; optional E7 classifier).
+
+## Remaining
+- C3 on Delta (blocked here; ≈ 45 + 50 node-hours estimated).
+- E7 (probe indistinguishability) depends on C3.
+- Nothing else pending. Total compute here ≈ 25 min of simulation on 11 workers plus diagnostics.

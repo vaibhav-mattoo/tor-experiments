@@ -1,0 +1,40 @@
+running 27 / 357 configs on 11 workers
+  done 1/27
+  done 2/27
+  done 3/27
+  done 4/27
+  done 5/27
+  done 6/27
+  done 7/27
+  done 8/27
+  done 9/27
+  done 10/27
+  done 11/27
+  done 12/27
+  done 13/27
+  done 14/27
+  done 15/27
+  done 16/27
+  done 17/27
+  done 18/27
+  done 19/27
+  done 20/27
+  done 21/27
+  done 22/27
+  done 23/27
+  done 24/27
+  done 25/27
+  done 26/27
+  done 27/27
+Phase A runs: 357 in 13s
+A1 analysed in 1s
+A2 analysed in 1s
+A3 analysed in 1s
+A4 analysed in 1s
+A5 analysed in 0s
+A6 analysed in 0s
+A7 analysed in 0s
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:780: RuntimeWarning: Mean of empty slice
+  t_within5pct_min=float(np.nanmean([time_to(o["excess"]) for o in outs]))))
+A8 analysed in 5s
+phase A done in 23s

@@ -21,3 +21,4 @@
 - Phase 0 (implementation, tests, tuning): tuning 65 runs in 25 s.
 - Phase A: 330 + 45 runs, 108 s + 23 s of simulation on 11 workers; diagnostics ≈ 3 min.
 - Phase B: scale tuning 65 runs (~1.5 min) + 583 runs in 782 s on 11 workers; analysis ≈ 3 min.
+- Phase C: C1 18 runs of 12 h (654 relays) + C2 24 mixnet runs, 153 s in total. C3 (Shadow) not run here: no `sbatch`; instructions in `shadow/DELTA_AGENT_PROMPT_3.md`.

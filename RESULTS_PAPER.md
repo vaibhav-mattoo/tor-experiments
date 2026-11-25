@@ -257,6 +257,33 @@ An adversary that knows every published guard list observes the middles of n lin
 
 Figure `results/figures/paper/pB6_guard_discovery.pdf`; CSV `results/data/paper/pB6_guard_discovery.csv`. Paper slots: Theorem 6.5 discussion and Table tab:anon ("the real leakage is smaller, which experiment E8 measures"), E8.
 
+### E11 Long runs (C1, 654 relays, 12 h, hourly capacity switches + 20 % Byzantine choosers, seeds 3000–3002)
+
+| arm | excess h0–3 | h3–6 | h6–9 | h9–12 | share h0–3 | h9–12 | extra excess vs honest (pp) | cumulative excess on A per hour, first 6 h / last 6 h | bound violated |
+|---|---|---|---|---|---|---|---|---|---|
+| band+budget | 16.9% | 24.5% | 26.7% | 28.4% | 10.0% | 11.6% | 0.54 ± 0.60 | 57243 / 172725 | 0 |
+| band, no budget | 17.0% | 24.7% | 26.9% | 28.5% | 10.4% | 10.9% | 0.66 ± 0.41 | 50429 / 99976 | 0 |
+| v2 | 4.2% | 6.7% | 7.0% | 8.2% | 10.7% | 12.2% | 0.51 ± 0.22 | n/a / n/a |  |
+
+Figure `results/figures/paper/pC1_long_runs.pdf`; CSV `results/data/paper/pC1_long_runs.csv`. Paper slot: Theorem 6.4 "Nothing compounds", E11.
+
+### Mixnet check (C2, Nym dataset, W = 80 per layer, utilisation 0.7, 2 h, seeds 3000–3002)
+
+The paper's learner (probes as loop packets every window, constant-step Hedge η = 0.3, band θ = 0.25/0.5 with the budget, median reference over all lists, uniform starting reference; `regretor/experiments/paper_mix.py`) against OptiMix GWR+LBA with capacity estimates carrying log-normal error σ = 0.5, LARMix and uniform routing (τ = 0.6 for the baselines). For the paper's Discussion only.
+
+| capacities | arm | median latency (ms) | p90 (ms) | H(r) (bits, max 6.32) | excess | overloaded nodes | FCP |
+|---|---|---|---|---|---|---|---|
+| equal | paper learner (probes) | 355 | 482 | 6.32 | 1.6% | 0.0% | 0.004 |
+| equal | OptiMix GWR+LBA, noisy capacities (τ=0.6) | 21541 | 60734 | 4.86 | 30.1% | 16.9% | 0.035 |
+| equal | LARMix (τ=0.6) | 291 | 383 | 5.39 | 1.6% | 0.0% | 0.029 |
+| equal | uniform (Nym default) | 355 | 490 | 6.32 | 1.6% | 0.0% | 0.003 |
+| omega | paper learner (probes) | 507 | 30903 | 6.25 | 4.0% | 0.0% | 0.005 |
+| omega | OptiMix GWR+LBA, noisy capacities (τ=0.6) | 30903 | 61660 | 4.81 | 30.9% | 17.3% | 0.037 |
+| omega | LARMix (τ=0.6) | 30903 | 61660 | 5.39 | 22.0% | 26.7% | 0.029 |
+| omega | uniform (Nym default) | 30903 | 61660 | 6.32 | 22.0% | 26.7% | 0.003 |
+
+Figure `results/figures/paper/pC2_mixnet.pdf`; CSV `results/data/paper/pC2_mixnet.csv`. Latencies above ~30 s are the simulator's backlog tail.
+
 ### Sensitivity (B8, 654 relays, 2 h, seeds 3000–3002, one parameter at a time)
 
 | parameter | value | excess at σ = 0.67 | colluders' share at β = 0.2 |
@@ -443,10 +470,16 @@ CSV `results/data/paper/pA8_capture.csv`. Paper slot: §6.5 Committees ("7×10�
 8. **Probes and fake readings: confirmed.** Internal buffering attracts 84 % of selections under self-report and ≈ 5.7 %
    (its capacity share) under probes; dropping and selective DoS are penalised (exit share 0.2 % under selective DoS vs
    39 % for v2, which also loses 37 % of circuits).
-9. **Negative excess under killed circuits.** Under selective DoS and heavy dropping, v2's excess is negative: the
+9. **Long runs (C1, 12 h): attraction keeps growing slowly, within the bound.** With hourly switches and 20 %
+   Byzantine choosers, colluders' share rises from 10.0 % (h 0–3) to 11.6 % (h 9–12), and the cumulative excess load on
+   A grows ≈ 3× faster per hour in the second 6 h than in the first, while staying below Theorem 6.4's bound in every
+   seed. Excess itself rises from 17 % to 28 % over 12 h, but v2 drifts the same way (4 % → 8 %) and the attack adds
+   only ≈ 0.5 pp, so the drift comes from the long capacity-switching process (multipliers redraw every hour within
+   [0.15, 4]); not diagnosed further.
+10. **Negative excess under killed circuits.** Under selective DoS and heavy dropping, v2's excess is negative: the
    killed circuits' load is not carried, so the realised cost is below the optimum computed for all offered circuits.
    Compare failed circuits (36.7 % for v2 vs 0.2 % for probes under selective DoS), not excess, in those rows.
-10. **Simulator latency tails.** p90/p99 latencies of 20–60 s come from the simulator's backlog model (overloaded relays
+11. **Simulator latency tails.** p90/p99 latencies of 20–60 s come from the simulator's backlog model (overloaded relays
    carry up to 3 rounds of backlog, 10 s each); they are a property of the model, not of Tor.
 
 ## Code changes (branch `paper-experiments`)
@@ -471,3 +504,4 @@ CSV `results/data/paper/pA8_capture.csv`. Paper slot: §6.5 Committees ("7×10�
 - Phase 0 (implementation, tests, tuning): tuning 65 runs in 25 s.
 - Phase A: 330 + 45 runs, 108 s + 23 s of simulation on 11 workers; diagnostics ≈ 3 min.
 - Phase B: scale tuning 65 runs (~1.5 min) + 583 runs in 782 s on 11 workers; analysis ≈ 3 min.
+- Phase C: C1 18 runs of 12 h (654 relays) + C2 24 mixnet runs, 153 s in total. C3 (Shadow) not run here: no `sbatch`; instructions in `shadow/DELTA_AGENT_PROMPT_3.md`.

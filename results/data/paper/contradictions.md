@@ -36,8 +36,14 @@
 8. **Probes and fake readings: confirmed.** Internal buffering attracts 84 % of selections under self-report and ≈ 5.7 %
    (its capacity share) under probes; dropping and selective DoS are penalised (exit share 0.2 % under selective DoS vs
    39 % for v2, which also loses 37 % of circuits).
-9. **Negative excess under killed circuits.** Under selective DoS and heavy dropping, v2's excess is negative: the
+9. **Long runs (C1, 12 h): attraction keeps growing slowly, within the bound.** With hourly switches and 20 %
+   Byzantine choosers, colluders' share rises from 10.0 % (h 0–3) to 11.6 % (h 9–12), and the cumulative excess load on
+   A grows ≈ 3× faster per hour in the second 6 h than in the first, while staying below Theorem 6.4's bound in every
+   seed. Excess itself rises from 17 % to 28 % over 12 h, but v2 drifts the same way (4 % → 8 %) and the attack adds
+   only ≈ 0.5 pp, so the drift comes from the long capacity-switching process (multipliers redraw every hour within
+   [0.15, 4]); not diagnosed further.
+10. **Negative excess under killed circuits.** Under selective DoS and heavy dropping, v2's excess is negative: the
    killed circuits' load is not carried, so the realised cost is below the optimum computed for all offered circuits.
    Compare failed circuits (36.7 % for v2 vs 0.2 % for probes under selective DoS), not excess, in those rows.
-10. **Simulator latency tails.** p90/p99 latencies of 20–60 s come from the simulator's backlog model (overloaded relays
+11. **Simulator latency tails.** p90/p99 latencies of 20–60 s come from the simulator's backlog model (overloaded relays
    carry up to 3 rounds of backlog, 10 s each); they are a property of the model, not of Tor.

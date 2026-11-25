@@ -431,6 +431,22 @@ def section_c1(md):
     md.append(f"\nFigure `{FIG}/pC1_long_runs.pdf`; CSV `{DAT}/pC1_long_runs.csv`. Paper slot: Theorem 6.4 \"Nothing compounds\", E11.\n\n")
 
 
+def section_c2(md):
+    d = rd("pC2_mixnet")
+    if d is None:
+        return
+    md.append("### Mixnet check (C2, Nym dataset, W = 80 per layer, utilisation 0.7, 2 h, seeds 3000–3002)\n\n")
+    md.append("The paper's learner (probes as loop packets every window, constant-step Hedge η = 0.3, band θ = 0.25/0.5 with the "
+              "budget, median reference over all lists, uniform starting reference; `regretor/experiments/paper_mix.py`) against "
+              "OptiMix GWR+LBA with capacity estimates carrying log-normal error σ = 0.5, LARMix and uniform routing (τ = 0.6 for "
+              "the baselines). For the paper's Discussion only.\n\n")
+    md.append("| capacities | arm | median latency (ms) | p90 (ms) | H(r) (bits, max 6.32) | excess | overloaded nodes | FCP |\n|---|---|---|---|---|---|---|---|\n")
+    for _, r in d.iterrows():
+        md.append(f"| {r['capacity']} | {r['arm']} | {r['lat_p50_ms']:.0f} | {r['lat_p90_ms']:.0f} | {r['H_r']:.2f} | {100 * r['excess']:.1f}% | "
+                  f"{100 * r['frac_overloaded']:.1f}% | {r['FCP']:.3f} |\n")
+    md.append(f"\nFigure `{FIG}/pC2_mixnet.pdf`; CSV `{DAT}/pC2_mixnet.csv`. Latencies above ~30 s are the simulator's backlog tail.\n\n")
+
+
 def main():
     md = []
     N = Numbers()
@@ -476,6 +492,7 @@ def main():
     section_b5(md, N)
     section_b6(md, N)
     section_c1(md)
+    section_c2(md)
     section_b8(md)
     section_ablation(md, "A5", "300 relays, σ = 0.67 steady and hourly switches, 2 h, seeds 3000–3002")
     section_ablation(md, "B7", "654 relays, 3 seeds")
