@@ -12,7 +12,7 @@ V2_DEFAULTS = {
 PAPER_DEFAULTS = {
     "learner": "hedge_const", "eta": 0.3, "theta_guard": 0.25, "theta_middle": 0.5, "band": True,
     "prior": "reference", "budget": True, "budget_gamma": 0.05, "budget_Gamma": 3.0, "w": 30,
-    "feedback": "probes", "probe_budget": 250, "q_min": 0.002, "probe_alloc": "reference", "X_max": 10.0,
+    "feedback": "probes", "probe_budget": 250, "q_min": 0.002, "probe_alloc": "reference", "X_max": 10.0, "estimator": "iw", "baseline_alpha": 1.0,
     "probe_loss": "full_delay", "probe_size": None, "reference": "committee", "committee_size": 100,
     "ref_period": 30, "stall_start": None, "stall_windows": 0, "witnesses_captured_frac": 0.0, "k_exit": 3,
     "iw_omin": 0.02, "theory_log": False, "accuracy_log": False, "stability_log": False, "rtt_log": False,

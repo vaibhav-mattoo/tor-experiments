@@ -63,6 +63,9 @@ class PaperPool:
         self.client = self.sigma
         self.sampler = StackedSampler(self.client)
         self.win = 0
+        self.base = np.zeros((self.C, self.m))   # control-variate baseline b(u): own last reading (estimator="baseline")
+        self.n_clip = 0
+        self.n_est = 0
         self._reset()
 
     def _reset(self):
@@ -276,7 +279,10 @@ class PaperRegreTor(Scheme):
                     continue
                 X = self._readings(p, p.ch[r], u, e, qd)
                 keys = r * p.m + c
-                p.lsum[keys] += probe_estimate(X, qq, self.X_max)
+                if pc.get("estimator", "iw") == "baseline":
+                    p.lsum[keys] += X          # raw reading; the estimate is formed at window end
+                else:
+                    p.lsum[keys] += probe_estimate(X, qq, self.X_max)
                 p.lcnt[keys] += 1
         elif pc["feedback"] == "real_only_iw":
             # bandit feedback from users' circuits: cost-to-go of the hops they actually took
@@ -377,7 +383,21 @@ class PaperRegreTor(Scheme):
             rho = p.rho_sum / max(p.nr, 1)
             C, mm = p.C, p.m
             # ---- loss estimates
-            if pc["feedback"] == "probes":
+            if pc["feedback"] == "probes" and pc.get("estimator", "iw") == "baseline":
+                # control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, still unbiased given the past; ηℓ̂ clipped at −1
+                probed = p.lcnt.reshape(C, mm) > 0
+                Xr = p.lsum.reshape(C, mm)
+                q = p.probe_q()[None, :]
+                raw = (p.base + np.where(probed, (Xr - p.base) / q, 0.0)) / self.X_max
+                lo_clip = -1.0 / self.eta
+                clipped = raw < lo_clip
+                p.n_clip += int(clipped[~p.byz].sum()); p.n_est += int((~p.byz).sum() * mm)
+                rec[f"clip_frac_{p.name}"] = float(clipped[~p.byz].mean())
+                lhat = np.maximum(raw, lo_clip)
+                a = pc.get("baseline_alpha", 1.0)
+                p.base = np.where(probed, (1 - a) * p.base + a * Xr, p.base)
+                p.lsum = lhat.ravel().copy()   # so the accuracy log below sees ℓ̂
+            elif pc["feedback"] == "probes":
                 lhat = p.lsum.reshape(C, mm)
             else:
                 cnt = p.lcnt.reshape(C, mm)
