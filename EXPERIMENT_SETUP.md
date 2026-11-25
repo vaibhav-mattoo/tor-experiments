@@ -11,7 +11,7 @@ for an agent that does have it; §6 lists what such a task should specify. Last 
 | what it is | our own round-based Python simulator of Tor path selection | our own 3-layer stratified mixnet simulator | the Shadow discrete-event simulator running unmodified tor binaries |
 | network | 654-relay stratified sample of the real 2 Oct 2026 Tor network (300-relay sample for development) | Nym (80 nodes/layer) and RIPE Atlas (200/layer) latency data from the OptiMix artifact | 0.5–1 % tornettools network from September 2026 Tor data (46–95 relays) |
 | where it ran | 12-core laptop | 12-core laptop | NCSA Delta (Slurm, 32 cores/job) |
-| scale of the campaign | ≈ 1 750 runs + 147 for v2 + 105 ablation runs | ≈ 2 600 runs + 126 for v2 | 6 paired runs + ≈ 10 setup runs |
+| scale of the campaign | ≈ 1 750 runs + 147 for v2 + 105 ablation runs + ≈ 1 200 paper runs (§7) | ≈ 2 600 runs + 126 for v2 + 24 paper runs | 6 paired runs + ≈ 10 setup runs (probe runs pending, §7) |
 | code | `regretor/` | `regretor/mixnet/`, `latency_aware/` | `shadow/` (branch `shadow-delta`, merged into `master`) |
 
 All three use **the same algorithm code**: the learners (`regretor/learners.py`) and the band functions
@@ -228,7 +228,7 @@ the median).
   So a 2-hour (720-round) v2 run costs ≈ 20 s at 654 relays and ≈ 6 s at 300; a 6-hour original run
   3.5–6 min. Divide the sum of core-seconds by ≈ 11 for wall time.
 
-### 1.7 Tests (`regretor/tests/`, 24 tests, `make test`)
+### 1.7 Tests (`regretor/tests/`, 28 tests, `make test`)
 
 Water-filling vs a QP solver; band and squeeze bounds (Lemma 2, Prop. 8(iii)); KL projection KKT
 conditions; strongly adaptive regret ≲ √(|I| log T) on piecewise-stationary losses vs linear for Hedge;
@@ -410,11 +410,14 @@ path differs from plain tor (conflux). Extrapolated resources (not measured): a 
 
 ```bash
 uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
-make test                                               # 24 tests
+make test                                               # 28 tests
 python -m regretor.run --config regretor/configs/fig01.yaml   # any Phase 2 figure (see regretor/README.md)
 ./run_phase2b.sh                                         # the reduced Phase 2 list
 python -m regretor.experiments.v2 --jobs 11              # the v2 campaign (~13 min)
 python -m regretor.experiments.essential --jobs 11       # leave-one-out ablations F1–F6 (~1 min)
+python -m regretor.experiments.paper --phase 0 && python -m regretor.experiments.paper --phase A   # paper scheme, 300 relays
+python -m regretor.experiments.paper --phase B && python -m regretor.experiments.paper --phase C   # 654 relays, long runs, mixnet
+python -m regretor.experiments.paper_report               # RESULTS_PAPER.md + paper_numbers.tex
 regretor/baselines/optimix/fetch.sh                      # OptiMix artifact for the mixnet runs
 python -m regretor.mixnet.experiments --jobs 8           # main mixnet sweep
 python -m latency_aware.experiments --jobs 8             # latency-aware sweep
@@ -488,6 +491,16 @@ Guards are chosen as in Tor in every arm. Logs (`theory_log`, `accuracy_log`, `s
 the true cost-to-go, the position potential Φ, η_max of Prop. 5.5 (strict and traffic-weighted D′), committee
 error, guard KL, per-window selection counts and circuit RTT samples to `out["scheme_stats"]`.
 
+**Logging options** (all off by default): `theory_log` (true cost-to-go for 8 tracked choosers per pool and full
+list snapshots every 6 windows), `accuracy_log` (reading and estimate error against the true cost-to-go),
+`stability_log` (Φ before and after each update, so ΔΦ isolates the update), `rtt_log` (50 circuit round-trip samples
+per round), `list_log` (every guard's list per window as float32, for the guard-guessing attack; ≈ 20 MB per run at
+654 relays). The paper scheme's `out["probe"]` series is probe load = relays crossed × `probe_size` per round.
+
+**New capacity option** (in `regretor/env.py`, opt-in): `capacity: {process: step, step_honest_only: true,
+step_end_round: R}` drops only relays outside the adversary set A, and restores them at round R (the "flood honest
+relays" strategy).
+
 **New adversaries** (in `regretor/sim.py`, opt-in): `adversary.kind: drop_fraction` (`phi`) drops a fraction of
 circuits through A; `selective_dos` kills circuits whose exit is in A and guard is not. Both remove the killed load
 and log `out["failed"]`.
@@ -497,3 +510,37 @@ and log `out["failed"]`.
 seeds 3000–3002 (Phase A, 300 relays) and 3000–3004 (Phase B, 654 relays). `python -m
 regretor.experiments.paper_report` regenerates `RESULTS_PAPER.md` and `paper_numbers.tex` from the CSVs. Status:
 `PAPER_EXPERIMENTS_STATUS.md`. Run cost: `regretor_paper` ≈ 0.006 s/round at 300 relays and 0.019 s/round at 654.
+
+**Campaign (2026-11-25, branch `paper-experiments`).** All runs use the conventions of §0 (common random numbers,
+offsets from the hourly refresh, second-half metrics, 95 % t-intervals).
+
+| phase | network | seeds | contents | runs | wall time (11 workers) |
+|---|---|---|---|---|---|
+| 0 / B0 | 300 / 654 relays | tuning 1000–1004 | η grid 10⁻⁴…100, objective = excess 50–70 min after a step | 65 + 65 | 25 s + ≈ 90 s |
+| A | 300 relays, 5 k clients, 2 h | 3000–3002 | A1 efficiency vs consensus error; A2 recovery/stability; A3 capture; A4 gaming (buffering, dropping, selective DoS, bait-and-switch); A5 ablation; A6 theory checks (4 h); A7 overhead (analytic); A8 committees, stalls, capture Monte Carlo | 375 | ≈ 2.5 min |
+| B | 654 relays, 20 k clients, 2 h (B3: 6 h) | 3000–3004 (B7, B8: 3000–3002) | B1 E1 headline incl. CLAPS-CR; B2 recovery; B3 capture with steering, honest-relay floods, bait-and-switch; B4 probe budget/window/size; B5 compromise; B6 guard guessing; B7 ablation; B8 sensitivity | 583 | ≈ 13 min |
+| C | 654 relays, 12 h; Nym mixnet | 3000–3002 | C1 long runs (hourly switches + 20 % Byzantine choosers); C2 paper learner in the mixnet simulator | 18 + 24 | ≈ 2.5 min |
+
+Step size: the strict η_max of Prop. 5.5 is ≈ 5·10⁻⁵ (300 relays) and ≈ 5·10⁻⁶ (654), at which the scheme does not
+learn; all experiments use the best stable η* = 0.3 (`results/data/paper/tuned_eta.json`), and E4 also runs the
+bound-constrained value. Diagnostic runs on tuning seeds (loss scale, probing everything, queueing-only loss) are
+in `results/data/paper/diag_*.csv`.
+
+Other drivers: `regretor/experiments/paper_c.py` (Phase C), `regretor/experiments/paper_mix.py` (`PaperMixSim`: a
+subclass of `latency_aware.sim.LatMixSim` with a `paper` policy; the mixnet code itself is unchanged),
+`regretor/experiments/paper_report.py` (writes `RESULTS_PAPER.md` and `paper_numbers.tex`; hand-written parts in
+`results/data/paper/contradictions.md` and `changes_and_time.md`). Logs: `results/logs/paper_phase*.log`.
+
+**Shadow with probes (C3), pending.** Not run: it needs Delta. `shadow/DELTA_AGENT_PROMPT_3.md` specifies it:
+- a probe mode for `s_relay.py` (`EXTENDCIRCUIT` probe circuits, reading = `CIRC LAUNCHED`→`BUILT` time capped at 10 s,
+  a construction-time proxy for the hop echo);
+- a committee reference in `listdir.py`;
+- a third arm `paper`;
+- Run 1: 5 seeds × 3 arms at scale 0.005 for 30 simulated minutes;
+- Run 2: 3 seeds × 2 arms at scale 0.01 for 60 minutes;
+- the E7 probe-vs-client classifier.
+
+**Non-regression.** Four fixed-seed configs of the earlier schemes (v2 with switches, audits and buffering; v2 with
+consensus-as-capacity; the original with a step; vanilla with Byzantine choosers and leakage) were re-run after every
+code change and are bit-for-bit identical to the pre-paper commit; `make test`: 28 passed (4 new in
+`regretor/tests/test_paper.py`).
