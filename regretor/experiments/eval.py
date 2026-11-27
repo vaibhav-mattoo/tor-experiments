@@ -212,12 +212,16 @@ def e1_plot(res):
     # ---- Fig: latency CDF at σ = 0.67 and convergence over time
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.4))
     from ..metrics import hist_cdf
+    ovl = []
     for sc in MAIN:
         os_ = res.get(("E1", "0.67", sc), [])
         if not os_:
             continue
         hsum = np.sum([o["lat_hist"] for o in os_], 0)
         xx, cdf = hist_cdf(hsum)
+        # circuits through an overloaded relay get the simulator's overload latency (~31 s); report that share
+        ovl.append(dict(scheme=LAB[sc], key=sc, overloaded_pct=100 * float(1 - np.interp(25.0, xx, cdf)),
+                        slow_1s_pct=100 * float(1 - np.interp(1.0, xx, cdf))))
         axs[0].plot(xx, 100 * cdf, color=COL[sc], lw=lw(sc), ls=LS.get(sc, "-"), label=LAB[sc], zorder=zo(sc))
         ex = np.array([smooth(o["excess"], 15) for o in os_]) * 100
         m, h = mean_ci(ex)
@@ -225,7 +229,7 @@ def e1_plot(res):
         axs[1].plot(t, m, color=COL[sc], lw=lw(sc), ls=LS.get(sc, "-"), label=LAB[sc], zorder=zo(sc))
         axs[1].fill_between(t, m - h, m + h, color=COL[sc], alpha=0.15, lw=0)
     axs[0].set_xscale("log")
-    axs[0].set_xlim(0.08, 100)
+    axs[0].set_xlim(0.08, 25)
     axs[0].set_xlabel("circuit round trip incl. queueing (s)")
     axs[0].set_ylabel("circuits (%)")
     axs[1].set_yscale("log")
@@ -235,7 +239,7 @@ def e1_plot(res):
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=7, bbox_to_anchor=(0.5, 1.07))
     fig.tight_layout()
-    save(fig, "fig_latency_convergence", None)
+    save(fig, "fig_latency_convergence", pd.DataFrame(ovl))
     return df
 
 
@@ -264,8 +268,8 @@ def e4_plot(res):
         axs[0].plot(t, m, color=COL[sc], lw=lw(sc), ls=LS.get(sc, "-"), label=LAB[sc], zorder=zo(sc))
         axs[0].fill_between(t, m - h, m + h, color=COL[sc], alpha=0.12, lw=0)
     axs[0].axvline(STEP * 10 / 60, color="#444444", lw=0.7, ls=":")
-    axs[0].text(STEP * 10 / 60 + 1, 0.95, "25 % of capacity\ndrops to 1/5", transform=axs[0].get_xaxis_transform(),
-                fontsize=6.5, va="top", color="#444444")
+    axs[0].text(STEP * 10 / 60 + 1.5, 0.30, "25 % of capacity\ndrops to 1/5", transform=axs[0].get_xaxis_transform(),
+                fontsize=6.5, va="center", color="#444444")
     axs[0].set_yscale("log")
     axs[0].yaxis.set_major_formatter(__import__("matplotlib").ticker.FuncFormatter(lambda v, _: f"{v:g}"))
     axs[0].set_xlabel("time (min)")
@@ -326,7 +330,9 @@ E3_GAME = [("none (fair share)", {"kind": "passive", "frac": 0.05}),
            ("drop φ=0.05", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.05}),
            ("drop φ=0.2", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.2}),
            ("drop φ=0.5", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.5}),
-           ("selective DoS", {"kind": "selective_dos", "frac": 0.05})]
+           ("selective DoS", {"kind": "selective_dos", "frac": 0.05}),
+           ("geo spoofing +50 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0}),
+           ("geo spoofing +100 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 100.0})]
 
 
 def att_share(o, sl=slice(R1H, R2H)):
@@ -494,8 +500,7 @@ def e8_plot(res):
             rows.append(dict(arm=nm, n=n, top1_pct=m[i], top1_ci=h[i], kl_mean=float(per[0].kl_mean.values[0]),
                              tor_top1_pct=van))
     if van is not None:
-        ax.axhline(van, color="#444444", ls=":", lw=0.8)
-        ax.text(ns[0], van * 1.15, "Tor (guess the largest guard)", fontsize=6.5, color="#444444")
+        ax.axhline(van, color="#444444", ls=":", lw=0.9, label="Tor (guess the largest guard)")
     ax.set_xscale("log")
     ax.set_xlabel("circuits of one client linked by the adversary")
     ax.set_ylabel("guard guessed correctly (%)")
@@ -558,14 +563,20 @@ def abl_plot(res):
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.3), gridspec_kw={"width_ratios": [1.5, 1]})
     y = np.arange(len(df))
     cols = [COL["ours"]] + ["#9aa9c7"] * (len(df) - 1)
-    axs[0].barh(y - 0.18, df.excess_pct, xerr=df.excess_ci, height=0.34, color=cols, label="static, σ = 0.67",
-                error_kw=dict(lw=0.8, capsize=1.5))
-    axs[0].barh(y + 0.18, df.drop_excess_pct, xerr=df.drop_excess_ci, height=0.34, color=cols, alpha=0.5, hatch="///",
-                edgecolor="white", label="30–60 min after a capacity drop", error_kw=dict(lw=0.8, capsize=1.5))
+    # linear axis capped at CAP: bars beyond it are drawn to the cap and labelled with their value
+    CAP = 60.0
+    for dy, col_, ci_, kw in ((-0.18, "excess_pct", "excess_ci", dict(label="static, σ = 0.67")),
+                              (0.18, "drop_excess_pct", "drop_excess_ci",
+                               dict(alpha=0.5, hatch="///", edgecolor="white", label="30–60 min after a capacity drop"))):
+        v = df[col_].values
+        over = v > CAP
+        axs[0].barh(y + dy, np.minimum(v, CAP), xerr=np.where(over, 0.0, df[ci_].values), height=0.34, color=cols,
+                    error_kw=dict(lw=0.8, capsize=1.5), **kw)
+        for yi, vi in zip((y + dy)[over], v[over]):
+            axs[0].text(CAP * 0.98, yi, f"{vi:,.0f} % →", ha="right", va="center", fontsize=6, color="white")
+    axs[0].set_xlim(0, CAP)
     axs[0].set_yticks(y, df.arm)
     axs[0].invert_yaxis()
-    axs[0].set_xscale("log")
-    axs[0].xaxis.set_major_formatter(__import__("matplotlib").ticker.FuncFormatter(lambda v, _: f"{v:g}"))
     axs[0].set_xlabel("excess cost over optimal (%)")
     axs[0].grid(axis="y", visible=False)
     axs[0].legend(loc="lower right", fontsize=6.3)
@@ -648,7 +659,8 @@ def e11_plot(res):
     axs[0].yaxis.set_major_formatter(__import__("matplotlib").ticker.FuncFormatter(lambda v, _: f"{v:g}"))
     axs[0].set_xlabel("time (h)")
     axs[0].set_ylabel("excess cost, 30-min mean (%)")
-    axs[0].legend(fontsize=6.2, loc="upper left", ncol=2)
+    h_, l_ = axs[0].get_legend_handles_labels()
+    fig.legend(h_, l_, loc="upper center", ncol=5, bbox_to_anchor=(0.5, 1.07))
     axs[1].set_xlabel("time (h)")
     axs[1].set_ylabel("share of middle/exit choices (%)")
     axs[1].set_ylim(bottom=0)

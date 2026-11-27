@@ -66,6 +66,9 @@ class PaperPool:
         self.base = np.zeros((self.C, self.m))   # control-variate baseline b(u): own last reading (estimator="baseline")
         self.n_clip = 0
         self.n_est = 0
+        self.ref_hist = []
+        self.ref_max = self.ref
+        self.note_ref()
         self._reset()
 
     def _reset(self):
@@ -104,7 +107,23 @@ class PaperPool:
         pc = self.sch.pc
         if pc["probe_alloc"] == "uniform":
             return np.full(self.m, min(1.0, pc["probe_budget"] / self.m))
-        return np.minimum(1.0, np.maximum(pc["probe_budget"] * self.ref, pc["q_min"]))
+        q = np.maximum(pc["probe_budget"] * self.ref, pc["q_min"])
+        if pc.get("probe_floor") == "max_ref" and self.ref_hist:
+            # opt-in floor from the long-run share: q(u) >= frac * B * max reference share over the last H hours,
+            # so a relay whose share collapsed (e.g. after a capacity dip) is still re-checked
+            q = np.maximum(q, float(pc.get("probe_floor_frac", 1.0)) * pc["probe_budget"] * self.ref_max)
+        return np.minimum(1.0, q)
+
+    def note_ref(self):
+        """Keep the reference shares of the last probe_floor_h hours (only with probe_floor='max_ref')."""
+        pc = self.sch.pc
+        if pc.get("probe_floor") != "max_ref":
+            return
+        keep = max(1, int(round(float(pc.get("probe_floor_h", 24)) * 3600 / self.sch.env.delta / int(pc["ref_period"]))))
+        self.ref_hist.append(self.ref.copy())
+        if len(self.ref_hist) > keep:
+            self.ref_hist.pop(0)
+        self.ref_max = np.max(self.ref_hist, axis=0)
 
     def sample(self, rows, u):
         return self.su[self.sampler.sample(rows, u)]
@@ -152,6 +171,12 @@ class PaperRegreTor(Scheme):
             # has a persistent per-pair multiplicative error exp(N(0, geo_err))
             ge = float(pc.get("geo_err", 0.3))
             self.rr_hat = self.rr * np.exp(rng_for(self.cfg["seed"], "probe", 5).normal(0.0, ge, self.rr.shape))
+            sp = float(self.cfg["adversary"].get("geo_spoof_ms", 0.0))
+            if sp and env.A.any():
+                # opt-in geolocation spoofing: adversarial relays advertise coordinates that make every predicted
+                # round trip to or from them sp ms too long, so their measured residual looks that much faster
+                self.rr_hat[:, env.A] += sp / 2000.0
+                self.rr_hat[env.A, :] += sp / 2000.0
         self.base_s = self.cfg["queue"]["base_ms"] / 1000.0
         self.rho_cap = self.cfg["queue"]["rho_cap"]
         self.pending = []
@@ -448,6 +473,7 @@ class PaperRegreTor(Scheme):
                 rec[f"comm_l1_{p.name}"] = float(np.abs(new - full).sum())
                 rec[f"comm_relerr_{p.name}"] = float(np.median(np.abs(new[sup] - full[sup]) / full[sup]))
                 p.ref = new
+                p.note_ref()
             p.win += 1
             # ---- projection onto the box
             p.sigma = p.project(tilde, p.ref, p.credit)
