@@ -364,7 +364,9 @@ class PaperRegreTor(Scheme):
 
     def _committee(self, p):
         pc = self.pc
-        posted = p.posted
+        # opt-in "ref_theta_guard": the committee takes the median of the guards' proposals (Hedge step projected
+        # into a wider band) while clients sample from lists in the θ1 band (θ1 = 0: the reference itself)
+        posted = p.prop if getattr(p, "prop", None) is not None else p.posted
         full = median_reference(posted)
         if pc["reference"] == "full_median" or pc["committee_size"] == "all":
             return full, full
@@ -449,6 +451,16 @@ class PaperRegreTor(Scheme):
             p.win += 1
             # ---- projection onto the box
             p.sigma = p.project(tilde, p.ref, p.credit)
+            if p is self.mid and pc.get("ref_theta_guard") is not None:
+                thp = float(pc["ref_theta_guard"])
+                lo_p = np.exp(-thp) * p.ref
+                hi_p = budget_upper(p.ref[None, :], p.credit, thp, pc["budget_gamma"]) if pc["budget"] else \
+                    np.broadcast_to(np.exp(thp) * p.ref, p.credit.shape)
+                prop = kl_project_bounds(tilde, lo_p, hi_p)
+                if p.byz.any() and len(p.colluder_cols):
+                    k = int(p.byz.sum())
+                    prop[p.byz] = kl_project_bounds(np.broadcast_to(p.skewed(), (k, p.m)), lo_p, hi_p[p.byz])
+                p.prop = prop
             self._publish(p)
             # ---- logs
             K = float(p.K.sum())

@@ -558,6 +558,7 @@ backlog. The probe-load log differs only for runs cached before the Phase-B logg
 | `estimator` | `iw` (default), `baseline` | `baseline` uses a control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, where b is the chooser's own last reading (EMA weight `baseline_alpha`, default 1). ηℓ̂ is clipped at −1. The clipped fraction is logged as `clip_frac_*`. |
 | `probe_loss` | `full_delay` (default), `queueing_only`, `geo_residual` | `geo_residual` subtracts the round trip predicted from relay coordinates. The prediction has a persistent per-pair error exp(N(0, `geo_err`)), default 0.3. |
 | `feedback` | adds `exact` | Diagnostic only: every chooser sees the true cost-to-go, no probes. |
+| `ref_theta_guard` | `None` (default), θ | The committee's middle reference is the median of the guards' proposals: the Hedge step projected into a band of width θ. Clients still sample from lists in the θ₁ band. With θ₁ = 0, every guard's list equals the reference. |
 
 - **Scheme `ours`** = `PAPER_DEFAULTS` + `OURS_DEFAULTS`: estimator `baseline`, `geo_residual` with `geo_err` 0.3, X_max 1.5 s, η 10, w 15 rounds (2.5 min). The reference stays every 30 rounds (5 min). Overrides go in `cfg["ours"]`.
 - **Tuning** (seeds 1000–1002 only; files in `results/data/eval/tuning_*`):
@@ -596,6 +597,7 @@ imported.
 | E8 | Bayesian guard guessing for ours / IW estimator / full-delay loss | `fig_guard_discovery` |
 | ABL | one change removed at a time; η sweep with the Φ log | `fig_ablation`, `tab_eta.csv` |
 | E11 | 12 h, hourly switches, β = 0.2 (5 seeds) | `fig_long_runs` |
+| TH1 | θ₁ ∈ {0.25, 0.1, 0.05, 0}, plus θ₁ = 0 with `ref_theta_guard` 0.25; static (with the guess attack), drop, β = 0.2 capture | `fig_theta1` |
 | mixnet | `eval_mix.py`: ours vs LAMP, LARMix, OptiMix, uniform (ported upstream code) | `fig_mixnet` |
 
 Reproduce: `OMP_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python -m regretor.experiments.eval --jobs 11`, then

@@ -194,6 +194,7 @@ def e1_plot(res):
     axs[0].set_yscale("log")
     axs[0].set_ylabel("excess cost over optimal (%)")
     axs[1].set_ylabel("circuits slower than 1 s (%)")
+    axs[1].set_ylim(bottom=0)
     for ax in axs:
         ax.set_xticks(x, [s[0] for s in SIGMAS])
         ax.set_xlabel("error of the consensus weights (σ)")
@@ -362,6 +363,7 @@ def e3_plot(res):
     axs[1].set_xticks(CLUSTER, [str(c) for c in CLUSTER])
     axs[1].set_xlabel("relays per co-resident cluster (n)")
     axs[1].set_ylabel("circuits slower than 1 s (%)")
+    axs[1].set_ylim(bottom=0)
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=6, bbox_to_anchor=(0.5, 1.07))
     fig.tight_layout()
@@ -566,6 +568,8 @@ def abl_plot(res):
         a2.errorbar(de.eta, de.excess_pct, yerr=de.excess_ci, color=COL["ours"], marker="o", ms=3, lw=1.6, capsize=1.5,
                     label="excess after drop (%)")
         a2.set_xscale("log")
+        a2.set_xticks(list(de.eta), [f"{e:g}" for e in de.eta])
+        a2.minorticks_off()
         a2.set_xlabel("step size η")
         a2.set_ylabel("excess cost (%)", color=COL["ours"])
         a3 = a2.twinx()
@@ -573,7 +577,8 @@ def abl_plot(res):
         a3.set_ylabel("windows where Φ rises (%)", color="#D55E00")
         a3.spines["right"].set_visible(True)
         a3.grid(False)
-        a2.axvline(20.0, color="#444444", lw=0.6, ls=":")
+        from ..schemes import OURS_DEFAULTS
+        a2.axvline(OURS_DEFAULTS["eta"], color="#444444", lw=0.6, ls=":")
     fig.tight_layout()
     save(fig, "fig_ablation", df)
     save(None, "tab_eta", de)
@@ -624,7 +629,8 @@ def e11_plot(res):
         axs[1].fill_between(t, m - h, m + h, color=COL["ours"], alpha=0.15, lw=0)
         cap = 100 * float(np.mean([o["c0"][o["A"]].sum() / o["c0"].sum() for o in att]))
         axs[1].axhline(cap, color="#444444", ls=":", lw=0.8)
-        axs[1].text(0.2, cap * 0.93, "accomplices' capacity", fontsize=6.5, color="#444444", va="top")
+        axs[1].text(0.02, cap * 0.93, "accomplices' capacity", fontsize=6.5, color="#444444", va="top",
+                    transform=axs[1].get_yaxis_transform())
         if hon:
             L, Bd = [], []
             for o in att:
@@ -644,9 +650,81 @@ def e11_plot(res):
     save(fig, "fig_long_runs", pd.DataFrame(rows))
 
 
+
+# ============================================================================================== TH1 guards' band θ1
+TH1 = [("0.25", "θ₁ = 0.25 (current)", {}), ("0.1", "θ₁ = 0.1", {"theta_guard": 0.1}),
+       ("0.05", "θ₁ = 0.05", {"theta_guard": 0.05}), ("0", "θ₁ = 0", {"theta_guard": 0.0}),
+       ("0+ref", "θ₁ = 0, reference from proposals (0.25)", {"theta_guard": 0.0, "ref_theta_guard": 0.25})]
+
+
+def th1_cfgs():
+    out = []
+    for k, _, ov in TH1:
+        for sd in SEEDS:
+            out.append((("TH1", "static", k), build(SC, base(), S067, {"ours": dict(ov, list_log=True)}, seed=sd, scheme="ours")))
+            out.append((("TH1", "drop", k), build(SC, base(latency=False), STEPC, S067, {"ours": ov}, seed=sd, scheme="ours")))
+            adv = {"adversary": {"kind": "passive", "frac": 0.1, "beta_ch": 0.2}}
+            out.append((("TH1", "capture", k), build(SC, base(latency=False), S067, adv, {"ours": ov}, seed=sd, scheme="ours")))
+    return out
+
+
+def th1_plot(res):
+    from .paper import guess_attack
+    plt = plt_style()
+    rows = []
+    for k, nm, _ in TH1:
+        r = dict(arm=nm, key=k)
+        st, dr, ca = res.get(("TH1", "static", k), []), res.get(("TH1", "drop", k), []), res.get(("TH1", "capture", k), [])
+        if st:
+            r["excess_pct"], r["excess_ci"] = ms([100 * hour2(o["excess"]) for o in st])
+            r["slow_1s_pct"], r["slow_1s_ci"] = ms([100 * frac_slow(o) for o in st])
+            g = [pd.DataFrame(guess_attack(o, ns=(200, 1000))).set_index("n") for o in st]
+            for n in (200, 1000):
+                r[f"guess_top1_n{n}_pct"], r[f"guess_top1_n{n}_ci"] = ms([100 * d.loc[n, "top1"] for d in g])
+            r["tor_top1_pct"] = 100 * float(g[0].loc[200, "vanilla_top1"])
+            r["kl_mean_nats"] = float(np.mean([d.kl_mean.iloc[0] for d in g]))
+        if dr:
+            r["drop_excess_pct"], r["drop_excess_ci"] = ms([100 * np.nanmean(o["excess"][STEP + 180:STEP + 360]) for o in dr])
+        if ca:
+            r["capture_share_pct"], r["capture_share_ci"] = ms([att_share(o) for o in ca])
+            r["capacity_share_pct"] = 100 * float(np.mean([o["c0"][o["A"]].sum() / o["c0"].sum() for o in ca]))
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.3))
+    y = np.arange(len(df))
+    cols = [COL["ours"] if k == "0.25" else ("#009E73" if k == "0+ref" else "#9aa9c7") for k in df.key]
+    labs = ["0.25 (current)", "0.1", "0.05", "0", "0, shared\nreference"]
+    axs[0].barh(y - 0.18, df.excess_pct, xerr=df.excess_ci, height=0.34, color=cols, error_kw=dict(lw=0.8, capsize=1.5),
+                label="static, σ = 0.67")
+    axs[0].barh(y + 0.18, df.drop_excess_pct, xerr=df.drop_excess_ci, height=0.34, color=cols, alpha=0.45, hatch="///",
+                edgecolor="white", error_kw=dict(lw=0.8, capsize=1.5), label="after a capacity drop")
+    axs[0].set_xscale("log")
+    axs[0].xaxis.set_major_formatter(__import__("matplotlib").ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+    axs[0].set_xlabel("excess cost over optimal (%)")
+    axs[0].legend(fontsize=6, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=1)
+    axs[1].barh(y - 0.18, df.guess_top1_n200_pct, xerr=df.guess_top1_n200_ci, height=0.34, color=cols,
+                error_kw=dict(lw=0.8, capsize=1.5), label="200 linked circuits")
+    axs[1].barh(y + 0.18, df.guess_top1_n1000_pct, xerr=df.guess_top1_n1000_ci, height=0.34, color=cols, alpha=0.45,
+                hatch="///", edgecolor="white", error_kw=dict(lw=0.8, capsize=1.5), label="1000 linked circuits")
+    axs[1].axvline(df.tor_top1_pct.iloc[0], color="#444444", ls=":", lw=0.8)
+    axs[1].set_xlabel("guard guessed correctly (%)")
+    axs[1].legend(fontsize=6, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=1)
+    axs[2].barh(y, df.capture_share_pct, xerr=df.capture_share_ci, height=0.55, color=cols, error_kw=dict(lw=0.8, capsize=1.5))
+    axs[2].axvline(df.capacity_share_pct.iloc[0], color="#444444", ls=":", lw=0.8)
+    axs[2].set_xlabel("accomplices' share, 20 % dishonest (%)")
+    for i, ax in enumerate(axs):
+        ax.set_yticks(y, labs if i == 0 else [""] * len(y))
+        ax.invert_yaxis()
+        ax.grid(axis="y", visible=False)
+    axs[0].set_ylabel("guards' band θ₁")
+    fig.tight_layout()
+    save(fig, "fig_theta1", df)
+    return df
+
 # ============================================================================================== main
 EXPS = {"E1": (e1_cfgs, e1_plot), "E4": (e4_cfgs, e4_plot), "E3": (e3_cfgs, e3_plot), "E5": (e5_cfgs, e5_plot),
-        "E8": (e8_cfgs, e8_plot), "ABL": (abl_cfgs, abl_plot), "E11": (e11_cfgs, e11_plot)}
+        "E8": (e8_cfgs, e8_plot), "ABL": (abl_cfgs, abl_plot), "E11": (e11_cfgs, e11_plot),
+        "TH1": (th1_cfgs, th1_plot)}
 
 
 def main():
