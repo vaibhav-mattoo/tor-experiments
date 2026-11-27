@@ -258,6 +258,12 @@ class PaperRegreTor(Scheme):
         # exit hop: k points under path rules; the simulator models no path rules, so the first point is used
         rm = self.ex.row_of[mids]
         exits = self.ex.sample(rm, u[1])
+        if not dry and self.pc.get("capture_log", False):
+            # opt-in: circuits to the accomplices at the middle position, from dishonest and from honest guards
+            inA = self.env.A[mids]
+            bz = self.mid.byz[rg]
+            self._capD = getattr(self, "_capD", 0) + int((inA & bz).sum())
+            self._capH = getattr(self, "_capH", 0) + int((inA & ~bz).sum())
         if not dry:
             self.mid.K += np.bincount(rg, minlength=self.mid.C)
             self.ex.K += np.bincount(rm, minlength=self.ex.C)
@@ -555,6 +561,9 @@ class PaperRegreTor(Scheme):
                 s = p.client[hon][:, sup]
                 kl = np.sum(np.where(s > 0, s * np.log(np.maximum(s, 1e-300) / ref[sup]), 0.0), 1)
                 rec["kl_guard"] = kl
+                if pc.get("capture_log", False):
+                    rec["capD_mid"], rec["capH_mid"] = getattr(self, "_capD", 0), getattr(self, "_capH", 0)
+                    self._capD = self._capH = 0
                 rec["excess_e_mean_mid"] = float(e[hon].mean())
             p._reset()
         if pc["stability_log"]:

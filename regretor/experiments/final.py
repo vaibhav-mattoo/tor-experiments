@@ -134,10 +134,37 @@ def _reduce(path):
         r["dPhi"], r["eta_max"] = g("dPhi"), np.minimum(g("eta_max_mid"), g("eta_max_exit"))
         if "KD_mid" in wl[0]:
             r["scheme_stats"] = {"wlog": [{"KD_mid": w.get("KD_mid", np.nan), "refA_mid": w.get("refA_mid")} for w in wl]}
-        if ss.get("lists_mid") is not None:
+        if "guess" in o:
+            r["guess"] = o["guess"]
+        elif ss.get("lists_mid") is not None:
             from .paper import guess_attack
             r["guess"] = pd.DataFrame(guess_attack(o, ns=(10, 50, 200, 1000))).set_index("n")
     return r
+
+
+def slim(path):
+    """Keep only what the reductions read: guard guessing is computed here and the list history dropped
+    (a 654-relay list-logging run is ~48 MB, the disk is shared)."""
+    import pickle
+    with open(path, "rb") as f:
+        o = pickle.load(f)
+    ss = o.get("scheme_stats")
+    if "error" in o or not isinstance(ss, dict) or o.get("_slim"):
+        return path
+    if ss.get("lists_mid") is not None:
+        from .paper import guess_attack
+        o["guess"] = pd.DataFrame(guess_attack(o, ns=(10, 50, 200, 1000))).set_index("n")
+    o["scheme_stats"] = {"wlog": ss.get("wlog")}
+    o["_slim"] = True
+    tmp = path + f".tmp{os.getpid()}"
+    with open(tmp, "wb") as f:
+        pickle.dump(o, f)
+    os.replace(tmp, path)
+    return path
+
+
+def _work_slim(cfg):
+    return slim(common._worker(cfg))
 
 
 def run(groups, jobs):
@@ -151,7 +178,7 @@ def run(groups, jobs):
     ctx = get_context("fork")
     if todo:
         with ctx.Pool(jobs, maxtasksperchild=4) as pool:
-            for i, _ in enumerate(pool.imap_unordered(common._worker, todo)):
+            for i, _ in enumerate(pool.imap_unordered(_work_slim, todo)):
                 if (i + 1) % 20 == 0 or i + 1 == len(todo):
                     print(f"  done {i + 1}/{len(todo)}  {(time.time() - t0) / 60:.1f} min", flush=True)
     paths = [os.path.join(common.CACHE, common._key(c) + ".pkl") for c in cfgs]
