@@ -79,6 +79,12 @@ def save(fig, name, df):
     os.makedirs(FIGD, exist_ok=True)
     os.makedirs(DATAD, exist_ok=True)
     if fig is not None:
+        from matplotlib.ticker import NullFormatter
+        for ax in fig.axes:                     # no cluttered minor-tick labels on log axes
+            if ax.get_xscale() == "log":
+                ax.xaxis.set_minor_formatter(NullFormatter())
+            if ax.get_yscale() == "log":
+                ax.yaxis.set_minor_formatter(NullFormatter())
         fig.savefig(os.path.join(FIGD, f"{name}.pdf"), bbox_inches="tight")
         fig.savefig(os.path.join(FIGD, f"{name}.png"), bbox_inches="tight", dpi=200)
         import matplotlib.pyplot as plt
