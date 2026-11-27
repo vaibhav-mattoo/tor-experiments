@@ -327,6 +327,8 @@ def e3_cfgs():
 
 
 E3_GAME = [("none (fair share)", {"kind": "passive", "frac": 0.05}),
+           ("internal buffering", {"kind": "internal_buffer", "frac": 0.05}),
+           ("favours new circuits", {"kind": "favor_new", "frac": 0.05}),
            ("drop φ=0.05", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.05}),
            ("drop φ=0.2", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.2}),
            ("drop φ=0.5", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.5}),

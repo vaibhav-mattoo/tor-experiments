@@ -25,6 +25,22 @@ PAPER_DEFAULTS = {
 OURS_DEFAULTS = {**PAPER_DEFAULTS, "estimator": "baseline", "probe_loss": "geo_residual", "geo_err": 0.3,
                  "X_max": 1.5, "eta": 10.0, "w": 15}
 
+# Final evaluation versions (new scheme names; 'ours' above is unchanged). All use realistic 6 KB probes
+# (0.0366 message units, E2) at B = 100 and log TV(committee median, honest traffic-weighted mean list).
+FINAL_PROBES = {"probe_size": 0.0366, "probe_budget": 100, "tv_log": True}
+VERSIONS = {
+    # (a) per-guard lists in the θ1 band, earned-share budget, witnesses
+    "ours_a": {**OURS_DEFAULTS, **FINAL_PROBES},
+    # (b) clients of every guard sample the middle reference; guards' Hedge proposals (band 0.25) feed the median
+    "ours_b": {**OURS_DEFAULTS, **FINAL_PROBES, "theta_guard": 0.0, "ref_theta_guard": 0.25},
+    # (c) aggregate everywhere: clients sample the reference at both positions; choosers' lists (bands 0.25 / 0.5)
+    # are proposals only; no budget, no witness enforcement
+    "ours_c": {**OURS_DEFAULTS, **FINAL_PROBES, "aggregate": True, "budget": False},
+    # (c') as (c) but choosers propose one Hedge step from the reference (as in b) at both positions
+    "ours_c1": {**OURS_DEFAULTS, **FINAL_PROBES, "aggregate": True, "budget": False, "theta_guard": 0.0,
+                "theta_middle": 0.0, "ref_theta_guard": 0.25, "ref_theta_middle": 0.5},
+}
+
 from .base import LagOracle, Oracle, Uniform, Vanilla
 
 
@@ -54,6 +70,11 @@ def make_scheme(name, sim):
         from .paper import PaperRegreTor
         sim.cfg = dict(sim.cfg)
         sim.cfg["paper"] = {**OURS_DEFAULTS, **sim.cfg.get("ours", {})}
+        return PaperRegreTor(sim)
+    if name in VERSIONS:
+        from .paper import PaperRegreTor
+        sim.cfg = dict(sim.cfg)
+        sim.cfg["paper"] = {**VERSIONS[name], **sim.cfg.get("ours", {})}
         return PaperRegreTor(sim)
     if name in ("sbws", "flashflow", "peerflow", "car", "predictor"):
         from .measured import SCHEMES

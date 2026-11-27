@@ -68,6 +68,7 @@ class PaperPool:
         self.n_est = 0
         self.ref_hist = []
         self.ref_max = self.ref
+        self.agg = bool(sch.pc.get("aggregate", False))
         self.note_ref()
         self._reset()
 
@@ -126,6 +127,8 @@ class PaperPool:
         self.ref_max = np.max(self.ref_hist, axis=0)
 
     def sample(self, rows, u):
+        if self.agg:
+            rows = np.zeros(len(u), np.int64)
         return self.su[self.sampler.sample(rows, u)]
 
 
@@ -149,6 +152,7 @@ class PaperRegreTor(Scheme):
         self.rng_c = rng_for(self.cfg["seed"], "committee")
         adv = self.cfg["adversary"]
         self.adv_kind = adv["kind"]
+        self._t = 0
         r = rng_for(self.cfg["seed"], "adv", 1)
         for p, share in ((self.mid, env.wg), (self.ex, env.wm)):
             if adv["beta_ch"] > 0:
@@ -197,11 +201,40 @@ class PaperRegreTor(Scheme):
         self.dummy_last = (0.0, 0.0, 0.0)
 
     # ---------------------------------------------------------------- publication
+    def _byz_on(self):
+        """Dishonest choosers steer unless they play bait-and-switch and the switch round has not come yet."""
+        adv = self.cfg["adversary"]
+        if adv.get("byz_strategy", "persistent") != "bait_switch":
+            return True
+        return self._t >= int(adv.get("byz_switch_round", 360))
+
     def _publish(self, p):
         """Posted lists (what witnesses certify) and the lists clients sample from."""
+        if p.agg:
+            # opt-in "aggregate everywhere": lists are proposals to the committee only; every client samples the
+            # reference. No witnesses: a dishonest chooser may propose any list ("extreme", "bait_switch": all weight
+            # on accomplices; "persistent": the skewed list projected into its band).
+            prop = getattr(p, "prop", None)
+            posted = (prop if prop is not None else p.sigma).copy()
+            if self._byz_on() and p.byz.any() and len(p.colluder_cols):
+                k = int(p.byz.sum())
+                sk = np.broadcast_to(p.skewed(), (k, p.m))
+                if self.cfg["adversary"].get("byz_strategy", "persistent") == "persistent":
+                    th = p.theta if prop is None else float(self.pc["ref_theta_guard" if p is self.mid else "ref_theta_middle"])
+                    posted[p.byz] = kl_project_bounds(sk, np.exp(-th) * p.ref, np.broadcast_to(np.exp(th) * p.ref, sk.shape))
+                else:
+                    posted[p.byz] = sk
+                if prop is None:
+                    p.sigma[p.byz] = posted[p.byz]
+            if prop is not None:
+                p.prop = posted
+            p.posted = posted
+            p.client = np.broadcast_to(p.ref, posted.shape)
+            p.sampler = StackedSampler(p.ref[None, :])
+            return
         posted = p.sigma.copy()
         client = posted
-        if p.byz.any() and len(p.colluder_cols):
+        if self._byz_on() and p.byz.any() and len(p.colluder_cols):
             sk = np.broadcast_to(p.skewed(), (int(p.byz.sum()), p.m))
             enf = p.byz & ~p.captured
             if enf.any():
@@ -278,6 +311,12 @@ class PaperRegreTor(Scheme):
 
     def _readings(self, p, v, u, e, qd):
         """Round-trip cost-to-go of a probe from chooser v through u (and exit e), capped at X_max."""
+        if self.adv_kind == "favor_new":
+            # opt-in adversary kind: relays favour new circuits: the first exchange (all a probe measures) skips their
+            # queue, while later cells of users' circuits still wait in it (the limitation after the probe theorem).
+            # ("internal_buffer" keeps its old meaning here: no effect on readings, since the reply comes from the
+            # last relay and a relay cannot acknowledge first and queue later.)
+            qd = np.where(self.env.A, 0.0, qd)
         X = 2.0 * self.rr[v, u] + qd[u]
         if e is not None:
             X = X + 2.0 * self.rr[u, e] + qd[e]
@@ -409,6 +448,7 @@ class PaperRegreTor(Scheme):
         pc = self.pc
         env = self.env
         rec = {"t": t}
+        self._t = t + 1
         gl = self.sim.last_gl
         c = env.c
         Phi0 = self._potential(gl, c) if pc["stability_log"] else np.nan
@@ -472,18 +512,28 @@ class PaperRegreTor(Scheme):
                 sup = full > 0
                 rec[f"comm_l1_{p.name}"] = float(np.abs(new - full).sum())
                 rec[f"comm_relerr_{p.name}"] = float(np.median(np.abs(new[sup] - full[sup]) / full[sup]))
+                if pc.get("tv_log", False):
+                    # TV distance between the committee median and the traffic-weighted mean of the honest lists
+                    lists = p.prop if getattr(p, "prop", None) is not None else p.posted
+                    hon = ~p.byz
+                    wt = p.K[hon] if p.K[hon].sum() > 0 else np.ones(int(hon.sum()))
+                    mean = (wt[:, None] * lists[hon]).sum(0) / wt.sum()
+                    rec[f"tv_ref_{p.name}"] = 0.5 * float(np.abs(new - mean).sum())
                 p.ref = new
                 p.note_ref()
             p.win += 1
             # ---- projection onto the box
             p.sigma = p.project(tilde, p.ref, p.credit)
-            if p is self.mid and pc.get("ref_theta_guard") is not None:
-                thp = float(pc["ref_theta_guard"])
+            thp = pc.get("ref_theta_guard") if p is self.mid else pc.get("ref_theta_middle")
+            if thp is not None:
+                # opt-in: the committee takes the median of Hedge proposals projected into a band thp around the
+                # reference (ref_theta_guard at guards, ref_theta_middle at middles)
+                thp = float(thp)
                 lo_p = np.exp(-thp) * p.ref
                 hi_p = budget_upper(p.ref[None, :], p.credit, thp, pc["budget_gamma"]) if pc["budget"] else \
                     np.broadcast_to(np.exp(thp) * p.ref, p.credit.shape)
                 prop = kl_project_bounds(tilde, lo_p, hi_p)
-                if p.byz.any() and len(p.colluder_cols):
+                if self._byz_on() and p.byz.any() and len(p.colluder_cols):
                     k = int(p.byz.sum())
                     prop[p.byz] = kl_project_bounds(np.broadcast_to(p.skewed(), (k, p.m)), lo_p, hi_p[p.byz])
                 p.prop = prop
