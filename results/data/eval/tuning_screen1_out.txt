@@ -1,0 +1,52 @@
+                                           k      ex     p50     p90
+0               exact iw 10.0 0.3 full_delay  11.738   1.369  33.093
+1            exact iw 10.0 0.3 queueing_only  11.661   1.352  33.093
+2               exact iw 10.0 3.0 full_delay   8.354   0.418  31.572
+3            exact iw 10.0 3.0 queueing_only   7.100   0.403  31.572
+4              exact iw 10.0 30.0 full_delay   8.852   0.763  31.949
+5           exact iw 10.0 30.0 queueing_only   3.581   0.342  31.572
+6             exact iw 10.0 300.0 full_delay   8.304   0.807  32.326
+7          exact iw 10.0 300.0 queueing_only   2.855   0.410  31.572
+8                exact iw 1.5 0.3 full_delay  12.060   6.954  43.130
+9             exact iw 1.5 0.3 queueing_only  10.825   1.924  41.625
+10               exact iw 1.5 3.0 full_delay  10.660   0.916  32.326
+11            exact iw 1.5 3.0 queueing_only   6.425   0.873  32.744
+12              exact iw 1.5 30.0 full_delay  14.017  29.875  61.600
+13           exact iw 1.5 30.0 queueing_only   8.287  12.843  51.968
+14             exact iw 1.5 300.0 full_delay  19.485  31.572  61.600
+15          exact iw 1.5 300.0 queueing_only  15.369  29.206  60.891
+16               exact iw 0.5 0.3 full_delay  18.060  24.462  61.600
+17            exact iw 0.5 0.3 queueing_only  12.318  12.318  47.876
+18               exact iw 0.5 3.0 full_delay  21.847  31.572  61.600
+19            exact iw 0.5 3.0 queueing_only   8.455  10.766  41.582
+20              exact iw 0.5 30.0 full_delay  18.421  31.208  61.600
+21           exact iw 0.5 30.0 queueing_only  13.391  31.208  61.600
+22             exact iw 0.5 300.0 full_delay  39.110  31.572  62.336
+23          exact iw 0.5 300.0 queueing_only  28.037  31.572  61.600
+24       probes baseline 10.0 0.3 full_delay  11.274   1.244  32.326
+25    probes baseline 10.0 0.3 queueing_only  11.227   1.232  32.326
+26       probes baseline 10.0 3.0 full_delay   8.304   0.408  31.572
+27    probes baseline 10.0 3.0 queueing_only   7.284   0.399  31.572
+28      probes baseline 10.0 30.0 full_delay  12.346   0.582  31.572
+29   probes baseline 10.0 30.0 queueing_only   4.170   0.334  31.572
+30     probes baseline 10.0 300.0 full_delay  10.957   1.514  32.703
+31  probes baseline 10.0 300.0 queueing_only   2.910   0.326  31.572
+32        probes baseline 1.5 0.3 full_delay   9.534   0.607  31.572
+33     probes baseline 1.5 0.3 queueing_only   8.932   0.548  31.572
+34        probes baseline 1.5 3.0 full_delay  11.784   0.450  31.572
+35     probes baseline 1.5 3.0 queueing_only   4.652   0.342  31.572
+36       probes baseline 1.5 30.0 full_delay  11.259   1.665  32.716
+37    probes baseline 1.5 30.0 queueing_only   2.657   0.319  31.572
+38      probes baseline 1.5 300.0 full_delay  15.575  18.132  55.588
+39   probes baseline 1.5 300.0 queueing_only   4.093   0.381  31.572
+40        probes baseline 0.5 0.3 full_delay  11.311   0.765  31.949
+41     probes baseline 0.5 0.3 queueing_only   7.495   0.438  31.572
+42        probes baseline 0.5 3.0 full_delay  11.718   0.893  31.949
+43     probes baseline 0.5 3.0 queueing_only   3.228   0.322  31.572
+44       probes baseline 0.5 30.0 full_delay  11.473   1.845  33.497
+45    probes baseline 0.5 30.0 queueing_only   3.565   0.350  31.572
+46      probes baseline 0.5 300.0 full_delay  34.725  31.572  61.600
+47   probes baseline 0.5 300.0 queueing_only  11.238  10.581  39.023
+48                                   vanilla  54.241  31.572  63.071
+49                                    oracle   1.393   0.277  31.572
+50                            regretor_paper  11.905   1.273  32.703

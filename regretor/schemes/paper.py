@@ -147,6 +147,11 @@ class PaperRegreTor(Scheme):
         self.rr = f(env.lat, env.lon, env.lat, env.lon)
         if pc["probe_loss"] == "queueing_only":
             self.rr = np.zeros_like(self.rr)
+        if pc["probe_loss"] == "geo_residual":
+            # the chooser subtracts the round trip it predicts from the relays' public coordinates; the prediction
+            # has a persistent per-pair multiplicative error exp(N(0, geo_err))
+            ge = float(pc.get("geo_err", 0.3))
+            self.rr_hat = self.rr * np.exp(rng_for(self.cfg["seed"], "probe", 5).normal(0.0, ge, self.rr.shape))
         self.base_s = self.cfg["queue"]["base_ms"] / 1000.0
         self.rho_cap = self.cfg["queue"]["rho_cap"]
         self.pending = []
@@ -251,6 +256,9 @@ class PaperRegreTor(Scheme):
         X = 2.0 * self.rr[v, u] + qd[u]
         if e is not None:
             X = X + 2.0 * self.rr[u, e] + qd[e]
+        if self.pc["probe_loss"] == "geo_residual":
+            X = X - 2.0 * self.rr_hat[v, u] - (2.0 * self.rr_hat[u, e] if e is not None else 0.0)
+            X = np.maximum(X, 0.0)
         A = self.env.A
         kind, adv = self.adv_kind, self.cfg["adversary"]
         if kind == "drop_fraction":
@@ -399,6 +407,9 @@ class PaperRegreTor(Scheme):
                 p.lsum = lhat.ravel().copy()   # so the accuracy log below sees ℓ̂
             elif pc["feedback"] == "probes":
                 lhat = p.lsum.reshape(C, mm)
+            elif pc["feedback"] == "exact":
+                # diagnostic ceiling: every chooser sees the true cost-to-go of every successor (no probes)
+                lhat = np.minimum(self._true_q(p, qd), self.X_max) / self.X_max
             else:
                 cnt = p.lcnt.reshape(C, mm)
                 avg = np.divide(p.lsum.reshape(C, mm), cnt, out=np.zeros((C, mm)), where=cnt > 0)

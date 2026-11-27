@@ -283,6 +283,9 @@ class Env:
             if self.adv_cfg["kind"] == "inflation":
                 # attacker fools the scanner: weight = f x its true capacity
                 cw[self.A] = self.c0[self.A] * self.mult[self.A] * self.adv_cfg["f"]
+            elif self.adv_cfg["kind"] == "mirageflow":
+                # co-resident cluster: the scanner measures the whole shared link for each relay
+                cw[self.A] = cw[self.A] * float(self.adv_cfg.get("cluster_n", 10))
             self.cw = cw
             self.bww = bw_weights(*position_totals(cw, self.guard, self.exit))
             self.wg, self.wm, self.we, _ = position_weights(cw, self.guard, self.exit, self.bww)

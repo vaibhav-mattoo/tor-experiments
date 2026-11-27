@@ -544,3 +544,59 @@ subclass of `latency_aware.sim.LatMixSim` with a `paper` policy; the mixnet code
 consensus-as-capacity; the original with a step; vanilla with Byzantine choosers and leakage) were re-run after every
 code change and are bit-for-bit identical to the pre-paper commit; `make test`: 28 passed (4 new in
 `regretor/tests/test_paper.py`).
+
+## 8. Evaluation round: tuned scheme `ours` and literature baselines (added 2026-11-27)
+
+Branch `paper-eval-v2` (from `paper-experiments`). All additions are opt-in; `regretor_paper` and the earlier
+schemes are unchanged, and the bit-for-bit check against `results/cache_paper` matches in cost, latency and
+backlog. The probe-load log differs only for runs cached before the Phase-B logging fix.
+
+### 8.1 What changed in the scheme (all opt-in keys of `regretor_paper`; `ours` sets them)
+
+| Key | Values | Meaning |
+|---|---|---|
+| `estimator` | `iw` (default), `baseline` | `baseline` uses a control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, where b is the chooser's own last reading (EMA weight `baseline_alpha`, default 1). ηℓ̂ is clipped at −1. The clipped fraction is logged as `clip_frac_*`. |
+| `probe_loss` | `full_delay` (default), `queueing_only`, `geo_residual` | `geo_residual` subtracts the round trip predicted from relay coordinates. The prediction has a persistent per-pair error exp(N(0, `geo_err`)), default 0.3. |
+| `feedback` | adds `exact` | Diagnostic only: every chooser sees the true cost-to-go, no probes. |
+
+- **Scheme `ours`** = `PAPER_DEFAULTS` + `OURS_DEFAULTS`: estimator `baseline`, `geo_residual` with `geo_err` 0.3, X_max 1.5 s, η 10, w 15 rounds (2.5 min). The reference stays every 30 rounds (5 min). Overrides go in `cfg["ours"]`.
+- **Tuning** (seeds 1000–1002 only; files in `results/data/eval/tuning_*`):
+  - **The loss was the main fix.** With the full round trip as the loss, excess stays at ≥ 8 % even with exact losses: the equilibrium leans to nearby relays. With a congestion-only loss it reaches 2.7–3 %.
+  - **The control variate was the second.** Plain importance weighting cannot use a large η.
+  - **A rejected variant:** "RTT − min RTT" (Wang et al.) failed. Relays overloaded during their first readings get a high minimum and then look uncongested forever, and it is also open to padding.
+
+### 8.2 New baselines (`regretor/schemes/measured.py`; guards stay vanilla in every arm)
+
+All are faithful re-implementations. None of these systems has simulator-ready code, so the formulas come from the
+sources below. Upstream repositories are cloned under `regretor/baselines/*/upstream` for reference and are not
+imported.
+
+| Scheme | Source of the formula | Key parameters |
+|---|---|---|
+| `sbws` | sbws `v3bwfile.py` `bw_torflow_scale` (L1422–1526) | Hourly measurement = c·(1−ρ̄)·LN(0.15). desc_bw = observed peak carried load (initially the consensus). w = bw_mean/mu·desc, capped at 5 %. |
+| `flashflow` | Traudt et al. (ICDCS 2021) | Capacity error LN(σ = 0.056), i.e. 11 % at 95 %. Re-measured every 24 h. |
+| `peerflow` | Johnson et al. PoPETs 2017, Figs. 2–3 | ε_inc = ε_dec = 0.25. Laplace report noise. σ = self-reported capacity. Period 1 h (the paper's median is 27.7 h, so this favours PeerFlow). |
+| `car` | Wang et al. FC 2012 §4.3–5.2 | Tc = T − Tmin + γ (γ 0.02 s), split by 2:2:1, L = 20. Choice: 10 candidates by weight, P ∝ 1/(α + t_c), α = 0.02. Rebuild if congestion > 0.5 s. Estimates are pooled over clients, which favours CAR. |
+| `predictor` | Barton et al. ACM TOPS 2025 | HistGradientBoosting on (log bw, lat, lon) × 3 hops. Label: latency > median. Retrained hourly. Up to 4 draws. |
+
+- **Adversary `mirageflow`** (`cluster_n`): scanner-derived weights of A are multiplied by n. This covers the consensus, sbws, FlashFlow, and PeerFlow's bootstrap and self-report.
+- **sklearn:** PredicTor needs scikit-learn (installed in `.venv`). Run campaigns with `OMP_NUM_THREADS=1`, or the workers oversubscribe the CPU.
+- **Tests:** `regretor/tests/test_eval_baselines.py` (9 tests).
+
+### 8.3 Campaign (`regretor/experiments/eval.py`; cache `results/cache_eval/`; outputs `results/figures/eval/`, `results/data/eval/`)
+
+654 relays, 20 000 clients, report seeds 3000–3009, 2 h unless stated.
+
+| Exp | Content | Figure / CSV |
+|---|---|---|
+| E1 | 10 arms × σ ∈ {0, 0.25, 0.5, 0.67, 1.0} + real consensus | `fig_efficiency`, `fig_latency_convergence`, `e1_efficiency.csv` |
+| E4 | capacity drop at round 222; hourly switches (phase 97) | `fig_dynamics` |
+| E3 | MirageFlow cluster n ∈ {1, 2, 5, 10, 20} (5 % of capacity); gaming attacks on ours | `fig_mirageflow`, `tab_gaming.csv` |
+| E5 | 20 % dishonest choosers, 6 h, with and without enforcement, plus the Thm 6.4 bound | `fig_capture` |
+| E8 | Bayesian guard guessing for ours / IW estimator / full-delay loss | `fig_guard_discovery` |
+| ABL | one change removed at a time; η sweep with the Φ log | `fig_ablation`, `tab_eta.csv` |
+| E11 | 12 h, hourly switches, β = 0.2 (5 seeds) | `fig_long_runs` |
+| mixnet | `eval_mix.py`: ours vs LAMP, LARMix, OptiMix, uniform (ported upstream code) | `fig_mixnet` |
+
+Reproduce: `OMP_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python -m regretor.experiments.eval --jobs 11`, then
+`... -m regretor.experiments.eval_mix --jobs 11`.

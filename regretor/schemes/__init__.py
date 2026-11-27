@@ -19,6 +19,12 @@ PAPER_DEFAULTS = {
     "list_log": False,
 }
 
+# Our scheme as evaluated in the paper (scheme "ours"): the paper scheme with the control-variate estimator,
+# the loss net of the round trip predicted from public coordinates, X_max = 1.5 s, η = 10 and 2.5-min windows
+# (tuned on seeds 1000-1002 at 300 and 654 relays; results/data/eval/tuning_*.csv).
+OURS_DEFAULTS = {**PAPER_DEFAULTS, "estimator": "baseline", "probe_loss": "geo_residual", "geo_err": 0.3,
+                 "X_max": 1.5, "eta": 10.0, "w": 15}
+
 from .base import LagOracle, Oracle, Uniform, Vanilla
 
 
@@ -44,6 +50,14 @@ def make_scheme(name, sim):
         sim.cfg = dict(sim.cfg)
         sim.cfg["paper"] = {**PAPER_DEFAULTS, **sim.cfg.get("regretor_paper", {})}
         return PaperRegreTor(sim)
+    if name == "ours":
+        from .paper import PaperRegreTor
+        sim.cfg = dict(sim.cfg)
+        sim.cfg["paper"] = {**OURS_DEFAULTS, **sim.cfg.get("ours", {})}
+        return PaperRegreTor(sim)
+    if name in ("sbws", "flashflow", "peerflow", "car", "predictor"):
+        from .measured import SCHEMES
+        return SCHEMES[name](sim)
     if name in ("claps_cr", "claps_ge"):
         from .claps import Claps
         return Claps(sim, variant=name.split("_")[1])
