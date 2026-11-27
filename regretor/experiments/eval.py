@@ -482,7 +482,7 @@ def e8_plot(res):
         per = [pd.DataFrame(guess_attack(o, ns=ns)) for o in os_]
         top1 = np.array([d.top1.values for d in per]) * 100
         m, h = mean_ci(top1)
-        van = 100 * per[0].vanilla_top1.values[0]
+        van = 100 * float(np.mean([d.vanilla_top1.values[0] for d in per]))
         ax.errorbar(ns, m, yerr=h, color=c, ls=ls_, lw=2.0 if k == "ours" else 1.2, marker="o", ms=3, capsize=1.5, label=nm)
         for i, n in enumerate(ns):
             rows.append(dict(arm=nm, n=n, top1_pct=m[i], top1_ci=h[i], kl_mean=float(per[0].kl_mean.values[0]),
@@ -681,7 +681,7 @@ def th1_plot(res):
             g = [pd.DataFrame(guess_attack(o, ns=(200, 1000))).set_index("n") for o in st]
             for n in (200, 1000):
                 r[f"guess_top1_n{n}_pct"], r[f"guess_top1_n{n}_ci"] = ms([100 * d.loc[n, "top1"] for d in g])
-            r["tor_top1_pct"] = 100 * float(g[0].loc[200, "vanilla_top1"])
+            r["tor_top1_pct"] = 100 * float(np.mean([d.loc[200, "vanilla_top1"] for d in g]))
             r["kl_mean_nats"] = float(np.mean([d.kl_mean.iloc[0] for d in g]))
         if dr:
             r["drop_excess_pct"], r["drop_excess_ci"] = ms([100 * np.nanmean(o["excess"][STEP + 180:STEP + 360]) for o in dr])
