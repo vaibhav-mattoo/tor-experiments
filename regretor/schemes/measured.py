@@ -73,8 +73,14 @@ class CentralWeights(Scheme):
         self.log = []
 
     def _set(self, w):
+        """Tor position weights from w; if the dir-spec balance equations have no solution for this w (the
+        CLAPS implementation raises), keep the last valid Wxx constants, as the authorities keep the last case."""
         env = self.env
-        _, self.wm, self.we, _ = position_weights(w, env.guard, env.exit)
+        try:
+            _, self.wm, self.we, self.bww = position_weights(w, env.guard, env.exit)
+        except ValueError:
+            self.n_bww_fallback = getattr(self, "n_bww_fallback", 0) + 1
+            _, self.wm, self.we, _ = position_weights(w, env.guard, env.exit, getattr(self, "bww", env.bww))
 
     def choose(self, t, m, gl, dry=False):
         u = self.rng.random((2, m.N))
@@ -94,7 +100,7 @@ class CentralWeights(Scheme):
             self.nr = 0
 
     def final_stats(self):
-        return {"log": self.log}
+        return {"log": self.log, "n_bww_fallback": getattr(self, "n_bww_fallback", 0)}
 
 
 class Sbws(CentralWeights):
