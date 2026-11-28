@@ -40,6 +40,19 @@ BASE = ("ours_c1", {"probe_timing": "lifetime", "committee_probe": True, "cp_bud
                     "ref_theta_guard": 0.25, "ref_theta_middle": 0.25, "aggregate_rule": "median", "ref_period": 15,
                     "loss": "logutil", "eta": 1.0})
 LATE = {"metrics": {"lat_hist_from": R3H}}         # RTT histogram of hours 3-4 (in addition to the whole run)
+JOINT = {"metrics": {"joint_opt": True}}           # excess against the joint optimum (guard, middle, exit all optimised)
+# start of the 'late' window per condition: static hours 3-4; switching from 30 min; drop from 30 min after the drop
+
+def late_from(c):
+    if c.startswith("σ") or c == "static":
+        return R3H
+    return R1H // 2 if c == "switch" else STEP + 180
+
+
+def win(c):
+    if c.startswith("σ") or c == "static":
+        return slice(R3H, R4H)
+    return slice(R1H // 2, None) if c == "switch" else slice(STEP + 180, STEP + 360)
 N654 = 654
 
 
@@ -87,6 +100,9 @@ def reduce_r3(path):
         o = pickle.load(f)
     if "lat_hist_late" in o:
         r["lat_hist_late"] = o["lat_hist_late"]
+    if "excess_joint" in o:
+        r["excess_joint"] = np.asarray(o["excess_joint"], np.float32)
+        r["over_frac_late"] = np.asarray(o["over_frac_late"], np.float32)
     wl = (o.get("scheme_stats") or {}).get("wlog") or []
     if wl:
         if "load_log" in wl[-1]:
@@ -101,6 +117,9 @@ def reduce_r3(path):
         for pos in ("mid", "exit"):
             if f"implied_{pos}" in wl[-1]:
                 r[f"implied_{pos}"] = wl[-1][f"implied_{pos}"]
+        for g in ("g1_avg", "g2_avg"):
+            if g in wl[-1]:
+                r[g] = np.asarray(wl[-1][g], float)
         if "cp_arrived_mid" in wl[-1]:
             r["cp_arrived"] = float(wl[-1]["cp_arrived_mid"])
     if "A" in o and o["A"].any() and "cap_share" not in r:
@@ -163,15 +182,22 @@ def warm_cfg(sc, ov, sg, sd, emu):
     return F.build(SC, E.base(rounds, latency=False), {"directory": {"mismatch_sigma": sg}}, {"ours": o}, seed=sd, scheme=sc)
 
 
-def cond_cfg(sc, ov, c, sd, extra=()):
+def cond_cfg(sc, ov, c, sd, extra=(), joint=False):
+    if joint:
+        lt = {"metrics": {"lat_hist_from": late_from(c), "joint_opt": True}}
+        if c.startswith("σ"):
+            return F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, lt, *extra, {"ours": ov}, seed=sd, scheme=sc)
+        ex = F.SWITCH if c == "switch" else F.STEPC
+        return F.build(SC, E.base(R2H, latency=True), ex, F.S067, lt, *extra, {"ours": ov}, seed=sd, scheme=sc)
     if c.startswith("σ"):
         return F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, LATE, *extra, {"ours": ov}, seed=sd, scheme=sc)
     ex = F.SWITCH if c == "switch" else F.STEPC
     return F.build(SC, E.base(R2H, latency=False), ex, F.S067, *extra, {"ours": ov}, seed=sd, scheme=sc)
 
 
-def own_runs(tag, items, seeds, jobs, conds):
-    """items: [(label, sc, ov, emu)] -> configs with guards from the warm-up's averaged middle reference."""
+def own_runs(tag, items, seeds, jobs, conds, joint=False, gkey="ref_mid_avg"):
+    """items: [(label, sc, ov, emu)] -> configs with guards from the warm-up's averaged middle reference (gkey: or the
+    g1 / g2 averages)."""
     wcf = [((tag, "warm", lab, SIG[c], emu), warm_cfg(sc, ov, SIG[c], sd, emu)) for lab, sc, ov, emu in items
            for c in sorted(set(conds), key=str) for sd in seeds]
     wcf = list({common._key(c): (k, c) for k, c in wcf}.values())
@@ -179,17 +205,28 @@ def own_runs(tag, items, seeds, jobs, conds):
     gw = {}
     for (_, _, lab, sg, emu), os_ in wres.items():
         for o in os_:
-            gw[(lab, sg, emu, o["cfg"]["seed"])] = X.gw_list(o["ref_mid_avg"])
+            gw[(lab, sg, emu, o["cfg"]["seed"])] = X.gw_list(o[gkey])
     out = []
     for lab, sc, ov, emu in items:
         for c in conds:
             for sd in seeds:
                 o = dict(ov, guard_weights=gw[(lab, SIG[c], emu, sd)])
-                out.append(((tag, lab, c), cond_cfg(sc, o, c, sd)))
+                out.append(((tag, lab, c), cond_cfg(sc, o, c, sd, joint=joint)))
     return out
 
 
-def ff_cfgs(tag, conds, seeds, scheme="flashflow"):
+def ff_cfgs(tag, conds, seeds, scheme="flashflow", joint=False):
+    if joint:
+        out = []
+        for c in conds:
+            lt = {"metrics": {"lat_hist_from": late_from(c), "joint_opt": True}}
+            for sd in seeds:
+                if c.startswith("σ"):
+                    cf = F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, lt, X.OWN, seed=sd, scheme=scheme)
+                else:
+                    cf = F.build(SC, E.base(R2H, latency=True), F.SWITCH if c == "switch" else F.STEPC, F.S067, lt, X.OWN, seed=sd, scheme=scheme)
+                out.append(((tag, scheme, c), cf))
+        return out
     return [((tag, scheme, c), F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, LATE, X.OWN,
                                        seed=sd, scheme=scheme)) if c.startswith("σ") else
             ((tag, scheme, c), F.build(SC, E.base(R2H, latency=False), F.SWITCH if c == "switch" else F.STEPC, F.S067, X.OWN,
@@ -208,6 +245,14 @@ def summ(os_, c):
         r["excess"] = ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in os_])
     else:
         r.update(X.summarize(os_, "drop"))
+    if "excess_joint" in os_[0]:
+        w = win(c)
+        r["excess_j"] = ms([100 * float(np.nanmean(o["excess_joint"][w])) for o in os_])
+        r["_seeds_j"] = {o["cfg"]["seed"]: 100 * float(np.nanmean(o["excess_joint"][w])) for o in os_}
+        r["over_relays"] = ms([float(np.sum(o["over_frac_late"] >= 0.25)) for o in os_])
+        r["_over_relays"] = {o["cfg"]["seed"]: float(np.sum(o["over_frac_late"] >= 0.25)) for o in os_}
+        if not c.startswith("σ"):
+            r.update(rtt_summary(os_))
     r["_seeds"] = {o["cfg"]["seed"]: 100 * (F.h34(o["excess"]) if c.startswith("σ") else
                                           float(np.nanmean(o["excess"][R1H // 2:] if c == "switch" else o["excess"][STEP + 180:STEP + 360])))
                    for o in os_}
@@ -365,8 +410,12 @@ def d2_cond(kind):
 D2KINDS = ["static", "drop", "geo", "none"] + [f"favour f={f:g}" for f in FAV]
 
 
-def d2_cfg(sc, ov, kind, sd):
+def d2_cfg(sc, ov, kind, sd, joint=False):
     r, ex = d2_cond(kind)
+    if joint and kind in ("static", "drop"):
+        c = "σ=0.67" if kind == "static" else "drop"
+        return F.build(SC, E.base(r, latency=True), *ex, {"metrics": {"lat_hist_from": late_from(c), "joint_opt": True}}, {"ours": ov},
+                       seed=sd, scheme=sc)
     return F.build(SC, E.base(r, latency=False), *ex, {"ours": ov}, seed=sd, scheme=sc)
 
 
@@ -392,6 +441,12 @@ def d2_metrics(res, nm):
     m = {"static": ms([100 * F.h34(o["excess"]) for o in g("static")]),
          "drop": ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in g("drop")]),
          "probe_share": ms([100 * o["probe_frac"] for o in g("static")])}
+    if g("static") and "excess_joint" in g("static")[0]:
+        m["static_j"] = ms([100 * float(np.nanmean(o["excess_joint"][R3H:R4H])) for o in g("static")])
+        m["drop_j"] = ms([100 * float(np.nanmean(o["excess_joint"][STEP + 180:STEP + 360])) for o in g("drop")])
+        st = rtt_summary(g("static"))
+        m["p90"] = st.get("p90 h3-4"); m["over"] = st.get("overloaded h3-4")
+        m["over_relays"] = ms([float(np.sum(o["over_frac_late"] >= 0.25)) for o in g("static")])
     for k in ["geo", "none"] + [f"favour f={f:g}" for f in FAV]:
         os_ = g(k)
         m[k + " mid"] = ms([100 * float(np.nanmean(o["att_mid"][3 * R1H:])) for o in os_])
@@ -663,6 +718,174 @@ def d5x_run(jobs):
     print("\n".join(md))
 
 
+PSCALE_REAL = 0.0235 / 0.253          # real-network probe share / simulated probe share (c-cp, k = 1; D2 table)
+
+
+def d2_select(df, base_name):
+    cand = df[(df.setting != base_name) & df.holds & df["cost ok"]].sort_values(["k", "_score"])
+    if len(cand):
+        return cand.iloc[0].setting, ""
+    c2 = df[(df.setting != base_name) & df["cost ok"]].sort_values(["worst favour share (%)", "k"])
+    if not len(c2):
+        c2 = df[df.setting != base_name].sort_values(["worst favour share (%)", "k"])
+    return c2.iloc[0].setting, "NO setting holds the attacker at its capacity share for every f within the cost limit; fallback rule applied."
+
+
+def d2_rows(arms, M, base_name):
+    base = M[base_name]
+    rows = []
+    for nm, (sc, ov) in arms:
+        m = M[nm]
+        cap = m["cap"]
+        worst = max(max(m[f"favour f={f:g} mid"][0], m[f"favour f={f:g} exit"][0]) for f in FAV)
+        k = ov.get("mom_k", 1)
+        r = {"setting": nm, "k": k, "static σ=0.67, joint (%)": cell(m.get("static_j")), "drop 30–60, joint (%)": cell(m.get("drop_j")),
+             "p90 RTT h3–4 (s)": cell(m.get("p90")), "RTT > 25 s h3–4 (%)": cell(m.get("over")), "overloaded relays / seed": cell(m.get("over_relays"), 1),
+             "static σ=0.67, current (%)": cell(m["static"]), "drop 30–60, current (%)": cell(m["drop"]),
+             "static cost vs base (pp)": round(m["static"][0] - base["static"][0], 2), "drop cost vs base (pp)": round(m["drop"][0] - base["drop"][0], 2)}
+        for f in FAV:
+            r[f"favour f={f:g} mid/exit (%)"] = f"{m[f'favour f={f:g} mid'][0]:.2f} / {m[f'favour f={f:g} exit'][0]:.2f}"
+        r["geo +50 ms mid/exit (%)"] = f"{m['geo mid'][0]:.2f} / {m['geo exit'][0]:.2f}"
+        r["attacker capacity (%)"] = f"{cap:.2f}"
+        r["worst favour share (%)"] = round(worst, 2)
+        r["holds"] = worst <= 1.2 * cap
+        r["cost ok"] = (m["static"][0] <= base["static"][0] + 0.2) and (m["drop"][0] <= base["drop"][0] + 0.2)
+        r["probe share sim (%)"] = cell(m["probe_share"], 3)
+        r["probe share real (%)"] = overhead(100, 1000, k)["network_share_pct"]
+        r["_score"] = (m["static"][0] + m["drop"][0]) / 2
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def d2b_run(jobs):
+    """D2 with probes at the real network's share (probe_size × 0.093); k is chosen HERE (user instruction after D2), by
+    the D2 rule against the base at the same probe share. Unscaled costs are reported from D2. If k = 8 costs more than
+    0.5 pp (static or drop) even when scaled, grouped median-of-means is tested next (state: grouped_needed)."""
+    sc, base = BASE
+    ps = 0.0366 * PSCALE_REAL
+    bn = "c-cp median (base), real probe share"
+    arms = [(bn, (sc, dict(base, probe_size=ps)))]
+    for k in D2K:
+        arms.append((f"k={k}, ρ̂ floor=0.02, real probe share", (sc, dict(base, mom_k=k, rho_floor=0.02, probe_size=ps))))
+    res = F.run([(("D2", nm, kd), d2_cfg(s_, o, kd, sd, joint=True)) for nm, (s_, o) in arms for kd in D2KINDS for sd in TUNE], jobs)
+    M = {nm: d2_metrics(res, nm) for nm, _ in arms}
+    df = d2_rows(arms, M, bn)
+    best, contradiction = d2_select(df, bn)
+    spec = dict(arms)[best]
+    r8 = df[df.k == 8].iloc[0]
+    grouped = bool(max(r8["static cost vs base (pp)"], r8["drop cost vs base (pp)"]) > 0.5)
+    st = state()
+    set_state(d2_best_unscaled=st.get("d2_best_unscaled", st.get("d2_best")), d2_spec_unscaled=st.get("d2_spec_unscaled", st.get("d2_spec")),
+              d2_best=best, d2_spec=list(spec), d2_contradiction=contradiction, d2_scaled=True, grouped_needed=grouped)
+    save("tab_d2b_real_probe_share", df.drop(columns=["_score"]))
+    un = pd.read_csv(os.path.join(OUT, "tab_d2_mom.csv"))
+    un = un[(un["ρ̂ floor"] == 0.02)]
+    b0 = un[un.setting == "c-cp median (base)"].iloc[0]
+    cost = []
+    for k in D2K:
+        u = un[(un.k == k) & (un.setting != "c-cp median (base)")].iloc[0]
+        sr = df[(df.k == k) & (df.setting != bn)].iloc[0]
+        cost.append({"k": k, "unscaled: static cost (pp)": round(parse(u["static σ=0.67 (%)"]) - parse(b0["static σ=0.67 (%)"]), 2),
+                     "unscaled: drop cost (pp)": round(parse(u["drop 30–60 (%)"]) - parse(b0["drop 30–60 (%)"]), 2),
+                     "scaled: static cost (pp)": sr["static cost vs base (pp)"], "scaled: drop cost (pp)": sr["drop cost vs base (pp)"],
+                     "probe share real (%)": sr["probe share real (%)"]})
+    cdf = pd.DataFrame(cost)
+    save("tab_d2_costs_scaled_vs_unscaled", cdf)
+    md = ["\n\n# D2b: probes at the real network's share — k is chosen here\n",
+          f"probe_size × {PSCALE_REAL:.3f} (simulated probe share ≈ the real network's 0.024 % per unit of k). Same rule as D2, "
+          f"against the base at the same probe share; tuning seeds 1000–1002, consensus guards. Efficiency: excess against the "
+          f"joint optimum (guard, middle and exit all optimised) first, the current metric (optimum given guard load) second.\n",
+          f"**Choice: {best}.** {contradiction}\n",
+          f"k = 8 cost when scaled: static {r8['static cost vs base (pp)']:+.2f} pp, drop {r8['drop cost vs base (pp)']:+.2f} pp -> "
+          + ("grouped median-of-means is tested next (D2c).\n" if grouped else "within 0.5 pp; grouped median-of-means not needed.\n"),
+          md_table(df.drop(columns=["_score"])), "\n## Costs of k (current metric, vs the base at the same probe share), unscaled (D2) and scaled (D2b)\n",
+          md_table(cdf)]
+    with open(os.path.join(OUT, "D2_REPORT.md"), "a") as f:
+        f.write("\n".join(md))
+    print("\n".join(md))
+
+
+# ---------------------------------------------------------------------------------------------- G: guard-weight fixes
+G_ITEMS = [("current rule: averaged middle reference", {}, "ref_mid_avg"),
+           ("g1: averaged expected total load", {}, "g1_avg"),
+           ("g2: averaged capacity estimate (expected load / ρ̂, ρ̂ > 1 allowed)", {"rho_over": 10.0}, "g2_avg")]
+G_RULE = ("g2 removes the guard overload if, at σ = 0.67, overloaded relays (ρ > 1 in ≥ 25 % of the rounds of hours 3-4) "
+          "average ≤ 1 per seed AND circuits with RTT > 25 s in hours 3-4 are ≤ 1 %; then drop and hourly switching are rerun "
+          "with g2 (and with the current rule and FlashFlow for comparison).")
+
+
+def g_groups(jobs, conds):
+    sc, base = BASE
+    out = []
+    for lab, extra, gkey in G_ITEMS:
+        ov = dict(base, guard_avg_log=True, **extra)
+        out += own_runs("G", [(lab, sc, ov, "iii")], SEEDS, jobs, conds, joint=True, gkey=gkey)
+    out += ff_cfgs("Gff", conds, SEEDS, joint=True)
+    return out
+
+
+def eff_long(S, FF, conds, labels):
+    """Long-format efficiency table: joint-optimum excess first, tail metrics, the current metric second; paired tests
+    against FlashFlow (own guards) on the joint excess and on p90."""
+    rows = []
+    for lab in labels + ["FlashFlow, own guards"]:
+        for c in conds:
+            x = FF[c] if lab == "FlashFlow, own guards" else S[(lab, c)]
+            if not x:
+                continue
+            r = {"scheme": lab, "condition": c, "excess, joint optimum (%)": cell(x.get("excess_j")),
+                 "p90 RTT, late window (s)": cell(x.get("p90 h3-4")), "RTT > 25 s, late window (%)": cell(x.get("overloaded h3-4")),
+                 "overloaded relays / seed": cell(x.get("over_relays"), 1), "excess, current metric (%)": cell(x.get("excess"))}
+            if c == "drop":
+                r["recovery (min) [seeds]"] = f"{cell(x.get('recovery'))} [{x.get('recovered', '–')}]"
+            if lab != "FlashFlow, own guards":
+                d, p = paired(x.get("_seeds_j", {}), FF[c].get("_seeds_j", {}))
+                r["joint excess − FlashFlow"] = f"{d:+.2f} pp, p = {p:.3f}"
+                d, p = paired(x.get("_p90 h3-4", {}), FF[c].get("_p90 h3-4", {}))
+                r["p90 − FlashFlow"] = f"{1000 * d:+.0f} ms, p = {p:.3f}"
+            rows.append(r)
+    return pd.DataFrame(rows).fillna("")
+
+
+def g_run(jobs):
+    conds = ["σ=0", "σ=0.67"]
+    res = F.run(g_groups(jobs, conds), jobs)
+    labels = [lab for lab, *_ in G_ITEMS]
+    S = {(lab, c): summ(res.get(("G", lab, c), []), c) for lab in labels for c in conds}
+    FF = {c: summ(res.get(("Gff", "flashflow", c), []), c) for c in conds}
+    g2 = S[(labels[2], "σ=0.67")]
+    ok = g2.get("over_relays", (np.inf,))[0] <= 1.0 and g2.get("overloaded h3-4", (np.inf,))[0] <= 1.0
+    md = ["# G: guard-weight fixes (EXPLORATORY, kept out of D6)\n",
+          "Base version c-cp median; guards from each candidate's 30-day average, emulated as in (iii) (last 4 h of a 12-h "
+          "warm-up on the same seed); seeds 3000–3009. g1 = expected total load N·(guard share + middle reference + exit "
+          "reference) from public shares; g2 = g1 / ρ̂, ρ̂ = median of the committee's latest readings per relay with the "
+          "backlog option (ρ̂ up to 4, T = 10 s; also used by the members' loss in that arm). Both restricted to Guard-flag relays.\n",
+          f"Rule (fixed before the run): {G_RULE}\n", f"**g2 removes the guard overload: {'YES' if ok else 'NO'}.**\n"]
+    allc = conds
+    if ok:
+        dyn = ["switch", "drop"]
+        res2 = F.run([x for x in g_groups(jobs, dyn) if x[0][0] in ("G", "Gff") and x[0][-1] in dyn], jobs)
+        for lab in labels:
+            for c in dyn:
+                S[(lab, c)] = summ(res2.get(("G", lab, c), []), c)
+        for c in dyn:
+            FF[c] = summ(res2.get(("Gff", "flashflow", c), []), c)
+        allc = conds + dyn
+    df = eff_long(S, FF, allc, labels)
+    save("tab_g_guard_weights", df)
+    md += [md_table(df)]
+    open(os.path.join(OUT, "G_REPORT.md"), "w").write("\n".join(md))
+    set_state(g2_removes_overload=ok)
+    print("\n".join(md))
+
+
+def parse(x):
+    try:
+        return float(str(x).split("±")[0])
+    except ValueError:
+        return np.nan
+
+
 # ---------------------------------------------------------------------------------------------- D6
 GAMES6 = X.GAMEC + [(f"favour-new f={f:g}", {"kind": "favor_new", "frac": 0.05, "favor_f": f}) for f in FAV] + \
          [("geo spoof +50 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0}),
@@ -932,6 +1155,10 @@ def main():
         print(df.to_string(index=False))
     elif it == "D7":
         d7_run(a.jobs)
+    elif it == "D2b":
+        d2b_run(a.jobs)
+    elif it == "G":
+        g_run(a.jobs)
     elif it == "D5x":
         d5x_run(a.jobs)
 

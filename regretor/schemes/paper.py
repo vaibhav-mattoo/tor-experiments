@@ -246,7 +246,12 @@ class PaperRegreTor(Scheme):
             self._pl = {k: np.zeros(env.n) for k in ("gl", "ml", "el", "bg", "dummy")}
             self._pl_n = 0
         self._dummy_vec = None
-        self.implied_from = pc.get("implied_log_from")      # committee's implied loss vs the true loss, from this round on
+        self.implied_from = pc.get("implied_log_from")
+        # opt-in: averages for guard-weight candidates g1 (expected total load from public shares) and g2 (capacity
+        # estimate = expected total load / committee ρ̂), accumulated from ref_avg_from on
+        self.gavg = bool(pc.get("guard_avg_log", False))
+        if self.gavg:
+            self.g1_acc = np.zeros(env.n); self.g2_acc = np.zeros(env.n); self.n_gavg = 0      # committee's implied loss vs the true loss, from this round on
         gw = pc.get("guard_weights")
         # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
         # guard weight), restricted to relays with the Guard flag
@@ -1000,6 +1005,8 @@ class PaperRegreTor(Scheme):
             p._reset()
         if self.pos_log:
             rec.update(self._pos_rec())
+        if self.gavg and t >= self.ref_avg_from:
+            self._gavg_step()
         if self.ref_avg is not None and t >= self.ref_avg_from:
             self.ref_avg += self._mid_ref_full()
             self.n_ref_avg += 1
@@ -1039,6 +1046,10 @@ class PaperRegreTor(Scheme):
             out[f"byz_{p.name}"] = p.byz
             out[f"colluders_{p.name}"] = p.su[p.colluder_cols]
         out["rr_ch_mid"] = None
+        if self.gavg and self.wlog:
+            n = max(self.n_gavg, 1)
+            self.wlog[-1]["g1_avg"] = self.g1_acc / n
+            self.wlog[-1]["g2_avg"] = self.g2_acc / n
         if self.implied_from is not None and self.wlog:
             for p in self.pools:
                 if hasattr(p, "imp"):
@@ -1054,6 +1065,32 @@ class PaperRegreTor(Scheme):
         return out
 
     # ---------------------------------------------------------------- round-3 logs (opt-in)
+    def _gavg_step(self):
+        """Expected total load per relay from public shares: N·(guard share + middle reference + exit reference); and the
+        capacity estimate ĉ = expected load / ρ̂, ρ̂ = median over the committee's latest readings of u (middle pool, which
+        covers every relay), clipped to [rho_floor, cap]; unread relays use the median ρ̂ of all relays."""
+        env = self.env
+        N = float(self.sim.last_gl.sum())
+        wg = (self.gw if self.gw is not None else env.wg) * env.guard
+        wg = wg / max(wg.sum(), 1e-300)
+        ym = np.zeros(env.n); ym[self.mid.su] = self.mid.ref
+        ye = np.zeros(env.n); ye[self.ex.su] = self.ex.ref
+        load = N * (wg + ym + ye)
+        self.g1_acc += load
+        cap = 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0))
+        R = getattr(self.mid, "cp_rho", None)
+        if R is not None and np.isfinite(R).any():
+            with np.errstate(all="ignore"):
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    rh = np.nanmedian(R, axis=0)
+            rh_full = np.full(env.n, np.nan); rh_full[self.mid.su] = rh
+            rh_full = np.where(np.isnan(rh_full), np.nanmedian(rh_full), rh_full)
+            rh_full = np.clip(rh_full, self.rho_floor, cap)
+            self.g2_acc += load / rh_full
+        self.n_gavg += 1
+
     def _implied(self, p, new, thp):
         """Committee's implied loss ℓ̃(u) = −(1/η) ln(π̄_{t+1}(u)/π̄_t(u)), centred (reference-weighted mean 0), against
         the true loss ℓ(u) = ln(ρ(u)/ρ̄) from the window-average true queueing delays (ρ = ρ̂ of the true delay, clipped

@@ -54,6 +54,16 @@ class Sim:
         self.extra_load = np.zeros(self.env.n)
         self.drop_kind = cfg["adversary"]["kind"] if cfg["adversary"]["kind"] in ("drop_fraction", "selective_dos") else None
         self.failed = []  # per round: fraction of user circuits killed by a dropping adversary
+        # opt-in metric: joint optimum (guard, middle and exit loads all optimised) every round, and per-relay counts of
+        # rounds with ρ > 1 from metrics.lat_hist_from (or round 0)
+        self.joint = bool(cfg["metrics"].get("joint_opt", False))
+        if self.joint:
+            self.Fjoint = np.full(self.T, np.nan)
+            self._jx = None
+            self.over_from = int(cfg["metrics"].get("lat_hist_from") or 0)
+            self.over_cnt = np.zeros(self.env.n)
+            self.y_late = np.zeros(self.env.n)
+            self.n_late = 0
         self.state_hook = None  # optional callable(dict) invoked every round (theory checks)  # e.g. Byzantine client floods, filled by schemes/adversary
 
     def _msgs(self, t):
@@ -144,6 +154,14 @@ class Sim:
             N = m.N
             F = social_cost(y, c)
             xm_s, xe_s, Fs, _ = optimum(c, gl + env.bg, N, N, env.exit)
+            if self.joint:
+                from .waterfill import joint_optimum
+                Fj, self._jx, _ = joint_optimum(c, env.bg, float(N), env.guard, env.exit, x0=self._jx)
+                self.Fjoint[t] = Fj
+                if t >= self.over_from:
+                    self.over_cnt += rho > 1.0
+                    self.y_late += y
+                    self.n_late += 1
             lat = self.latency(m, m.guard, mids, exits, qdelay) if lat_on or sch.needs_latency else None
             obs = Obs(t, rho, rho_read, qdelay, lat, c)
             sch.observe(t, obs, m, mids, exits)
@@ -199,6 +217,11 @@ class Sim:
         if mi_on:
             out.update(self.leakage_probe())
         out["scheme_stats"] = sch.final_stats()
+        if self.joint:
+            out["Fjoint"] = self.Fjoint
+            out["excess_joint"] = out["F"] / self.Fjoint - 1
+            out["over_frac_late"] = self.over_cnt / max(self.n_late, 1)
+            out["y_late"] = self.y_late / max(self.n_late, 1)
         out["runtime_s"] = time.time() - t0
         out["n_relays"] = n
         out["A"] = env.A

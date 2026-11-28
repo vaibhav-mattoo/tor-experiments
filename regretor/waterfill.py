@@ -56,3 +56,34 @@ def optimum(c, a, n_mid, n_exit, exit_mask):
 
 def cost(y, c):
     return float(np.sum(y * y / c))
+
+
+def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7):
+    """Joint optimum: minimise F = Σ_u (a_u + xg_u + xm_u + xe_u)^2 / c_u with Σ xg = Σ xm = Σ xe = n, x ≥ 0,
+    guard traffic only on Guard-flag relays, exit traffic only on exits, middle traffic anywhere (guard, middle and
+    exit all optimised; a = background). Exact block-coordinate descent (water-fill one position given the other two),
+    warm-started from x0 = (xg, xm, xe). Returns (F*, (xg, xm, xe), relative change of F in the last sweep)."""
+    c = np.asarray(c, float)
+    a = np.asarray(a, float)
+    g = np.asarray(guard_mask, bool)
+    ex = np.asarray(exit_mask, bool)
+    if x0 is None:
+        xg = np.zeros_like(c); xm = np.zeros_like(c); xe = np.zeros_like(c)
+        xg[g] = n * c[g] / c[g].sum(); xe[ex] = n * c[ex] / c[ex].sum(); xm = n * c / c.sum()
+    else:
+        xg, xm, xe = (np.array(v, float) for v in x0)
+    F_old, rel = np.inf, np.inf
+    for _ in range(iters):
+        b = a + xm + xe
+        L = fill_level(b[g], c[g], n); xg = np.zeros_like(c); xg[g] = np.maximum(0.0, L * c[g] - b[g])
+        b = a + xg + xm
+        L = fill_level(b[ex], c[ex], n); xe = np.zeros_like(c); xe[ex] = np.maximum(0.0, L * c[ex] - b[ex])
+        b = a + xg + xe
+        L = fill_level(b, c, n); xm = np.maximum(0.0, L * c - b)
+        y = a + xg + xm + xe
+        F = float(np.sum(y * y / c))
+        rel = abs(F_old - F) / F
+        F_old = F
+        if rel < tol:
+            break
+    return F_old, (xg, xm, xe), rel
