@@ -1,5 +1,8 @@
 # Delta task C4: probe realism, passive timing, and Ours vs Tor in Shadow
 
+> **Read §7 first.** It fixes the FINAL design (frozen in the simulator on 2026-11-28) and the order of work. It
+> supersedes the `ours` defaults in §1.2 and the parameters in §6 wherever they differ.
+
 You are an unattended agent on NCSA Delta, continuing the Shadow work in `shadow/`. Read first:
 `shadow/STATUS.md`, `shadow/DELTA_NOTES.md`, `shadow/DELTA_AGENT_PROMPT_3.md` (an earlier spec that was never
 run; its §1–§2 are now implemented and its §6 is item E7 below) and the module docstrings of
@@ -328,3 +331,90 @@ Delta to `probe_mode.py --committee-probe` and `listdir.py`. Mirror `regretor/sc
    - Expected: at k = 1, f ≥ 0.5 pins the median of ρ̂(A) to the floor. Averaging makes E r̄ = qd, so the gap
      |ln ρ̂(A) − ln ρ̂(H)| shrinks.
    - Report the gap per (f, k) in STATUS.md. Stop and report if the chosen k does not shrink it at f = 0.5.
+
+
+## 7. FINAL design and priorities (supersedes §1.2 `ours` defaults and §6 parameters)
+
+The simulator campaign is frozen. Simulator reference:
+- `results/data/final2/FINAL_VERSION.md` (exact options);
+- `results/data/final2/DESIGN.md` (written when Phase 2 finishes);
+- code in `regretor/schemes/paper.py`; driver in `regretor/experiments/r4.py`.
+
+### 7.1 The design to implement
+
+**Routing.**
+- Clients take the middle from the guard-position reference and the exit from the middle-position reference (`--chooser reference`, §1.1).
+- No per-chooser lists.
+
+**Committee.**
+- Each reference period (150 s; simulator `ref_period` 15 rounds = 1 window), draw seats with replacement from the public seed:
+  - guard position: in proportion to guard weight;
+  - middle position: in proportion to the middle reference.
+- **Shadow scale: 15 seats per position** for the 46–95-relay networks. The simulator uses 100 seats for 654 relays; with fewer than about 15 seats the honest majority at β = 0.2 is fragile. Record the seat count.
+- Only seated honest members probe.
+
+**Probing.**
+- q(u) = min(1, max(B_c·π̄(u), 0.002)) with B_c = 1000. At Shadow scale, q = 1 for almost every relay.
+- **k = 8 slots** per (member, successor) per period, each a separate probe circuit.
+- Lifetime timing: the circuit is held U(60, 600) s and one echo is timed at a uniform point of that lifetime.
+- A reading counts only if it returns during the member's term.
+
+**Coverage (`cover_r`).**
+- Each period every relay is assigned to r = min(15, seats) seated members by the public seed. Those members probe it with q = 1.
+- The other probabilities are scaled down so the total stays about the same (`PaperRegreTor._cover_draw`).
+- At Shadow scale this is usually moot, because q = 1 everywhere. Implement it anyway, because it defines who counts as a reader.
+
+**Reading.**
+- Geo-corrected residual q̂ = measured echo RTT − predicted RTT from the Shadow graph, with a fixed per-pair error factor exp(N(0, 0.3)) as in §6.
+- A failure counts as X_max = 1.5 s.
+- **Median-of-means:** each member averages the raw q̂ of its arrived readings of u, then forms ρ̂ = clip(1 − d₀/max(q̂, d₀), 0.02, 1). Calibrate d₀ from the E8 low-load runs, `--d0`.
+
+**Proposal.**
+- L(u) = ln(ρ̂(u)/ρ̄), with ρ̄ reference-weighted and unread relays neutral.
+- Proposal = π̄·exp(−L) (η = 1), KL-projected into [e^{−0.25} π̄, e^{0.25} π̄].
+
+**Aggregate (readers-only median + validity rule).**
+- Per relay: the seat-weighted median over members that *read it this period*:
+  - honest members with an arrived reading;
+  - dishonest members count as readers of every relay they were scheduled for.
+- If fewer than ⌈r/2⌉ members read a relay, keep its previous share. Then renormalise.
+- Then clip every entry to within e^{±0.25} of the previous reference, via KL projection (`_readers_median`, `ref_clip` in `_cp_step`).
+
+**Guards.**
+- Guard weight = the running average of the middle reference, restricted to Guard-flag relays.
+- In Shadow, emulate the 30-day average like the simulator:
+  - a warm-up phase in which every client re-draws its guard from the current guard weights every hour (pin it with `SETCONF EntryNodes=<fp>`, each client keeping a fixed uniform random number);
+  - then a measurement phase with guards fixed.
+- If re-pinning guards proves unreliable in tor 0.4.8, keep Tor's guards for both arms and say so.
+
+**Probe load.**
+- On the real network these settings cost about 0.19 % of carried traffic (analytic, 2026-10-02 consensus).
+- In Shadow the client population is tiny, so 15 members × ~95 relays × 8 slots of lifetime-held circuits could be thousands of concurrent circuits.
+- **Measure in the smoke test:**
+  - concurrent probe circuits;
+  - the probe byte share of all relay traffic;
+  - Shadow's wall-time slowdown.
+- If the probe byte share is far above about 0.2 %, or Shadow slows by more than 2×, reduce k (8 → 4 → 2) or the seats (15 → 10), and record the choice.
+- The paired comparison (priority 4) must use the same probe load in every seed.
+
+### 7.2 Priorities, in order (each has a go / no-go output)
+
+1. **Probe vs client classifier (E7, extended).**
+   - Can a middle or exit tell probe circuits from client circuits? Features: circuit lifetime, cell counts in each direction, the timing of the single echo, the hop pattern, the source guard.
+   - **New:** can a relay identify *committee members* by probe volume? Count, per relay and per period, the circuits arriving from each preceding hop. Test whether seated members stand out from non-members by circuit count (ROC/AUC over periods) and by the probe:client circuit ratio per (member, relay) pair.
+   - The simulator predicts this ratio in `results/data/final2/tab_a3_probe_volume.csv` (A3). Compare.
+   - Output: classifier AUC for probe vs client and for member vs non-member; the ratio measured vs predicted.
+2. **Does relay delay reflect load under Tor's congestion control and scheduler (E8)?**
+   - Under controlled load ramps, regress the echo residual q̂ on the relay's measured utilisation (`BW` events / `relay_util.csv`).
+   - Fit ρ̂ = 1 − d₀/q̂ and report the rank correlation of ρ̂ with true utilisation, including at saturation (backlog).
+   - Output: d₀, the correlation and the bias by load band.
+3. **Does the scheduler favour new or quiet circuits?** (the favour-new premise)
+   - On a loaded relay, compare the first-exchange and lifetime-echo delays of fresh circuits against the delay of an established bulk circuit through the same relay (KIST, EWMA).
+   - Output: the fraction f of echoes that skip the queue. The simulator holds favour-new up to f = 0.8 with k = 8 (`tab_f7_gaming.csv`); report whether real tor's f is inside that range.
+4. **Paired comparison: Ours vs Tor consensus weights (E10).**
+   - Same Shadow network, the same seeds and clients, guards as in §7.1.
+   - Ours = the full design above. Tor = vanilla client path selection.
+   - Report: time-to-first-byte, download time (50 KiB / 1 MiB / 5 MiB), circuit RTT p50/p90, failures, relay utilisation spread, the probe byte share and node-hours.
+   - Include one capacity-drop run (throttle a quarter of relays to 20 % at minute 20) for both arms if the budget allows.
+
+Priority 1 and 2 results decide whether the design is deployable as specified. If priority 1 shows committee members are identifiable by probe volume (AUC > 0.8), stop and write that up before running priority 4.
