@@ -246,6 +246,7 @@ class PaperRegreTor(Scheme):
             self._pl = {k: np.zeros(env.n) for k in ("gl", "ml", "el", "bg", "dummy")}
             self._pl_n = 0
         self._dummy_vec = None
+        self.implied_from = pc.get("implied_log_from")      # committee's implied loss vs the true loss, from this round on
         gw = pc.get("guard_weights")
         # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
         # guard weight), restricted to relays with the Guard flag
@@ -607,6 +608,8 @@ class PaperRegreTor(Scheme):
             new, full = self._committee(p, seats=p.cp_seats)
             if self.pos_log:
                 rec[f"psi_{p.name}"] = self._psi_pair(p, new)
+            if self.implied_from is not None and self._round >= self.implied_from:
+                self._implied(p, new, thp)
             if pc.get("tv_log", False):
                 hon = mem
                 mean = prop[hon].mean(0) if hon.any() else p.ref
@@ -1036,6 +1039,10 @@ class PaperRegreTor(Scheme):
             out[f"byz_{p.name}"] = p.byz
             out[f"colluders_{p.name}"] = p.su[p.colluder_cols]
         out["rr_ch_mid"] = None
+        if self.implied_from is not None and self.wlog:
+            for p in self.pools:
+                if hasattr(p, "imp"):
+                    self.wlog[-1][f"implied_{p.name}"] = {k: v.copy() for k, v in p.imp.items()}
         if self.load_from is not None and self.wlog:
             # stored in the last window record (slimmed pickles keep only the window log)
             n = max(self._ld_n, 1)
@@ -1047,6 +1054,36 @@ class PaperRegreTor(Scheme):
         return out
 
     # ---------------------------------------------------------------- round-3 logs (opt-in)
+    def _implied(self, p, new, thp):
+        """Committee's implied loss ℓ̃(u) = −(1/η) ln(π̄_{t+1}(u)/π̄_t(u)), centred (reference-weighted mean 0), against
+        the true loss ℓ(u) = ln(ρ(u)/ρ̄) from the window-average true queueing delays (ρ = ρ̂ of the true delay, clipped
+        as the members clip; centred), and against ℓ clipped to the proposals' band [−θ_p/η, θ_p/η]. Running sums."""
+        ref = p.ref
+        ok = (ref > 0) & (new > 0)
+        lt = np.zeros(p.m)
+        lt[ok] = -np.log(new[ok] / ref[ok]) / self.eta
+        w = np.where(ok, ref, 0.0)
+        w = w / max(w.sum(), 1e-300)
+        lt -= float(np.sum(w * lt))
+        qd = p.qd_sum / max(p.nr, 1)
+        cap = 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0))
+        rho = np.clip(self._rho_hat(qd[p.su]), self.rho_floor, cap)
+        lv = np.log(rho / float(np.sum(ref * rho)))
+        lv -= float(np.sum(w * lv))
+        b = thp / self.eta
+        lc = np.clip(lv, -b, b)
+        lc -= float(np.sum(w * lc))
+        if not hasattr(p, "imp"):
+            p.imp = {k: np.zeros(p.m) for k in ("lt", "lv", "lc", "abs", "absc", "n", "ref")}
+        I = p.imp
+        okf = ok.astype(float)
+        I["lt"] += np.where(ok, lt, 0.0); I["lv"] += np.where(ok, lv, 0.0); I["lc"] += np.where(ok, lc, 0.0)
+        I["abs"] += np.where(ok, np.abs(lt - lv), 0.0); I["absc"] += np.where(ok, np.abs(lt - lc), 0.0)
+        I["n"] += okf; I["ref"] += ref
+        if len(p.colluder_cols):
+            I["A"] = p.colluder_cols
+
+
     def _psi(self, y, c):
         rho = np.maximum(y / c, 1e-300)
         return float(np.sum(c * (rho * np.log(rho) - rho)))

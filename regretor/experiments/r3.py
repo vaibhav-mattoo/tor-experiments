@@ -98,6 +98,9 @@ def reduce_r3(path):
             ps = [w[f"psi_{pos}"] for w in wl if f"psi_{pos}" in w]
             if ps:
                 r[f"psi_{pos}"] = np.array(ps, float)
+        for pos in ("mid", "exit"):
+            if f"implied_{pos}" in wl[-1]:
+                r[f"implied_{pos}"] = wl[-1][f"implied_{pos}"]
         if "cp_arrived_mid" in wl[-1]:
             r["cp_arrived"] = float(wl[-1]["cp_arrived_mid"])
     if "A" in o and o["A"].any() and "cap_share" not in r:
@@ -599,6 +602,67 @@ def d5_report(d4res, d6res):
     return df
 
 
+def d5x_cfgs():
+    """Implied vs true loss: c-cp median with and without median-of-means; no attack, favour-new f=0.5, extreme capture
+    (β = 0.2, unprojected). Report seeds, consensus guards; logged from hour 3 on."""
+    out = []
+    for vn, (sc, ov) in (("c-cp median (no median-of-means)", BASE), ("Final (median-of-means)", d6_spec())):
+        o = dict(ov, implied_log_from=R3H)
+        for kind in ("none", "favour f=0.5"):
+            r, ex = d2_cond(kind if kind != "none" else "static")
+            out += [(("D5x", vn, kind), F.build(SC, E.base(r, latency=False), *ex, {"ours": o}, seed=sd, scheme=sc)) for sd in SEEDS]
+        out += [(("D5x", vn, "extreme capture β=0.2"), F.build(SC, E.base(R6H, latency=False), F.S067,
+                                                               {"adversary": dict(ADV_CAP, byz_strategy="extreme")},
+                                                               {"ours": dict(o, capture_log=True)}, seed=sd, scheme=sc)) for sd in SEEDS]
+    return out
+
+
+def implied_stats(os_, pos):
+    """Per relay, E ℓ̃ and E ℓ are time averages over the logged updates; |E ℓ̃ − ℓ| summarised over relays (mean, reference-
+    weighted mean, max), averaged over seeds; also the per-update mean |ℓ̃ − ℓ| and the accomplices' / attacker's gap."""
+    rows = {k: [] for k in ("mean", "wmean", "max", "maxc", "meanc", "upd", "updc", "A")}
+    for o in os_:
+        I = o.get(f"implied_{pos}")
+        if I is None:
+            continue
+        n = np.maximum(I["n"], 1)
+        ok = I["n"] > 0
+        d = np.abs(I["lt"] / n - I["lv"] / n)[ok]
+        dc = np.abs(I["lt"] / n - I["lc"] / n)[ok]
+        w = (I["ref"] / n)[ok]; w = w / w.sum()
+        rows["mean"].append(d.mean()); rows["wmean"].append(float(np.sum(w * d))); rows["max"].append(d.max())
+        rows["meanc"].append(dc.mean()); rows["maxc"].append(dc.max())
+        rows["upd"].append(float(I["abs"][ok].sum() / I["n"][ok].sum())); rows["updc"].append(float(I["absc"][ok].sum() / I["n"][ok].sum()))
+        if "A" in I and len(I["A"]):
+            a = np.asarray(I["A"])
+            rows["A"].append(float(np.mean(I["lt"][a] / n[a] - I["lv"][a] / n[a])))
+    return {k: ms(v) if v else (np.nan, np.nan) for k, v in rows.items()}
+
+
+def d5x_run(jobs):
+    res = F.run(d5x_cfgs(), jobs)
+    rows = []
+    for (_, vn, kind) in sorted(res, key=str):
+        for pos in ("mid", "exit"):
+            st = implied_stats(res[("D5x", vn, kind)], pos)
+            rows.append({"version": vn, "condition": kind, "position": "middle" if pos == "mid" else "exit",
+                         "mean |Eℓ̃ − ℓ|": cell(st["mean"], 3), "share-weighted mean": cell(st["wmean"], 3), "max |Eℓ̃ − ℓ|": cell(st["max"], 3),
+                         "mean / max vs band-clipped ℓ": f"{st['meanc'][0]:.3f} / {st['maxc'][0]:.3f}",
+                         "per-update mean |ℓ̃ − ℓ|": cell(st["upd"], 3), "per-update, band-clipped": cell(st["updc"], 3),
+                         "attacker relays: mean (Eℓ̃ − ℓ)": cell(st["A"], 3)})
+    df = pd.DataFrame(rows)
+    save("tab_d5_implied_loss", df)
+    md = ["# D5 addition: the committee's implied loss vs the true loss (seeds 3000–3009, consensus guards, hours 3–4; capture runs hours 3–6)\n",
+          "ℓ̃_t(u) = −(1/η) ln(π̄_{t+1}(u)/π̄_t(u)), centred (reference-weighted mean 0). True loss ℓ_t(u) = ln(ρ(u)/ρ̄) with ρ(u) the "
+          "utilisation estimate of u's true window-average queueing delay (no geo error, no probe noise, clipped as members clip), "
+          "centred. Eℓ̃ and Eℓ are per-relay time averages over the logged updates. Because proposals are projected into "
+          "±θ_p, |ℓ̃| ≤ θ_p/η = 0.25 per step, so the gap is also shown against ℓ clipped to that band. Negative 'attacker "
+          "relays' values mean the committee treats the attacker's relays as better than they are (it grows their share).\n",
+          md_table(df)]
+    open(os.path.join(OUT, "D5_IMPLIED_LOSS.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+
+
 # ---------------------------------------------------------------------------------------------- D6
 GAMES6 = X.GAMEC + [(f"favour-new f={f:g}", {"kind": "favor_new", "frac": 0.05, "favor_f": f}) for f in FAV] + \
          [("geo spoof +50 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0}),
@@ -868,6 +932,8 @@ def main():
         print(df.to_string(index=False))
     elif it == "D7":
         d7_run(a.jobs)
+    elif it == "D5x":
+        d5x_run(a.jobs)
 
 
 if __name__ == "__main__":
