@@ -61,5 +61,6 @@
    "probe_size": 0.003399604743083004
   }
  ],
- "d2_override": "User decision after D2b: k = 8 instead of the rule's fallback k = 2. k = 8 is the only setting that holds favour-new at f = 0.8; its scaled cost (+0.20 pp static, +0.35 pp drop) exceeds the pre-registered 0.2 pp limit but is within the 0.5 pp threshold the user set for the grouped test."
+ "d2_override": "User decision after D2b: k = 8 instead of the rule's fallback k = 2. k = 8 is the only setting that holds favour-new at f = 0.8; its scaled cost (+0.20 pp static, +0.35 pp drop) exceeds the pre-registered 0.2 pp limit but is within the 0.5 pp threshold the user set for the grouped test.",
+ "g2_removes_overload": true
 }
