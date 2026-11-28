@@ -78,7 +78,7 @@ class CentralWeights(Scheme):
         env = self.env
         try:
             _, self.wm, self.we, self.bww = position_weights(w, env.guard, env.exit)
-        except ValueError:
+        except (ValueError, UnboundLocalError):  # the CLAPS file leaves Wgg unset in one degenerate case
             self.n_bww_fallback = getattr(self, "n_bww_fallback", 0) + 1
             _, self.wm, self.we, _ = position_weights(w, env.guard, env.exit, getattr(self, "bww", env.bww))
 

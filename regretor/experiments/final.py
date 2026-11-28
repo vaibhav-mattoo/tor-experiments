@@ -51,7 +51,7 @@ def h34(x):
 VERS = ["ours_a", "ours_b"]          # (c) = ours_c1 appears only as a row of the θ1 figure
 BASE = ["sbws", "flashflow", "peerflow", "car", "predictor"]
 LAB = dict(E.LAB, ours_a="Ours, per-guard", ours_b="Ours, shared middle", ours_c1="Ours, all shared")
-COL = dict(E.COL, ours_a="#0047AB", ours_b="#0047AB", ours_c1="#0047AB")
+COL = dict(E.COL, ours_a="#0047AB", ours_b="#7A3E9D", ours_c1="#B07AA1")
 LS = dict(E.LS, ours_a="-", ours_b=(0, (4, 1.5)), ours_c1=(0, (1.2, 1.2)))
 MK = dict(E.MK, ours_a="o", ours_b="d", ours_c1="*")
 MAIN = BASE + VERS + ["oracle"]
@@ -385,7 +385,7 @@ def dyn_plot(res):
     ax.axvline(STEP * 10 / 60, color="#444444", lw=0.6, ls=":")
     ax.set_yscale("log")
     logfmt(ax.yaxis)
-    ax.set_xlabel("time (min); at 37 min, 25 % of capacity drops to 1/5")
+    ax.set_xlabel("time (min); capacity drop at 37 min")
     ax.set_ylabel("excess cost (%)")
     legend_right(ax, 1.12)
     savef(fig, "fig_drop")
@@ -745,8 +745,9 @@ def abl_plot(res):
         over = v > CAP
         ax.barh(y + dy, np.minimum(v, CAP), xerr=np.where(over, 0.0, df[ci_].values), height=0.36, color=cols,
                 error_kw=dict(lw=0.6, capsize=1.0), **kw)
-        for yi, vi in zip((y + dy)[over], v[over]):
-            ax.text(CAP * 0.98, yi, f"{vi:,.0f} % →", ha="right", va="center", fontsize=5, color="white")
+        for yi, vi in zip((y + dy)[over], v[over]):   # static label left of the drop label, so a row with both is legible
+            ax.text(CAP * (0.98 if dy > 0 else 0.70), yi, f"{vi:,.0f} % →", ha="right", va="center", fontsize=5.5,
+                    color="#111111")
     ax.set_xlim(0, CAP)
     ax.set_yticks(y, df.arm)
     ax.invert_yaxis()

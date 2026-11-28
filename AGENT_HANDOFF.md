@@ -142,3 +142,29 @@ The paper source is `main.tex` at the repo root. It is untracked and the user ed
   1. Set B = 250 (possibly η = 3 and an all-guard median for (b)/(c)).
   2. Rerun Stage 2.
   3. Stage 3 report (see the user's spec in the conversation).
+
+## Final campaign done (2026-11-27 ~21:00) — supersedes "Status at pause"
+- **Settings:** B = 250 and η = 10 (chosen on tuning seeds, `tab_eta_check.csv`). The campaign has versions (a) `ours_a` and (b) `ours_b`, plus all baselines. (c) `ours_c1` appears only in the θ₁ figure. The 100-seat committee is kept.
+- **Read first:** `results/data/final/STAGE3_REPORT.md`. It has:
+  - all tables
+  - contradictions with `main.tex`
+  - per-version replacement sentences
+  - the Thm 6.4 decomposition
+  - what (c) would make unnecessary
+
+  The raw tables are in `results/data/final/TABLES.md`; `EXPERIMENT_SETUP.md` §9 has the setup.
+- **`main.tex` has NOT been edited.** The user said not to edit the Evaluation section or the design sections; the replacements are proposals.
+- **Biggest new findings:**
+  1. **"Favours new circuits"** (probes see no queue at A) lets a 5 % attacker take 62–86 % of middles. The band does not stop the reference ratchet.
+  2. **Theorem 6.4 fails** in 4/10 (a) and 7/10 (b) seeds because honest traffic is pulled in through the poisoned reference. Dishonest steering itself stays at 0.18–0.30 of its bound. The Prop. 6.3-envelope correction holds but is vacuous (10³–10⁶× slack). The bound plus the measured poisoning term holds with 0.52–0.94 ratio. A non-compounding bound on reference drift is still needed.
+  3. **12-h drift persists** (budget-caused).
+  4. **At σ = 0, Ours is worse than Tor and the measured baselines.**
+  5. **Geo spoofing gives 1.6–2× the fair share.**
+- **Open, needs a user decision:**
+  - sbws needs the 5-day measurement averaging before its 4-h and 12-h numbers can be cited.
+  - Whether to address the favours-new-circuits attack in the design.
+  - The 12-h drift fix (γ is kept at 0.05 by the user).
+- **Fixes this round:**
+  - The `measured.py` dir-spec fallback also catches the CLAPS file's `UnboundLocalError`; one sbws 12-h seed was rerun.
+  - Figure fixes: (b) and (c) have their own colours, the drop-figure label is shortened, and the ablation labels are offset.
+- **Disk:** about 3 GB free. The old `cache_eval` (7 GB) and `cache_paper` (5.6 GB) could be removed with the user's OK.

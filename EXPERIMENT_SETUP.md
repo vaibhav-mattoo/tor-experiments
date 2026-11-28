@@ -602,3 +602,76 @@ imported.
 
 Reproduce: `OMP_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python -m regretor.experiments.eval --jobs 11`, then
 `... -m regretor.experiments.eval_mix --jobs 11`.
+
+## 9. Final campaign: versions (a) / (b), B = 250, 4-h statics (added 2026-11-27)
+
+Driver `regretor/experiments/final.py`; cache `results/cache_final/` (slimmed runs, about 1 MB each); outputs
+`results/figures/final/`, `results/data/final/`; tables `python -m regretor.experiments.final_report` → `TABLES.md`;
+analysis and proposed `main.tex` changes in `results/data/final/STAGE3_REPORT.md`.
+
+### 9.1 Versions (`VERSIONS` and `FINAL_PROBES` in `regretor/schemes/__init__.py`; all opt-in)
+
+| Key | Label | Settings |
+|---|---|---|
+| `ours_a` | Ours, per-guard | `ours` + per-guard lists in a θ₁ = 0.25 band, earned-share budget, witnesses |
+| `ours_b` | Ours, shared middle | θ₁ = 0, `ref_theta_guard` 0.25: clients sample the middle from the committee reference; guards' one-step proposals feed the 100-seat median |
+| `ours_c1` | Ours, all shared | `pc aggregate`: one-step proposals at both positions (`ref_theta_guard` 0.25, `ref_theta_middle` 0.5), no budget, no witness enforcement. Only the θ₁ figure |
+
+- **`FINAL_PROBES`:** `probe_size` 0.0366 units (6 KB), `probe_budget` B = 250, `tv_log`, `capture_log`. η = 10.
+- **How B and η were chosen** (tuning seeds 1000–1002 only):
+  - `retune.py` → `tab_retune_654.csv`: B ∈ {100, 250, 500}; 250 is best, and 100 is unstable.
+  - `eta_check.py` → `tab_eta_check.csv`: η ∈ {3, 10}; 10 kept.
+- **Cache key:** `final.build` adds `version_params` to the cfg, so the key changes with `VERSIONS`. The `cache_simplify` and `cache_retune` keys do not have this, so they are ambiguous between B values.
+
+### 9.2 New opt-in keys and adversaries (`regretor/schemes/paper.py`)
+
+| Key | Meaning |
+|---|---|
+| `adversary.kind = "favor_new"` | Probe readings of relays in A see zero queueing (the relay serves the first exchange first); users' cells still queue. |
+| `adversary.geo_spoof_ms` | A's advertised coordinates add this many ms to every predicted round trip to A. |
+| `adversary.byz_strategy` | `persistent` (in-band skewed list), `extreme` (raw skewed list), `bait_switch` (honest until `byz_switch_round`). |
+| `paper.tv_log` | Per window: TV(new reference, traffic-weighted mean of honest lists), per position. |
+| `paper.capture_log` | Per window: dishonest and honest circuits to A; committee median sum S, byzantine seat fraction, honest seat-weighted excess ē on A, μ on A. |
+| `paper.probe_floor = "max_ref"` | Long-run probe floor from the largest recent reference (diagnostic, off in all versions). |
+
+`final.decompose()` splits the Theorem 6.4 LHS into dishonest, honest-equilibrium and reference-poisoning terms, and
+checks three bounds:
+
+- the theorem's bound
+- the bound plus the poisoning term at the measured reference
+- the bound plus the poisoning term with the Prop. 6.3 envelope
+
+### 9.3 Experiments (654 relays, report seeds 3000–3009, `scaled` scale)
+
+| Exp | Content | Output |
+|---|---|---|
+| EFF | σ ∈ {0, 0.25, 0.5, 0.67}; all baselines and (a), (b); 4 h, headline over hours 3–4, 2-h value kept | `tab_efficiency`, `tab_overhead`, `fig_eff_excess`, `fig_eff_slow`, `fig_convergence`, `fig_latency_cdf` |
+| DYN | capacity drop at 37 min; hourly switching; 2 h | `tab_dynamics`, `fig_drop` |
+| GAME | MirageFlow n ∈ {1, 2, 5, 10, 20}; gaming attacks on (a), (b) incl. favours-new and geo spoofing +50/+100 ms; 4 h | `fig_mirageflow`, `tab_gaming` |
+| CAP | 20 % dishonest choosers, 6 h: honest, persistent, bait-and-switch, extreme; (a) without enforcement | `tab_capture`, `tab_thm64_decomposition`, `fig_capture` |
+| TH1 | θ₁ ∈ {0.25, 0.1, 0.05, 0}, (b), (c): static 4 h with the guard-guess attack, drop, capture | `tab_theta1`, `fig_theta1_*`, `fig_guard_discovery` |
+| LONG | 12 h, 30 % of relays switch hourly; (a), (b) at β 0 / 0.2; sbws, FlashFlow, oracle | `fig_long_runs` |
+| ABL | (a) with one part removed; η ∈ {1, 3, 10, 20, 40} | `fig_ablation`, `tab_eta` |
+
+Reproduce: `OMP_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python -m regretor.experiments.final --jobs 11` (about 2.5 h on
+12 cores), then `... -m regretor.experiments.final_report`.
+
+### 9.4 Headline results (mean ± 95 % CI, 10 seeds; full tables in `TABLES.md`)
+
+- **Static efficiency:**
+  - At σ = 0.67, excess is 3.62 ± 0.08 % for (a) and 3.43 ± 0.09 % for (b), against 50.3 % for Tor with fixed weights, 7.6 % for FlashFlow and 0.75 % for the optimum.
+  - At σ = 0, Ours (3.4 %) is worse than Tor (2.9 %), FlashFlow (1.8 %) and PeerFlow (1.7 %).
+- **Capacity drop**, excess 30–60 min after:
+  - (a) 8.7 %, recovering in 17 min in 9/10 seeds
+  - (b) 14.0 %, recovered in only 3/10 seeds
+  - FlashFlow 46 %
+- **12 h:** excess drifts up, from 10 % to 18 % for (a) and from 11 % to 15 % for (b).
+- **Capture** (accomplices hold 9.9 % of capacity):
+  - They get 11.5 % with (a), 11.7 % with (b) and 11.75 % with (c).
+  - The Thm 6.4 bound fails in 4/10 seeds for (a) and 7/10 for (b) because of reference poisoning. The bound plus the measured poisoning term holds in all seeds.
+- **Probe gaming:**
+  - Favours new circuits: a 5 % attacker takes 62 % (a) / 86 % (b) of middles.
+  - Geo spoofing +50 ms: 7.9 % / 10.1 %.
+  - MirageFlow: Ours keeps the attacker at or below its 5 % share.
+- **Probe cost:** 7.7 KB/s per guard, 1.02 % of simulated traffic.
+- **Known baseline issue:** sbws oscillates hourly in our model (no 5-day averaging), so its hour-3–4 numbers are not reliable.
