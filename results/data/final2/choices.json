@@ -9,5 +9,7 @@
   "guard_rule": "avg_ref"
  },
  "p1_why": "no learner passes; fallback: lowest joint excess with RTT > 25 s \u2264 2 %: current rule (averaged middle reference)",
- "p1_oracle_gap": "At \u03c3 = 0.67: current rule 2.04 %, oracle 5.08 %, FlashFlow 1.39 %, chosen 2.04 % joint excess. Of the current rule's gap to FlashFlow (+0.65 pp), the oracle guard rule closes -3.04 pp; the remaining +3.69 pp is not the guard rule (it is the middle/exit routing given capacity-proportional guards)."
+ "p1_oracle_gap": "At \u03c3 = 0.67: current rule 2.04 %, oracle 5.08 %, FlashFlow 1.39 %, chosen 2.04 % joint excess. Of the current rule's gap to FlashFlow (+0.65 pp), the oracle guard rule closes -3.04 pp; the remaining +3.69 pp is not the guard rule (it is the middle/exit routing given capacity-proportional guards).",
+ "p2_r": 15,
+ "p2_why": "neither r meets both conditions; fallback: lower hours 9\u201312 excess -> r = 15"
 }
