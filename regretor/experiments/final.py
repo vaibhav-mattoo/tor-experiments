@@ -22,7 +22,16 @@ import pandas as pd
 from . import common
 from . import eval as E
 from . import paper as _paper  # noqa: F401  (importing paper/eval sets their caches; ours is set below)
-from .common import build, mean_ci
+from .common import build as _build, mean_ci
+from ..schemes import VERSIONS as _VERSIONS
+
+
+def build(scale, *overrides, seed=0, scheme=None):
+    """common.build, plus each version's full parameter set in the config so that the cache key changes whenever
+    VERSIONS does (the scheme reads VERSIONS, not this entry)."""
+    if scheme in _VERSIONS:
+        overrides = overrides + ({"version_params": dict(_VERSIONS[scheme])},)
+    return _build(scale, *overrides, seed=seed, scheme=scheme)
 
 common.CACHE = os.path.join(common.RESULTS, "cache_final")
 E.FIGD = os.path.join(common.FIG_DIR, "final")
@@ -33,8 +42,13 @@ R1H, R2H, R6H, R12H = E.R1H, E.R2H, E.R6H, E.R12H
 STEP, STEPC, SWITCH = E.STEP, E.STEPC, E.SWITCH
 S067 = E.S067
 ms, smooth, hour2, save = E.ms, E.smooth, E.hour2, E.save
+R4H = 4 * R1H                 # static runs last 4 h; headline excess is hours 3-4 (shared versions converge in hours)
 
-VERS = ["ours_a", "ours_b", "ours_c1"]
+
+def h34(x):
+    return float(np.nanmean(np.asarray(x)[3 * R1H:4 * R1H]))
+
+VERS = ["ours_a", "ours_b"]          # (c) = ours_c1 appears only as a row of the θ1 figure
 BASE = ["sbws", "flashflow", "peerflow", "car", "predictor"]
 LAB = dict(E.LAB, ours_a="Ours, per-guard", ours_b="Ours, shared middle", ours_c1="Ours, all shared")
 COL = dict(E.COL, ours_a="#0047AB", ours_b="#0047AB", ours_c1="#0047AB")
@@ -133,7 +147,9 @@ def _reduce(path):
         r["ppc_mid"], r["ppc_exit"] = g("probes_per_chooser_mid"), g("probes_per_chooser_exit")
         r["dPhi"], r["eta_max"] = g("dPhi"), np.minimum(g("eta_max_mid"), g("eta_max_exit"))
         if "KD_mid" in wl[0]:
-            r["scheme_stats"] = {"wlog": [{"KD_mid": w.get("KD_mid", np.nan), "refA_mid": w.get("refA_mid")} for w in wl]}
+            keep = ("KD_mid", "refA_mid", "K_mid", "capD_mid", "capH_mid", "comm_S_mid", "comm_byz_mid", "comm_ebarA_mid",
+                    "comm_muA_mid")
+            r["scheme_stats"] = {"wlog": [{k: w.get(k) for k in keep} for w in wl]}
         if "guess" in o:
             r["guess"] = o["guess"]
         elif ss.get("lists_mid") is not None:
@@ -195,6 +211,43 @@ def run(groups, jobs):
     return res
 
 
+def decompose(att, hon, theta=0.25, gamma=0.05, Gamma=3.0):
+    """Theorem 6.4 at the middle position, split into terms (cumulative circuits over the run):
+    LHS = Σ_t y_t(A) − y*_t(A), y* from the all-honest run with the same seed;
+    dishonest = Σ D_t − (K_D/K) y*_t(A); poisoning = Σ K_H (e^{−θ}π̄_{t}(A) − y*_t(A)/K_t)^+ (honest traffic the band floor
+    holds on A); honest_eq = Σ H_t − (K_H/K) y*_t(A) − poisoning. Bounds: the theorem's
+    K_D Σπ̄(A) + K_D r̂(A)(Γ+γ|I|); the corrected bound adds the poisoning term with π̄ replaced by π̂, the
+    Prop. 6.3 envelope π̂_{k+1}(u) = π̂_k(u)(1 + ē_k(u)/(1/2 − β'_k))/S_k at each reference update."""
+    wa, wh = att["scheme_stats"]["wlog"], hon["scheme_stats"]["wlog"]
+    n = min(len(wa), len(wh))
+    wa, wh = wa[:n], wh[:n]
+    g = lambda W, k: np.array([np.nan if w.get(k) is None else w[k] for w in W], float)
+    D, H, KD, K = g(wa, "capD_mid"), g(wa, "capH_mid"), g(wa, "KD_mid"), g(wa, "K_mid")
+    Ys, Ks = g(wh, "capH_mid"), g(wh, "K_mid")
+    refA = np.array([w["refA_mid"] for w in wa])                       # reference after each window's update
+    ref_in = np.vstack([refA[:1], refA[:-1]])                           # reference in force during the window
+    KH = K - KD
+    ys_share = Ys / np.maximum(Ks, 1)                                   # all-honest share of circuits on A
+    lhs = np.cumsum(D + H - Ys * K / np.maximum(Ks, 1))
+    dis = np.cumsum(D - KD * ys_share)
+    pois = np.cumsum(KH * np.maximum(np.exp(-theta) * ref_in.sum(1) - ys_share, 0.0))
+    heq = np.cumsum(H - KH * ys_share) - pois
+    I = np.arange(1, n + 1)
+    bound = np.cumsum(KD * ref_in.sum(1)) + KD.mean() * np.maximum.accumulate(ref_in, axis=0).sum(1) * (Gamma + gamma * I)
+    # Prop. 6.3 envelope on the accomplices' reference shares
+    pi_hat = np.empty_like(refA)
+    cur = refA[0].copy()
+    for t, w in enumerate(wa):
+        pi_hat[t] = cur
+        if w.get("comm_S_mid") is not None:
+            c = 1.0 / max(0.5 - float(w["comm_byz_mid"]), 1e-3)
+            cur = cur * (1.0 + c * np.asarray(w["comm_ebarA_mid"])) / float(w["comm_S_mid"])
+    pi_in = np.vstack([pi_hat[:1], pi_hat[:-1]])
+    pois_hat = np.cumsum(KH * np.maximum(np.exp(-theta) * pi_in.sum(1) - ys_share, 0.0))
+    return dict(lhs=lhs, dishonest=dis, poisoning=pois, honest_eq=heq, bound=bound, bound_measured_ref=bound + pois,
+                bound_corrected=bound + pois_hat, pi_hat_over_ref=float(pi_hat[-1].sum() / max(refA[-1].sum(), 1e-12)))
+
+
 def cap_of(os_):
     return 100 * float(np.nanmean([o["cap_share"] for o in os_]))
 
@@ -209,7 +262,7 @@ def eff_cfgs():
     for lab, s in SIGMAS:
         for sc in ALL:
             for sd in SEEDS:
-                out.append((("EFF", lab, sc), build(SC, E.base(), {"directory": {"mismatch_sigma": s}}, seed=sd, scheme=sc)))
+                out.append((("EFF", lab, sc), build(SC, E.base(R4H), {"directory": {"mismatch_sigma": s}}, seed=sd, scheme=sc)))
     return out
 
 
@@ -221,7 +274,8 @@ def eff_plot(res):
             if not os_:
                 continue
             r = dict(sigma=lab, scheme=LAB[sc], key=sc, n=len(os_))
-            for nm, f in (("excess_pct", lambda o: 100 * hour2(o["excess"])),
+            for nm, f in (("excess_pct", lambda o: 100 * h34(o["excess"])),
+                          ("excess_2h_pct", lambda o: 100 * hour2(o["excess"])),
                           ("p50_s", lambda o: E.lat_q(o, .5)), ("slow_1s_pct", lambda o: 100 * E.frac_slow(o, 1.0)),
                           ("overloaded_pct", lambda o: 100 * E.frac_slow(o, 25.0)),
                           ("probe_traffic_pct", lambda o: 100 * o["probe_frac"]),
@@ -368,11 +422,11 @@ def game_cfgs():
         adv = {"adversary": {"kind": "mirageflow", "frac": 0.05, "cluster_n": n}}
         for sc in BASE + VERS:
             for sd in SEEDS:
-                out.append((("MF", n, sc), build(SC, E.base(latency=False), S067, adv, seed=sd, scheme=sc)))
+                out.append((("MF", n, sc), build(SC, E.base(R4H, latency=False), S067, adv, seed=sd, scheme=sc)))
     for nm, adv in GAME:
         for sc in VERS:
             for sd in SEEDS:
-                out.append((("GAME", nm, sc), build(SC, E.base(latency=False), S067, {"adversary": adv}, seed=sd, scheme=sc)))
+                out.append((("GAME", nm, sc), build(SC, E.base(R4H, latency=False), S067, {"adversary": adv}, seed=sd, scheme=sc)))
     return out
 
 
@@ -387,11 +441,12 @@ def game_plot(res):
             if not os_:
                 ys.append(np.nan); hs.append(np.nan); continue
             cap = cap_of(os_)
-            m, h = ms([share(o) for o in os_])
-            xm, xh = ms([100 * hour2(o["excess"]) for o in os_])
+            m, h = ms([share(o, slice(3 * R1H, R4H)) for o in os_])
+            xm, xh = ms([100 * h34(o["excess"]) for o in os_])
             ys.append(m); hs.append(h)
             rows.append(dict(cluster_n=n, scheme=LAB[sc], key=sc, att_share_pct=m, att_share_ci=h, excess_pct=xm, excess_ci=xh,
-                             capacity_share_pct=cap))
+                             att_share_2h_pct=ms([share(o, slice(R1H, R2H)) for o in os_])[0],
+                             excess_2h_pct=ms([100 * hour2(o["excess"]) for o in os_])[0], capacity_share_pct=cap))
         ax.errorbar(CLUSTER, ys, yerr=hs, color=COL[sc], lw=lw(sc), ls=LS.get(sc, "-"), marker=MK[sc], ms=2.6, capsize=1.2,
                     elinewidth=0.6, label=LAB[sc], zorder=zo(sc))
     if cap is not None:
@@ -410,11 +465,14 @@ def game_plot(res):
             if not os_:
                 continue
             r = dict(attack=nm, version=LAB[sc], key=sc, n=len(os_), capacity_share_pct=cap_of(os_))
-            r["mid_share_pct"], r["mid_share_ci"] = ms([100 * np.nanmean(o["att_mid"][R1H:]) for o in os_])
-            r["exit_share_pct"], r["exit_share_ci"] = ms([100 * np.nanmean(o["att_exit"][R1H:]) for o in os_])
-            r["excess_pct"], r["excess_ci"] = ms([100 * hour2(o["excess"]) for o in os_])
+            r["mid_share_pct"], r["mid_share_ci"] = ms([100 * np.nanmean(o["att_mid"][3 * R1H:]) for o in os_])
+            r["exit_share_pct"], r["exit_share_ci"] = ms([100 * np.nanmean(o["att_exit"][3 * R1H:]) for o in os_])
+            r["excess_pct"], r["excess_ci"] = ms([100 * h34(o["excess"]) for o in os_])
+            r["mid_share_2h_pct"] = ms([100 * np.nanmean(o["att_mid"][R1H:R2H]) for o in os_])[0]
+            r["exit_share_2h_pct"] = ms([100 * np.nanmean(o["att_exit"][R1H:R2H]) for o in os_])[0]
+            r["excess_2h_pct"] = ms([100 * hour2(o["excess"]) for o in os_])[0]
             if "failed" in os_[0]:
-                r["circuits_failed_pct"] = ms([100 * np.nanmean(o["failed"][R1H:]) for o in os_])[0]
+                r["circuits_failed_pct"] = ms([100 * np.nanmean(o["failed"][3 * R1H:]) for o in os_])[0]
             g.append(r)
     save(None, "tab_gaming", pd.DataFrame(g))
 
@@ -463,12 +521,31 @@ def cap_plot(res):
                          bound_violated_seeds=int(sum(np.any(l[:n] > b[:n]) for l, b in zip(L, Bd)))))
     df = pd.DataFrame(rows)
     save(None, "tab_capture", df)
+    # Theorem 6.4 decomposition in every capture run (middle position), against the same seed's honest run
+    dec_rows = []
+    for sc in VERS:
+        hon = {o["cfg"]["seed"]: o for o in res.get(("CAP", sc, "honest"), [])}
+        th = 0.25 if sc == "ours_a" else 0.0
+        for st in list(STRAT) + (["no enforcement"] if sc == "ours_a" else []):
+            for o in res.get(("CAP", sc, st), []):
+                if o["cfg"]["seed"] not in hon:
+                    continue
+                d = decompose(o, hon[o["cfg"]["seed"]], theta=th)
+                dec_rows.append(dict(version=LAB[sc], strategy=st, seed=o["cfg"]["seed"], lhs=d["lhs"][-1],
+                                     dishonest=d["dishonest"][-1], honest_eq=d["honest_eq"][-1], poisoning=d["poisoning"][-1],
+                                     thm64_bound=d["bound"][-1], thm64_violated=bool(np.any(d["lhs"] > d["bound"])),
+                                     bound_measured_ref=d["bound_measured_ref"][-1],
+                                     corrected_bound=d["bound_corrected"][-1],
+                                     corrected_violated=bool(np.any(d["lhs"] > d["bound_corrected"])),
+                                     corrected_slack=d["bound_corrected"][-1] / max(d["lhs"][-1], 1.0),
+                                     pi_hat_over_ref=d["pi_hat_over_ref"]))
+    save(None, "tab_thm64_decomposition", pd.DataFrame(dec_rows))
     plt, fig, ax = fig1(legend_w=1.12)
     k = 30
     for sc in VERS:
         for st, alpha in (("persistent", 1.0), ("extreme", 0.55)):
             os_ = res.get(("CAP", sc, st), [])
-            if not os_ or (st == "extreme" and sc != "ours_c1"):
+            if not os_ or st == "extreme":
                 continue
             sh = np.array([smooth(o["att"], k) for o in os_]) * 100
             m, h = mean_ci(sh)
@@ -495,7 +572,7 @@ def th1_cfgs():
     out = []
     for k, _, sc, ov in TH1:
         for sd in SEEDS:
-            out.append((("TH1", "static", k), build(SC, E.base(), S067, {"ours": dict(ov, list_log=True)}, seed=sd, scheme=sc)))
+            out.append((("TH1", "static", k), build(SC, E.base(R4H), S067, {"ours": dict(ov, list_log=True)}, seed=sd, scheme=sc)))
             out.append((("TH1", "drop", k), build(SC, E.base(latency=False), STEPC, S067, {"ours": ov}, seed=sd, scheme=sc)))
             out.append((("TH1", "capture", k), build(SC, E.base(R6H, latency=False), S067, {"adversary": dict(ADV_CAP, byz_strategy="persistent")},
                                                      {"ours": ov} if ov else None, seed=sd, scheme=sc)))
@@ -508,7 +585,8 @@ def th1_plot(res):
         r = dict(arm=nm, key=k)
         st, dr, ca = res.get(("TH1", "static", k), []), res.get(("TH1", "drop", k), []), res.get(("TH1", "capture", k), [])
         if st:
-            r["excess_pct"], r["excess_ci"] = ms([100 * hour2(o["excess"]) for o in st])
+            r["excess_pct"], r["excess_ci"] = ms([100 * h34(o["excess"]) for o in st])
+            r["excess_2h_pct"], r["excess_2h_ci"] = ms([100 * hour2(o["excess"]) for o in st])
             r["slow_1s_pct"], r["slow_1s_ci"] = ms([100 * E.frac_slow(o) for o in st])
             for n in (10, 50, 200, 1000):
                 r[f"guess_n{n}_pct"], r[f"guess_n{n}_ci"] = ms([100 * o["guess"].loc[n, "top1"] for o in st])
@@ -635,7 +713,8 @@ def abl_cfgs():
     for cond, ov in (("static", S067), ("drop", {**STEPC, **S067})):
         for k, _, o in ABL:
             for sd in SEEDS:
-                out.append((("ABL", cond, k), build(SC, E.base(latency=False), ov, {"ours": o}, seed=sd, scheme="ours_a")))
+                out.append((("ABL", cond, k), build(SC, E.base(R4H if cond == "static" else R2H, latency=False), ov, {"ours": o},
+                                                   seed=sd, scheme="ours_a")))
     for e in ETAS:
         for sd in SEEDS:
             out.append((("ETA", e), build(SC, E.base(latency=False), STEPC, S067, {"ours": {"eta": e, "stability_log": True}},
@@ -649,7 +728,8 @@ def abl_plot(res):
         r = dict(arm=nm, key=k)
         st, dr = res.get(("ABL", "static", k), []), res.get(("ABL", "drop", k), [])
         if st:
-            r["excess_pct"], r["excess_ci"] = ms([100 * hour2(o["excess"]) for o in st])
+            r["excess_pct"], r["excess_ci"] = ms([100 * h34(o["excess"]) for o in st])
+            r["excess_2h_pct"] = ms([100 * hour2(o["excess"]) for o in st])[0]
         if dr:
             r["drop_30_60_pct"], r["drop_30_60_ci"] = ms([100 * np.nanmean(o["excess"][STEP + 180:STEP + 360]) for o in dr])
         rows.append(r)
@@ -694,7 +774,7 @@ COST = {"predictor": 6, "car": 4, "thesis": 3}
 
 
 # measured wall seconds per 2-h run at 654 relays with 11 concurrent workers (results/cache_eval, wall_s medians)
-SEC2H = {"predictor": 112, "car": 63, "thesis": 15, "ours_a": 20, "ours_b": 20, "ours_c1": 20}
+SEC2H = {"predictor": 112, "car": 63, "thesis": 15, "ours_a": 22, "ours_b": 22, "ours_c1": 22}
 
 
 def estimate(keys, jobs=11):

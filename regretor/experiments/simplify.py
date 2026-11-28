@@ -7,6 +7,8 @@ All with realistic probes (0.0366 units) at B = 100.
 
 python -m regretor.experiments.simplify --jobs 11
 """
+# NOTE: runs here are keyed without the VERSIONS parameters (B = 100 when simplify/retune ran, B = 250 for eta_check);
+# final.build adds them to the key.
 import argparse
 import os
 

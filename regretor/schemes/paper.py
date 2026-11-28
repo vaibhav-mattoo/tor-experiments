@@ -448,6 +448,16 @@ class PaperRegreTor(Scheme):
         wts = wts / wts.sum()
         seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
         sel = np.flatnonzero(seats)
+        if pc.get("capture_log", False) and p is self.mid and len(p.colluder_cols):
+            # Prop. 6.3 quantities: median sum before rescaling, dishonest seat fraction, and the honest members'
+            # seat-weighted excess over the current reference on each accomplice
+            from ..band import weighted_median_raw
+            raw = weighted_median_raw(posted[sel], seats[sel])
+            sw = seats / seats.sum()
+            hon = ~p.byz
+            eA = np.maximum(posted[:, p.colluder_cols] / np.maximum(p.ref[p.colluder_cols], 1e-300) - 1.0, 0.0)
+            self._cap_comm = dict(S=float(raw.sum()), byz=float(sw[p.byz].sum()),
+                                  ebarA=(sw[hon][:, None] * eA[hon]).sum(0), muA=raw[p.colluder_cols].copy())
         return weighted_median_reference(posted[sel], seats[sel]), full
 
     def _window_end(self, t, m):
@@ -563,6 +573,10 @@ class PaperRegreTor(Scheme):
                 rec["kl_guard"] = kl
                 if pc.get("capture_log", False):
                     rec["capD_mid"], rec["capH_mid"] = getattr(self, "_capD", 0), getattr(self, "_capH", 0)
+                    cc = getattr(self, "_cap_comm", None)
+                    if cc is not None:
+                        rec.update({f"comm_{k}_mid": v for k, v in cc.items()})
+                        self._cap_comm = None
                     self._capD = self._capH = 0
                 rec["excess_e_mean_mid"] = float(e[hon].mean())
             p._reset()

@@ -5,6 +5,8 @@ results/cache_retune. Logs TV(reference, honest traffic-weighted mean list) per 
 
 python -m regretor.experiments.retune --jobs 11
 """
+# NOTE: runs here are keyed without the VERSIONS parameters (B = 100 when simplify/retune ran, B = 250 for eta_check);
+# final.build adds them to the key.
 import argparse
 import os
 

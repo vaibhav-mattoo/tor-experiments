@@ -26,8 +26,9 @@ OURS_DEFAULTS = {**PAPER_DEFAULTS, "estimator": "baseline", "probe_loss": "geo_r
                  "X_max": 1.5, "eta": 10.0, "w": 15}
 
 # Final evaluation versions (new scheme names; 'ours' above is unchanged). All use realistic 6 KB probes
-# (0.0366 message units, E2) at B = 100 and log TV(committee median, honest traffic-weighted mean list).
-FINAL_PROBES = {"probe_size": 0.0366, "probe_budget": 100, "tv_log": True}
+# (0.0366 message units, E2) at B = 250 (retuned at 654 relays, tab_retune_654.csv) and log TV(committee median,
+# honest traffic-weighted mean list) and the capture decomposition (logging only).
+FINAL_PROBES = {"probe_size": 0.0366, "probe_budget": 250, "tv_log": True, "capture_log": True}
 VERSIONS = {
     # (a) per-guard lists in the θ1 band, earned-share budget, witnesses
     "ours_a": {**OURS_DEFAULTS, **FINAL_PROBES},
