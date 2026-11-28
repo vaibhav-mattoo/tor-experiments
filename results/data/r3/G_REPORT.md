@@ -41,14 +41,15 @@ Rule (fixed before the run): g2 removes the guard overload if, at σ = 0.67, ove
 - Even at σ = 0, g1 and g2 sit at 5.3 % joint excess; the current rule is at 1.7 %.
 
 **Drop and hourly switching** (rerun because g2 met the pre-set criterion):
-- **Every scheme's tail is dominated by guard traffic locked onto relays whose capacity changed.** Guards never expire in these runs, and no position-learning rule can move guard load.
+- **For Ours, the tail is dominated by guard traffic locked onto relays whose capacity changed.** Ours' guards are drawn once and never expire in these runs, and no position-learning rule can move guard load.
+- **FlashFlow's tail has a different cause.** With own guards it re-draws every client's guard whenever its weights update, but its weights lag the capacity change by hours (its own measurement schedule).
 - **Drop**, RTT > 25 s: 35 % (current rule), 37 % (g1), 76 % (g2), 58 % (FlashFlow).
 - **Recovery after the drop:** g1 never recovers (0/10 seeds); g2 recovers in 22 min (10/10).
-- **The joint-optimum excess** is about 19–26 % for Ours and 62 % for FlashFlow. The joint optimum may move guards, which no scheme can do within the run.
+- **The joint-optimum excess** is about 19–26 % for Ours and 62 % for FlashFlow. The joint optimum moves guards instantly; Ours cannot move them at all, and FlashFlow only at its next measurement.
 
 **Metric caveat.** FlashFlow shows 11.8 "overloaded relays" per seed at σ = 0 with only 0.1 % of circuits above 25 s. Its relays hover at ρ ≈ 1 with short queues. The overloaded-relay count (ρ > 1 in ≥ 25 % of rounds) is therefore not a tail measure by itself; read it with the RTT columns.
 
 **Conclusion.** Neither candidate is a drop-in fix.
 - g2 meets the pre-set backlog criterion, at about +3 to +5 pp of joint excess and a p90 near 1.2 s.
 - The open problem is a guard weight that tracks capacity, not spare capacity or load.
-- With fixed guards, capacity changes overload guard relays for every scheme. A realistic test needs guard rotation, which D4 measures.
+- With guards that never rotate, capacity changes leave Ours with overloaded guard relays. A realistic test needs guard rotation, which D4 measures.
