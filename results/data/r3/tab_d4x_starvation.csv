@@ -1,0 +1,3 @@
+arm,joint excess 21–24 h (%),current excess 21–24 h (%),current excess 3–6 h (%),"TV(middle ref, opt) 21–24 h",starved relays (pool load share < 0.1 × optimal),optimal share on starved relays (%),probe share sim (%)
+c-cp median,37.19 ± 14.70,10.98 ± 1.61,5.50 ± 1.70,0.312 ± 0.018,113.3 ± 10.0,14.8 ± 1.6,0.180 ± 0.012
+"c-cp median, q_min = 0.02",33.79 ± 10.62,8.27 ± 4.90,5.46 ± 1.74,0.233 ± 0.076,63.3 ± 9.4,8.9 ± 4.2,0.190 ± 0.010

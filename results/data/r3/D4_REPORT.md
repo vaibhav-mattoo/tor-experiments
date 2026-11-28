@@ -40,3 +40,41 @@ Excess by 3-h block (%), against the joint optimum (guard, middle, exit all opti
 | static capacity, guards never expire | 3–6 | 0.81 ± 0.04 | 0.24 ± 0.03 | 0.11 ± 0.01 | 0.45 ± 0.03 | 0.031 ± 0.002 | 0.019 ± 0.001 | 0.024 ± 0.002 |
 | static capacity, guards never expire | 9–12 | 0.80 ± 0.04 | 0.24 ± 0.04 | 0.10 ± 0.01 | 0.45 ± 0.03 | 0.031 ± 0.002 | 0.018 ± 0.001 | 0.024 ± 0.002 |
 | static capacity, guards never expire | 21–24 | 0.80 ± 0.05 | 0.24 ± 0.04 | 0.11 ± 0.01 | 0.46 ± 0.03 | 0.031 ± 0.003 | 0.019 ± 0.002 | 0.024 ± 0.002 |
+
+
+## D4x diagnostic (seeds 3000–3002, SWITCH, σ = 0.67; not a fix)
+
+Starved relay: the optimum (water-filling given guard load, hours 21–24 average capacities) gives it ≥ 0.01 % of pool traffic but its actual pool (middle + exit) load share is below a tenth of that. The q_min arm raises every relay's per-window probe probability floor 10×.
+
+| arm | joint excess 21–24 h (%) | current excess 21–24 h (%) | current excess 3–6 h (%) | TV(middle ref, opt) 21–24 h | starved relays (pool load share < 0.1 × optimal) | optimal share on starved relays (%) | probe share sim (%) |
+|---|---|---|---|---|---|---|---|
+| c-cp median | 37.19 ± 14.70 | 10.98 ± 1.61 | 5.50 ± 1.70 | 0.312 ± 0.018 | 113.3 ± 10.0 | 14.8 ± 1.6 | 0.180 ± 0.012 |
+| c-cp median, q_min = 0.02 | 33.79 ± 10.62 | 8.27 ± 4.90 | 5.46 ± 1.74 | 0.233 ± 0.076 | 63.3 ± 9.4 | 8.9 ± 4.2 | 0.190 ± 0.010 |
+
+## Cause (written after D4 and D4x)
+
+**What it is not:**
+- **Not the guards.** Rotating guards every 4 h or 1 h does not reduce the drift. Current-metric excess at 21–24 h is 12.1 % and 12.5 %, against 10.5 % with guards that never rotate.
+- **Not an instability of the update.** With static capacity, the excess is flat at 1.47 % from hour 3 to hour 24.
+
+**Where it is:**
+- Middle position. Its counterfactual cost grows from 3.6 % to 8.5 % over 24 h, while the exit position stays at about 1.7 %.
+- The distance between the middle reference and the optimum grows steadily: TV 0.09 → 0.31.
+
+**Mechanism, a starvation trap, partly confirmed:**
+1. Each hourly capacity switch pushes some relays' middle share down sharply.
+2. A relay with a tiny share is probed with probability ≈ q_min = 0.002 per member per window. With about 100 members, that is about 0.2 readings per window.
+3. Members without a reading propose a neutral loss for it, and the median over members stays neutral unless more than half of the seats have read it.
+4. So when the relay's capacity comes back, the reference cannot raise it.
+
+**Evidence (D4x, n = 3):**
+- At hours 21–24, 113 relays (±10) carry less than a tenth of their optimal pool load. Together they hold 14.8 % of the optimal pool traffic.
+- Raising q_min tenfold to 0.02 cuts this to 63 relays and 8.9 %, and lowers the 21–24 h excess from 11.0 % to 8.3 % (±4.9, noisy).
+
+**Why a higher q_min only helps partly:** even at q_min = 0.02 only about 2 members read a starved relay per window, still far from a majority.
+
+**A fix would need starved relays to reach a majority of the committee.** Options:
+- a per-period exploration set probed by every member;
+- or treating "no reading" as an upward prior rather than neutral, where the share is far below the relay's long-run share.
+
+**FlashFlow drifts more (12 % → 52 %).** Its weights lag the hourly switches.

@@ -1,0 +1,13 @@
+running 6 / 6 configs
+  done 6/6  9.5 min
+
+
+## D4x diagnostic (seeds 3000–3002, SWITCH, σ = 0.67; not a fix)
+
+Starved relay: the optimum (water-filling given guard load, hours 21–24 average capacities) gives it ≥ 0.01 % of pool traffic but its actual pool (middle + exit) load share is below a tenth of that. The q_min arm raises every relay's per-window probe probability floor 10×.
+
+| arm | joint excess 21–24 h (%) | current excess 21–24 h (%) | current excess 3–6 h (%) | TV(middle ref, opt) 21–24 h | starved relays (pool load share < 0.1 × optimal) | optimal share on starved relays (%) | probe share sim (%) |
+|---|---|---|---|---|---|---|---|
+| c-cp median | 37.19 ± 14.70 | 10.98 ± 1.61 | 5.50 ± 1.70 | 0.312 ± 0.018 | 113.3 ± 10.0 | 14.8 ± 1.6 | 0.180 ± 0.012 |
+| c-cp median, q_min = 0.02 | 33.79 ± 10.62 | 8.27 ± 4.90 | 5.46 ± 1.74 | 0.233 ± 0.076 | 63.3 ± 9.4 | 8.9 ± 4.2 | 0.190 ± 0.010 |
+

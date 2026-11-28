@@ -646,6 +646,54 @@ def d4_run(jobs):
     return res
 
 
+def d4x_run(jobs):
+    """D4 diagnostic (not a fix): is the 24-h drift a starvation trap? Per relay at hours 21-24: middle reference share vs
+    the water-filling optimum's middle share; and the same runs with q_min raised 10x (0.02)."""
+    from ..waterfill import optimum
+    sc, ov = BASE
+    arms = [("c-cp median", ov), ("c-cp median, q_min = 0.02", dict(ov, q_min=0.02))]
+    cf = [(("D4x", nm), F.build(SC, E.base(R24H, latency=False), F.SWITCH, F.S067, JOINT, {"ours": dict(o, pos_log=True, load_log_from=21 * R1H)},
+                                seed=sd, scheme=sc)) for nm, o in arms for sd in (3000, 3001, 3002)]
+    res = F.run(cf, jobs)
+    rows = []
+    for nm, _ in arms:
+        os_ = res.get(("D4x", nm), [])
+        st = []
+        for o in os_:
+            L = o["load_log"]
+            c = L["c"]; gl = L["gl"]; N = float(L["ml"].sum())
+            xm, xe, _, _ = optimum(c, gl + L["bg"], N, N, xe_mask(o))
+            opt = (xm + xe) / max((xm + xe).sum(), 1e-300)
+            pool = L["ml"] + L["el"]
+            ref = pool / max(pool.sum(), 1e-300)
+            starved = (opt > 1e-4) & (ref < 0.1 * opt)
+            st.append(dict(starved_relays=int(starved.sum()), starved_opt_share=100 * float(opt[starved].sum()),
+                           starved_cap_share=100 * float(c[starved].sum() / c.sum())))
+        W = R1H // 15
+        rows.append({"arm": nm,
+                     "joint excess 21–24 h (%)": cell(ms([100 * np.nanmean(o["excess_joint"][21 * R1H:]) for o in os_])),
+                     "current excess 21–24 h (%)": cell(ms([100 * np.nanmean(o["excess"][21 * R1H:]) for o in os_])),
+                     "current excess 3–6 h (%)": cell(ms([100 * np.nanmean(o["excess"][3 * R1H:6 * R1H]) for o in os_])),
+                     "TV(middle ref, opt) 21–24 h": cell(ms([np.nanmean(o["tv_opt_mid"][21 * W:]) for o in os_]), 3),
+                     "starved relays (pool load share < 0.1 × optimal)": cell(ms([x["starved_relays"] for x in st]), 1),
+                     "optimal share on starved relays (%)": cell(ms([x["starved_opt_share"] for x in st]), 1),
+                     "probe share sim (%)": cell(ms([100 * o["probe_frac"] for o in os_]), 3)})
+    df = pd.DataFrame(rows)
+    save("tab_d4x_starvation", df)
+    md = ["\n\n## D4x diagnostic (seeds 3000–3002, SWITCH, σ = 0.67; not a fix)\n",
+          "Starved relay: the optimum (water-filling given guard load, hours 21–24 average capacities) gives it ≥ 0.01 % of pool "
+          "traffic but its actual pool (middle + exit) load share is below a tenth of that. The q_min arm raises every relay's per-window probe "
+          "probability floor 10×.\n", md_table(df)]
+    with open(os.path.join(OUT, "D4_REPORT.md"), "a") as f:
+        f.write("\n".join(md))
+    print("\n".join(md))
+
+
+def xe_mask(o):
+    from ..env import Env
+    return Env(o["cfg"]).exit
+
+
 # ---------------------------------------------------------------------------------------------- D5
 def psi_stats(os_):
     out = {}
@@ -1243,6 +1291,8 @@ def main():
             d2c_run(a.jobs)
         else:
             print("D2c skipped: k = 8 costs <= 0.5 pp when scaled")
+    elif it == "D4x":
+        d4x_run(a.jobs)
     elif it == "G":
         g_run(a.jobs)
     elif it == "D5x":
