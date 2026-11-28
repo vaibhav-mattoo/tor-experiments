@@ -1,0 +1,4 @@
+running 40 / 40 configs
+  done 20/40  4.0 min
+  done 40/40  7.5 min
+F7: 40 runs reduced
