@@ -1,0 +1,34 @@
+parameter,value,metric,mean ± CI,attacker capacity (%)
+attacker capacity,0.025,favour: attacker middle share (%),2.41 ± 1.00,2.4427944125820984
+attacker capacity,0.025,geo: attacker middle share (%),4.07 ± 1.30,2.4427944125820984
+attacker capacity,0.025,none: attacker middle share (%),2.47 ± 1.00,2.4427944125820984
+attacker capacity,0.05,favour: attacker middle share (%),4.66 ± 0.74,4.918625433658464
+attacker capacity,0.05,geo: attacker middle share (%),7.70 ± 0.93,4.918625433658464
+attacker capacity,0.05,none: attacker middle share (%),4.75 ± 0.68,4.918625433658464
+attacker capacity,0.1,favour: attacker middle share (%),9.58 ± 1.07,9.995196810005748
+attacker capacity,0.1,geo: attacker middle share (%),15.69 ± 0.99,9.995196810005748
+attacker capacity,0.1,none: attacker middle share (%),9.73 ± 1.01,9.995196810005748
+committee,100.0,30–60 min after drop (%),1.30 ± 0.12,
+committee,100.0,capture persistent: accomplices' share (%),11.10 ± 0.80,9.995196810005748
+committee,100.0,static excess σ=0.67 (%),1.38 ± 0.04,
+committee,200.0,30–60 min after drop (%),1.42 ± 0.13,
+committee,200.0,capture persistent: accomplices' share (%),11.09 ± 0.78,9.995196810005748
+committee,200.0,static excess σ=0.67 (%),1.62 ± 0.06,
+committee,400.0,30–60 min after drop (%),1.61 ± 0.16,
+committee,400.0,capture persistent: accomplices' share (%),11.09 ± 0.76,9.995196810005748
+committee,400.0,static excess σ=0.67 (%),1.93 ± 0.08,
+β,0.1,capture extreme: accomplices' share (%),10.62 ± 0.67,9.995196810005748
+β,0.1,capture persistent: accomplices' share (%),10.36 ± 0.66,9.995196810005748
+β,0.2,capture extreme: accomplices' share (%),15.37 ± 6.80,9.995196810005748
+β,0.2,capture persistent: accomplices' share (%),11.10 ± 0.80,9.995196810005748
+β,0.3,capture extreme: accomplices' share (%),48.01 ± 10.67,9.995196810005748
+β,0.3,capture persistent: accomplices' share (%),12.27 ± 0.96,9.995196810005748
+θ,0.25,30–60 min after drop (%),1.30 ± 0.12,
+θ,0.25,capture persistent: accomplices' share (%),11.10 ± 0.80,9.995196810005748
+θ,0.25,static excess σ=0.67 (%),1.38 ± 0.04,
+θ,0.5,30–60 min after drop (%),1.19 ± 0.12,
+θ,0.5,capture persistent: accomplices' share (%),11.54 ± 0.94,9.995196810005748
+θ,0.5,static excess σ=0.67 (%),1.50 ± 0.06,
+θ,1.0,30–60 min after drop (%),1.24 ± 0.12,
+θ,1.0,capture persistent: accomplices' share (%),14.02 ± 4.74,9.995196810005748
+θ,1.0,static excess σ=0.67 (%),1.88 ± 0.08,

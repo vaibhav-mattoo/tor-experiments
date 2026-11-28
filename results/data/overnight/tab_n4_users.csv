@@ -1,0 +1,3 @@
+config,static,probe_share,drop,favour,favour excess,geo,geo excess,score
+c-cp B=1000 K=100 θp=0.25 trimmed_mean ref=2min loss=logutil η=1.0,1.38 ± 0.05,0.26 ± 0.01,1.22 ± 0.38,4.91 ± 1.38,1.40 ± 0.05,8.19 ± 1.79,1.84 ± 0.17,1.30
+c-cp B=1000 K=100 θp=0.25 trimmed_mean ref=2min loss=logutil η=1.0 users' circuits,0.91 ± 0.03,0.00 ± 0.00,0.81 ± 0.28,5.95 ± 1.50,0.98 ± 0.04,8.37 ± 1.77,1.49 ± 0.21,0.86
