@@ -77,10 +77,22 @@ class CentralWeights(Scheme):
         CLAPS implementation raises), keep the last valid Wxx constants, as the authorities keep the last case."""
         env = self.env
         try:
-            _, self.wm, self.we, self.bww = position_weights(w, env.guard, env.exit)
+            self.wg_own, self.wm, self.we, self.bww = position_weights(w, env.guard, env.exit)
         except (ValueError, UnboundLocalError):  # the CLAPS file leaves Wgg unset in one degenerate case
             self.n_bww_fallback = getattr(self, "n_bww_fallback", 0) + 1
-            _, self.wm, self.we, _ = position_weights(w, env.guard, env.exit, getattr(self, "bww", env.bww))
+            self.wg_own, self.wm, self.we, _ = position_weights(w, env.guard, env.exit, getattr(self, "bww", env.bww))
+        if self.cfg.get("baseline_guards") == "own":
+            # opt-in: guards are drawn from the scheme's own guard weights, as if the scheme were deployed. Each
+            # client keeps its random number, so a weight update moves only the clients near a CDF boundary.
+            # Guards are re-drawn at every weight update (steady state of a deployment; generous in dynamics).
+            have = np.flatnonzero(env.c_guard >= 0)
+            if len(have):
+                env.c_guard[have] = sample_vector(self.wg_own, env.c_uguard[have])
+
+    def guards_for(self, country, u):
+        if self.cfg.get("baseline_guards") == "own":
+            return sample_vector(self.wg_own, u)
+        return super().guards_for(country, u)
 
     def choose(self, t, m, gl, dry=False):
         u = self.rng.random((2, m.N))
@@ -117,6 +129,14 @@ class Sbws(CentralWeights):
         # a measurement stream under processor sharing gets the spare share of the link
         meas = env.c * np.maximum(1.0 - rho, 0.02) * np.exp(self.r.normal(0.0, self.pc["meas_noise"], env.n))
         meas = meas * self.infl            # MirageFlow: the measured relay gets the whole cluster's link
+        if self.pc.get("avg_days"):
+            # opt-in: sbws aggregates the measurements of the last avg_days days (default data_period 5 days):
+            # the weight uses the mean of every measurement so far, up to that cap
+            self.meas_hist = getattr(self, "meas_hist", [])
+            self.meas_hist.append(meas)
+            keep = max(1, int(round(float(self.pc["avg_days"]) * 24.0 / float(self.pc["period_h"]))))
+            del self.meas_hist[:-keep]
+            meas = np.mean(self.meas_hist, axis=0)
         self.desc = np.maximum(self.desc, self.y_peak * self.infl)
         bw = meas / meas.mean() * self.desc
         cap = self.pc["cap_frac"] * bw.sum()

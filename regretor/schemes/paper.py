@@ -17,7 +17,7 @@ from ..band import kl_project_bounds, median_reference, normalize, weighted_medi
 from ..env import rng_for
 from ..geo import prop_latency_s
 from ..metrics import per_hop_slowdown
-from ..sampling import StackedSampler
+from ..sampling import StackedSampler, sample_vector
 from .base import Scheme
 
 
@@ -199,6 +199,41 @@ class PaperRegreTor(Scheme):
                 hon = np.flatnonzero(~p.byz)
                 self.track_rows[p.name] = rt.choice(hon, size=min(8, len(hon)), replace=False)
         self.dummy_last = (0.0, 0.0, 0.0)
+        # ---- opt-in design fixes and logs (absent keys: old behaviour, bit for bit)
+        self.timing = pc.get("probe_timing", "first_exchange")
+        self.deferred = {}                      # probe_timing="lifetime": due round -> readings
+        self.rng_life = rng_for(self.cfg["seed"], "probe", 9)
+        self.rng_fav = rng_for(self.cfg["seed"], "probe", 10)
+        self._round = 0
+        self.geo_cap = bool(pc.get("geo_cap", False)) and pc["probe_loss"] == "geo_residual"
+        if self.geo_cap:
+            # minimum raw reading per (chooser, successor) over the last geo_cap_h hours, in hourly buckets
+            self.gc_H = max(1, int(round(float(pc.get("geo_cap_h", 24)))))
+            self.gc_R = int(round(3600.0 / env.delta))
+            for p in self.pools:
+                p.gmin = np.full((self.gc_H, p.C * p.m), np.inf)
+            self.gc_bucket = 0
+            self.gc_hour = 0
+            self.gc_mode = pc.get("geo_cap_mode", "pair")
+        if pc.get("drift_log", False):
+            rd = rng_for(self.cfg["seed"], "metrics", 3)
+            for p in self.pools:
+                others = np.setdiff1d(np.arange(p.m), p.colluder_cols)
+                p.drift_cols = np.concatenate([p.colluder_cols, rd.choice(others, size=min(20, len(others)), replace=False)])
+                p.drift_nA = len(p.colluder_cols)
+        self.att_lat = bool(pc.get("att_lat_log", False))
+        self.ref_avg = np.zeros(env.n) if pc.get("ref_avg_log", False) else None
+        self.n_ref_avg = 0
+        gw = pc.get("guard_weights")
+        # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
+        # guard weight), restricted to relays with the Guard flag
+        self.gw = None if gw is None else np.asarray(gw, float) * env.guard
+        self._al = np.zeros(4)                  # Σ qd at A hops, # A hops, Σ qd all hops, # hops (users, mid+exit)
+
+    def guards_for(self, country, u):
+        if self.gw is not None:
+            return sample_vector(self.gw, u)
+        return super().guards_for(country, u)
 
     # ---------------------------------------------------------------- publication
     def _byz_on(self):
@@ -308,39 +343,102 @@ class PaperRegreTor(Scheme):
                 e = self.ex.sample(self.ex.row_of[u], self.rng_p.random(len(u)))
                 np.add.at(load, e, 1.0)
             n += len(r)
-            self.pending.append((p, r, c, qq, u, e))
+            if self.timing == "lifetime" and len(r):
+                # the probe circuit is held for a lifetime L ~ U(lo, hi) s and the echo is sent at a uniform point in
+                # it; the reading arrives then (in whatever window that is)
+                lo, hi = self.pc.get("probe_life_s", (60.0, 600.0))
+                L = self.rng_life.uniform(lo, hi, len(r))
+                d = np.floor(self.rng_life.random(len(r)) * L / self.env.delta).astype(np.int64)
+                for dd in np.unique(d):
+                    k = d == dd
+                    self.deferred.setdefault(t + int(dd), []).append(
+                        (p, r[k], c[k], qq[k], u[k], None if e is None else e[k]))
+            else:
+                self.pending.append((p, r, c, qq, u, e))
+        if self.pc.get("readings") == "self_report":
+            # self-reports: the same sampling of (chooser, successor) pairs, but no probe traffic
+            self.dummy_last = (0.0, 0.0, 0.0)
+            return None
         self.dummy_last = (0.0, float(load.sum()) * self.ps, 0.0)  # probe load = relays crossed × probe_size
         return load * self.ps
 
     def dummy_counts(self):
         return self.dummy_last
 
-    def _readings(self, p, v, u, e, qd):
+    def _readings(self, p, v, u, e, qd, r=None, c=None):
         """Round-trip cost-to-go of a probe from chooser v through u (and exit e), capped at X_max."""
-        if self.adv_kind == "favor_new":
-            # opt-in adversary kind: relays favour new circuits: the first exchange (all a probe measures) skips their
-            # queue, while later cells of users' circuits still wait in it (the limitation after the probe theorem).
-            # ("internal_buffer" keeps its old meaning here: no effect on readings, since the reply comes from the
-            # last relay and a relay cannot acknowledge first and queue later.)
-            qd = np.where(self.env.A, 0.0, qd)
-        X = 2.0 * self.rr[v, u] + qd[u]
+        if self.adv_kind == "favor_new" and self.timing == "lifetime":
+            # opt-in: the attacker fast-tracks a fraction f of users' cells; the echo sits at a random point of the
+            # probe circuit's life, so it is fast-tracked with probability f, and otherwise waits behind the queue,
+            # which (work conservation) is qd/(1-f) for the cells that are not fast-tracked
+            f = float(self.cfg["adversary"]["favor_f"])
+            A = self.env.A
+            def qa(x):
+                skip = self.rng_fav.random(len(x)) < f
+                return np.where(A[x], np.where(skip, 0.0, qd[x] / (1.0 - f)), qd[x])
+            qu = qa(u)
+            qe = qa(e) if e is not None else None
+        elif self.pc.get("readings") == "self_report":
+            # opt-in reference arm: the same learner fed each relay's self-reported queueing delay instead of a probe;
+            # honest relays report the truth, an internal-buffer attacker the delay at its claimed utilisation
+            if self.adv_kind == "internal_buffer":
+                fake = self.base_s / (1.0 - float(self.cfg["adversary"]["buffer_reading"]))
+                qd = np.where(self.env.A, fake, qd)
+            qu = qd[u]
+            qe = qd[e] if e is not None else None
+        else:
+            if self.adv_kind == "favor_new":
+                # opt-in adversary kind: relays favour new circuits: the first exchange (all a probe measures) skips
+                # their queue, while later cells of users' circuits still wait in it (the limitation after the probe
+                # theorem). ("internal_buffer" keeps its old meaning here: no effect on readings, since the reply
+                # comes from the last relay and a relay cannot acknowledge first and queue later.)
+                qd = np.where(self.env.A, 0.0, qd)
+            qu = qd[u]
+            qe = qd[e] if e is not None else None
+        X = 2.0 * self.rr[v, u] + qu
         if e is not None:
-            X = X + 2.0 * self.rr[u, e] + qd[e]
+            X = X + 2.0 * self.rr[u, e] + qe
+        raw = None
         if self.pc["probe_loss"] == "geo_residual":
-            X = X - 2.0 * self.rr_hat[v, u] - (2.0 * self.rr_hat[u, e] if e is not None else 0.0)
+            if self.geo_cap and r is not None:
+                # opt-in: never subtract more than the smallest raw reading of this (chooser, successor) pair over
+                # the last geo_cap_h hours (starts at the prediction)
+                keys = r * p.m + c
+                if self.gc_mode == "leg" and e is not None:
+                    # per leg: the chooser's leg v->u is capped by the smallest reading less the predicted u->e leg,
+                    # so the exit that a middle probe happens to take does not enter the cap
+                    pe = 2.0 * self.rr_hat[u, e]
+                    pred = np.minimum(2.0 * self.rr_hat[v, u], p.gmin[:, keys].min(0)) + pe
+                    raw = X - pe
+                else:
+                    pred = 2.0 * self.rr_hat[v, u] + (2.0 * self.rr_hat[u, e] if e is not None else 0.0)
+                    pred = np.minimum(pred, p.gmin[:, keys].min(0))
+                    raw = X
+                X = X - pred
+            else:
+                X = X - 2.0 * self.rr_hat[v, u] - (2.0 * self.rr_hat[u, e] if e is not None else 0.0)
             X = np.maximum(X, 0.0)
         A = self.env.A
         kind, adv = self.adv_kind, self.cfg["adversary"]
+        ok = np.ones(len(u), bool)           # probes that returned a reading (geo cap only)
         if kind == "drop_fraction":
             phi = adv.get("phi", 0.05)
             drop = A[u] & (self.rng_p.random(len(u)) < phi)
             if e is not None:
                 drop |= A[e] & (self.rng_p.random(len(u)) < phi)
             X = np.where(drop, self.X_max, X)
+            if raw is not None:
+                ok = ~drop
         elif kind == "selective_dos":
             # an adversarial exit kills every circuit whose first hop (the prober) is not adversarial
             last = e if e is not None else u
             X = np.where(A[last] & ~A[v], self.X_max, X)
+            if raw is not None:
+                ok = ~(A[last] & ~A[v])
+        if raw is not None and ok.any():
+            # a failed probe has no round trip; the others update this hour's minimum
+            keys = (r * p.m + c)[ok]
+            np.minimum.at(p.gmin[self.gc_bucket], keys, raw[ok])
         return np.minimum(X, self.X_max)
 
     # ---------------------------------------------------------------- feedback
@@ -351,11 +449,26 @@ class PaperRegreTor(Scheme):
             p.qd_sum += qd
             p.rho_sum += obs.rho
             p.nr += 1
+        self._round = t
+        if self.geo_cap:
+            h = t // self.gc_R
+            if h != self.gc_hour:
+                # a new hour: its bucket replaces the one from geo_cap_h hours ago
+                self.gc_hour = h
+                self.gc_bucket = b = h % self.gc_H
+                for p in self.pools:
+                    p.gmin[b] = np.inf
+        if self.att_lat:
+            A = self.env.A
+            hq = np.concatenate([qd[mids], qd[exits]])
+            ha = np.concatenate([A[mids], A[exits]])
+            self._al += (hq[ha].sum(), ha.sum(), hq.sum(), len(hq))
         if pc["feedback"] == "probes":
-            for p, r, c, qq, u, e in self.pending:
+            todo = self.deferred.pop(t, []) if self.timing == "lifetime" else self.pending
+            for p, r, c, qq, u, e in todo:
                 if not len(r):
                     continue
-                X = self._readings(p, p.ch[r], u, e, qd)
+                X = self._readings(p, p.ch[r], u, e, qd, r, c)
                 keys = r * p.m + c
                 if pc.get("estimator", "iw") == "baseline":
                     p.lsum[keys] += X          # raw reading; the estimate is formed at window end
@@ -441,13 +554,27 @@ class PaperRegreTor(Scheme):
         if pc["reference"] == "full_median" or pc["committee_size"] == "all":
             return full, full
         if p is self.mid:
-            wts = self.env.wg[p.ch]
+            wts = (self.gw if self.gw is not None else self.env.wg)[p.ch]
         else:
             wts = np.zeros(p.C)
             wts = self.mid.ref[self.mid.col_of[p.ch]]
         wts = wts / wts.sum()
         seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
         sel = np.flatnonzero(seats)
+        if pc.get("drift_log", False):
+            # d(u): smallest value such that honest members holding more than half of ALL seats list u at most
+            # max(d, e^{-θ} π̄(u)); nan (and a failure) if honest members hold at most half of the seats
+            cols = p.drift_cols
+            hon = sel[~p.byz[sel]]
+            S = float(seats.sum())
+            x = posted[hon][:, cols]
+            o = np.argsort(x, axis=0, kind="stable")
+            cum = np.cumsum(seats[hon][o], axis=0)
+            ok = cum[-1] > S / 2 if len(hon) else np.zeros(len(cols), bool)
+            k = np.argmax(cum > S / 2, axis=0) if len(hon) else np.zeros(len(cols), np.int64)
+            d = np.where(ok, np.take_along_axis(x, o, 0)[k, np.arange(len(cols))] if len(hon) else np.nan, np.nan)
+            self._drift = dict(d=d, maj_fail=float(~ok.any()) if len(cols) else 0.0,
+                               hon_seats=float(seats[hon].sum() / S))
         if pc.get("capture_log", False) and p is self.mid and len(p.colluder_cols):
             # Prop. 6.3 quantities: median sum before rescaling, dishonest seat fraction, and the honest members'
             # seat-weighted excess over the current reference on each accomplice
@@ -478,6 +605,9 @@ class PaperRegreTor(Scheme):
                 # control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, still unbiased given the past; ηℓ̂ clipped at −1
                 probed = p.lcnt.reshape(C, mm) > 0
                 Xr = p.lsum.reshape(C, mm)
+                if self.timing == "lifetime":
+                    # delayed readings: a pair can receive more than one reading in a window; use their mean
+                    Xr = Xr / np.maximum(p.lcnt.reshape(C, mm), 1.0)
                 q = p.probe_q()[None, :]
                 raw = (p.base + np.where(probed, (Xr - p.base) / q, 0.0)) / self.X_max
                 lo_clip = -1.0 / self.eta
@@ -485,8 +615,19 @@ class PaperRegreTor(Scheme):
                 p.n_clip += int(clipped[~p.byz].sum()); p.n_est += int((~p.byz).sum() * mm)
                 rec[f"clip_frac_{p.name}"] = float(clipped[~p.byz].mean())
                 lhat = np.maximum(raw, lo_clip)
-                a = pc.get("baseline_alpha", 1.0)
-                p.base = np.where(probed, (1 - a) * p.base + a * Xr, p.base)
+                hl = pc.get("baseline_halflife")
+                if hl is not None:
+                    # opt-in: b = EWMA of the chooser's past readings with a half-life of hl windows (time-based; the
+                    # first reading of a pair sets b)
+                    if not hasattr(p, "base_last"):
+                        p.base_last = np.full((C, mm), -1, np.int64)
+                    dt = p.win - p.base_last
+                    a = np.where(p.base_last < 0, 1.0, 1.0 - 2.0 ** (-dt / float(hl)))
+                    p.base = np.where(probed, (1 - a) * p.base + a * Xr, p.base)
+                    p.base_last = np.where(probed, p.win, p.base_last)
+                else:
+                    a = pc.get("baseline_alpha", 1.0)
+                    p.base = np.where(probed, (1 - a) * p.base + a * Xr, p.base)
                 p.lsum = lhat.ravel().copy()   # so the accuracy log below sees ℓ̂
             elif pc["feedback"] == "probes":
                 lhat = p.lsum.reshape(C, mm)
@@ -535,6 +676,14 @@ class PaperRegreTor(Scheme):
                     wt = p.K[hon] if p.K[hon].sum() > 0 else np.ones(int(hon.sum()))
                     mean = (wt[:, None] * lists[hon]).sum(0) / wt.sum()
                     rec[f"tv_ref_{p.name}"] = 0.5 * float(np.abs(new - mean).sum())
+                if pc.get("drift_log", False) and getattr(self, "_drift", None) is not None:
+                    dl = self._drift
+                    thp_ = pc.get("ref_theta_guard") if p is self.mid else pc.get("ref_theta_middle")
+                    th_ = float(thp_) if (thp_ is not None and getattr(p, "prop", None) is not None) else float(p.theta)
+                    rec[f"drift_{p.name}"] = dict(cols=p.drift_cols, nA=p.drift_nA, pibar=p.ref[p.drift_cols].copy(),
+                                                  pinext=new[p.drift_cols].copy(), d=dl["d"], theta=th_,
+                                                  hon_seats=dl["hon_seats"], maj_fail=dl["maj_fail"])
+                    self._drift = None
                 p.ref = new
                 p.note_ref()
             p.win += 1
@@ -580,6 +729,14 @@ class PaperRegreTor(Scheme):
                     self._capD = self._capH = 0
                 rec["excess_e_mean_mid"] = float(e[hon].mean())
             p._reset()
+        if self.ref_avg is not None:
+            self.ref_avg += self._mid_ref_full()
+            self.n_ref_avg += 1
+        if self.att_lat:
+            a = self._al
+            rec["userlat_A"] = a[0] / a[1] if a[1] else np.nan
+            rec["userlat_all"] = a[2] / a[3] if a[3] else np.nan
+            self._al = np.zeros(4)
         if pc["stability_log"]:
             rec["dPhi"] = self._potential(gl, c) - Phi0
             rec["Phi"] = Phi0
@@ -592,7 +749,14 @@ class PaperRegreTor(Scheme):
                                   qd=qd.copy(), ref_mid=self.mid.ref.copy(), ref_ex=self.ex.ref.copy()))
         self.wlog.append(rec)
 
+    def _mid_ref_full(self):
+        v = np.zeros(self.env.n)
+        v[self.mid.su] = self.mid.ref
+        return v
+
     def final_stats(self):
+        if self.ref_avg is not None and self.wlog:
+            self.wlog[-1]["ref_mid_avg"] = (self.ref_avg / max(self.n_ref_avg, 1)).astype(np.float64)
         out = {"wlog": self.wlog, "sel_mid": np.array(self.sel_mid), "n_choosers": self.mid.C + self.ex.C,
                "C_mid": self.mid.C, "C_exit": self.ex.C, "su_mid": self.mid.su, "su_exit": self.ex.su,
                "eta": self.eta, "track": self.track, "snap": self.snap,
