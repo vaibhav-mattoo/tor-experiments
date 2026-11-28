@@ -79,7 +79,7 @@ def s0_report(res):
                 rows.append(dict(scheme=F.LAB[sc], key=sc, metric="recovery (min) [seeds]", consensus_guards=float(o_["recovery_min"].iloc[0]),
                                  own_guards=ms(rr)[0] if rr else np.nan, own_guards_ci=ms(rr)[1] if rr else np.nan, n=len(rr)))
             else:
-                v = ms([100 * float(np.nanmean(o["excess"])) for o in os_])
+                v = ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in os_])
                 o_ = old_d[(old_d.condition == "switch") & (old_d.key == sc)]
                 rows.append(dict(scheme=F.LAB[sc], key=sc, metric="hourly switching", consensus_guards=float(o_["excess_pct"].iloc[0]),
                                  consensus_guards_ci=float(o_["excess_ci"].iloc[0]), own_guards=v[0], own_guards_ci=v[1], n=len(os_)))
@@ -150,6 +150,7 @@ def reduce_fix(path):
         d = [w[f"drift_{pos}"] for w in wl if f"drift_{pos}" in w]
         if d:
             r[f"drift_{pos}"] = d
+            r[f"drift_{pos}_idx"] = [i for i, w in enumerate(wl) if f"drift_{pos}" in w]
     if "guess" in o and "guess" not in r:
         r["guess"] = o["guess"]
     if wl and "ref_mid_avg" in wl[-1]:
@@ -366,7 +367,7 @@ def summarize(os_, cond):
             r["_p50s"] = {o["cfg"]["seed"]: E.lat_q(o, .5) for o in os_}
             r["_p90s"] = {o["cfg"]["seed"]: E.lat_q(o, .9) for o in os_}
     elif cond == "switch":
-        r["excess"] = ms([100 * float(np.nanmean(o["excess"])) for o in os_])
+        r["excess"] = ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in os_])
     elif cond == "drop":
         r["excess"] = ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in os_])
         pre = [float(np.nanmean(o["excess"][STEP - 72:STEP])) for o in os_]

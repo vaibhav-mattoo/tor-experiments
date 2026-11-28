@@ -1,0 +1,13 @@
+version,n_linked,guessed,tor
+(a) per-guard,10,4.34 ± 0.83,3.64
+(a) per-guard,50,8.22 ± 0.67,3.64
+(a) per-guard,200,26.85 ± 0.95,3.64
+(a) per-guard,1000,92.80 ± 0.36,3.64
+(b) shared middle,10,3.60 ± 0.85,3.64
+(b) shared middle,50,3.60 ± 0.85,3.64
+(b) shared middle,200,3.60 ± 0.85,3.64
+(b) shared middle,1000,3.60 ± 0.85,3.64
+(c) all shared,10,3.60 ± 0.85,3.64
+(c) all shared,50,3.60 ± 0.85,3.64
+(c) all shared,200,3.60 ± 0.85,3.64
+(c) all shared,1000,3.60 ± 0.85,3.64

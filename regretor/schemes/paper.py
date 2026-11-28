@@ -106,6 +106,12 @@ class PaperPool:
 
     def probe_q(self):
         pc = self.sch.pc
+        if self.sch.cp:
+            # opt-in committee-only probing: per-member budget B_c, or every successor every window ("all")
+            B = pc.get("cp_budget", 250)
+            if B == "all":
+                return np.ones(self.m)
+            return np.minimum(1.0, np.maximum(float(B) * self.ref, pc["q_min"]))
         if pc["probe_alloc"] == "uniform":
             return np.full(self.m, min(1.0, pc["probe_budget"] / self.m))
         q = np.maximum(pc["probe_budget"] * self.ref, pc["q_min"])
@@ -140,6 +146,8 @@ class PaperRegreTor(Scheme):
         self.pc = pc = self.cfg["paper"]
         env = self.env
         env.directory(0)
+        self.cp = bool(pc.get("committee_probe", False))
+        self.loss_kind = pc.get("loss", "delay")
         self.w = pc["w"]
         self.X_max = pc["X_max"]
         self.eta = float(pc["eta"])
@@ -228,6 +236,14 @@ class PaperRegreTor(Scheme):
         # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
         # guard weight), restricted to relays with the Guard flag
         self.gw = None if gw is None else np.asarray(gw, float) * env.guard
+        if self.cp:
+            assert pc.get("aggregate", False), "committee_probe needs the aggregate mode (version (c))"
+            for p in self.pools:
+                p.cp_acc = np.zeros((p.C, p.m))
+                p.cp_nw = 0
+                p.cp_rho = np.full((p.C, p.m), np.nan)     # logutil: last utilisation estimate per (member, successor)
+                p.cp_arrived = [0, 0]                      # readings used / probes sent (late readings are lost)
+                self._cp_draw(p)
         self._al = np.zeros(4)                  # Σ qd at A hops, # A hops, Σ qd all hops, # hops (users, mid+exit)
 
     def guards_for(self, country, u):
@@ -309,7 +325,7 @@ class PaperRegreTor(Scheme):
     def _schedule(self, p):
         """Draw this window's probes: Bernoulli(q(u)) per (honest chooser, relay), random round in window."""
         q = p.probe_q()
-        hon = np.flatnonzero(~p.byz)
+        hon = np.flatnonzero(~p.byz & (p.cp_seats > 0)) if self.cp else np.flatnonzero(~p.byz)
         mask = self.rng_p.random((len(hon), p.m)) < q[None, :]
         r, c = np.nonzero(mask)
         rows = hon[r]
@@ -395,6 +411,8 @@ class PaperRegreTor(Scheme):
                 qd = np.where(self.env.A, 0.0, qd)
             qu = qd[u]
             qe = qd[e] if e is not None else None
+        if self.loss_kind in ("util", "logutil"):
+            return self._util_readings(p, v, u, e, qu, qe)
         X = 2.0 * self.rr[v, u] + qu
         if e is not None:
             X = X + 2.0 * self.rr[u, e] + qe
@@ -441,6 +459,133 @@ class PaperRegreTor(Scheme):
             np.minimum.at(p.gmin[self.gc_bucket], keys, raw[ok])
         return np.minimum(X, self.X_max)
 
+    def _util_readings(self, p, v, u, e, qu, qe):
+        """opt-in loss "util" / "logutil": per probed hop, the geo-corrected queueing residual q̂ gives a utilisation
+        estimate ρ̂ = clip(1 − d0/max(q̂, d0), 0, 1) (d0 = base service time × util_d0_mult). "util" returns the sum
+        over the remaining hops; "logutil" returns ρ̂ of the chooser's own next hop. Scaled by X_max (the estimator
+        divides by it). A failed probe reads ρ̂ = 1 on every hop."""
+        d0 = self.base_s * float(self.pc.get("util_d0_mult", 1.0))
+        geo = self.pc["probe_loss"] == "geo_residual"
+        def rh(qh):
+            return np.clip(1.0 - d0 / np.maximum(qh, d0), 0.0, 1.0)
+        qhu = qu + (2.0 * (self.rr[v, u] - self.rr_hat[v, u]) if geo else 0.0)
+        ru = rh(qhu)
+        re = None
+        if e is not None:
+            qhe = qe + (2.0 * (self.rr[u, e] - self.rr_hat[u, e]) if geo else 0.0)
+            re = rh(qhe)
+        A = self.env.A
+        kind, adv = self.adv_kind, self.cfg["adversary"]
+        fail = np.zeros(len(u), bool)
+        if kind == "drop_fraction":
+            phi = adv.get("phi", 0.05)
+            fail = A[u] & (self.rng_p.random(len(u)) < phi)
+            if e is not None:
+                fail |= A[e] & (self.rng_p.random(len(u)) < phi)
+        elif kind == "selective_dos":
+            last = e if e is not None else u
+            fail = A[last] & ~A[v]
+        ru = np.where(fail, 1.0, ru)
+        if self.loss_kind == "logutil":
+            return ru * self.X_max
+        L = ru + (np.where(fail, 1.0, re) if re is not None else 0.0)
+        return L * self.X_max
+
+    # ---------------------------------------------------------------- committee-only probing (opt-in)
+    def _cp_draw(self, p):
+        """Draw the committee for the next reference period; its members probe during the period and propose at its end."""
+        pc = self.pc
+        if p is self.mid:
+            wts = (self.gw if self.gw is not None else self.env.wg)[p.ch]
+        else:
+            wts = self.mid.ref[self.mid.col_of[p.ch]]
+        wts = wts / wts.sum()
+        p.cp_seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
+
+    def _cp_step(self, p, rec):
+        """One window of committee-only probing at pool p: members' losses this window are added up; at the end of the
+        reference period each member proposes ref·exp(−η·mean loss), projected into the band θ_p around the
+        reference, and the seat-weighted median (or trimmed mean) of the proposals is the new reference."""
+        pc = self.pc
+        C, mm = p.C, p.m
+        mem = (p.cp_seats > 0) & ~p.byz
+        cnt = p.lcnt.reshape(C, mm)
+        X = np.divide(p.lsum.reshape(C, mm), cnt, out=np.full((C, mm), np.nan), where=cnt > 0) / self.X_max
+        p.cp_arrived[0] += int((cnt[mem] > 0).sum())
+        B = pc.get("cp_budget", 250)
+        if self.loss_kind == "logutil":
+            p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
+            rho = np.clip(p.cp_rho, 0.02, 1.0)
+            rbar = np.nansum(rho * p.ref[None, :], 1, keepdims=True) / np.maximum(
+                np.sum(np.where(np.isnan(rho), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
+            L = np.log(rho / rbar)
+        elif B == "all" or pc["feedback"] == "users":
+            L = X                                           # plain reading: no importance weighting, no control variate
+        else:
+            # control variate with the member's own last reading of the relay (or, before it has one, the
+            # reference-weighted mean of its readings this window); η·ℓ̂ clipped at −1
+            q = p.probe_q()[None, :]
+            if not hasattr(p, "cp_base"):
+                p.cp_base = np.full((C, mm), np.nan)
+            rowm = np.nansum(X * p.ref[None, :], 1, keepdims=True) / np.maximum(
+                np.sum(np.where(np.isnan(X), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
+            b = np.where(np.isnan(p.cp_base), rowm, p.cp_base)
+            L = np.where(np.isnan(X), b, b + (X - b) / q)
+            L = np.maximum(L, -1.0 / self.eta)
+            hl = pc.get("baseline_halflife")
+            if hl is None:
+                p.cp_base = np.where(np.isnan(X), p.cp_base, X)
+            else:
+                # the C8 lever: b = EWMA of the member's past readings, half-life hl windows
+                if not hasattr(p, "cp_base_last"):
+                    p.cp_base_last = np.full((C, mm), -1, np.int64)
+                a = np.where(p.cp_base_last < 0, 1.0, 1.0 - 2.0 ** (-(p.win - p.cp_base_last) / float(hl)))
+                upd = ~np.isnan(X)
+                p.cp_base = np.where(upd, np.where(np.isnan(p.cp_base), X, (1 - a) * p.cp_base + a * np.nan_to_num(X)), p.cp_base)
+                p.cp_base_last = np.where(upd, p.win, p.cp_base_last)
+        # relays with no reading yet (late readings under lifetime timing): neutral loss, the row's reference mean
+        neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+            np.sum(np.where(np.isnan(L), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
+        L = np.where(np.isnan(L), neutral, L)
+        p.cp_acc[mem] += L[mem]
+        p.cp_nw += 1
+        per = max(1, int(pc["ref_period"]) // self.w)
+        if (p.win + 1) % per == 0:
+            thp = float(pc.get("ref_theta_guard" if p is self.mid else "ref_theta_middle"))
+            lo, hi = np.exp(-thp) * p.ref, np.exp(thp) * p.ref
+            tilde = normalize(p.ref[None, :] * np.exp(-self.eta * p.cp_acc / max(p.cp_nw, 1)))
+            prop = np.broadcast_to(p.ref, (C, mm)).copy()
+            prop[mem] = kl_project_bounds(tilde[mem], lo, np.broadcast_to(hi, (int(mem.sum()), mm)))
+            byzm = (p.cp_seats > 0) & p.byz
+            if self._byz_on() and byzm.any() and len(p.colluder_cols):
+                k = int(byzm.sum())
+                sk = np.broadcast_to(p.skewed(), (k, mm))
+                if self.cfg["adversary"].get("byz_strategy", "persistent") == "persistent":
+                    prop[byzm] = kl_project_bounds(sk, lo, np.broadcast_to(hi, sk.shape))
+                else:
+                    prop[byzm] = sk                         # extreme / bait-and-switch: unprojected
+            p.prop = prop
+            new, full = self._committee(p, seats=p.cp_seats)
+            if pc.get("tv_log", False):
+                hon = mem
+                mean = prop[hon].mean(0) if hon.any() else p.ref
+                rec[f"tv_ref_{p.name}"] = 0.5 * float(np.abs(new - mean).sum())
+            if pc.get("drift_log", False) and getattr(self, "_drift", None) is not None:
+                dl = self._drift
+                rec[f"drift_{p.name}"] = dict(cols=p.drift_cols, nA=p.drift_nA, pibar=p.ref[p.drift_cols].copy(),
+                                              pinext=new[p.drift_cols].copy(), d=dl["d"], theta=thp,
+                                              hon_seats=dl["hon_seats"], maj_fail=dl["maj_fail"])
+                self._drift = None
+            p.ref = new
+            p.note_ref()
+            p.cp_acc[:] = 0.0
+            p.cp_nw = 0
+            self._cp_draw(p)
+        p.win += 1
+        p.posted = p.prop if getattr(p, "prop", None) is not None else p.posted
+        p.client = np.broadcast_to(p.ref, (C, mm))
+        p.sampler = StackedSampler(p.ref[None, :])
+
     # ---------------------------------------------------------------- feedback
     def observe(self, t, obs, m, mids, exits):
         pc = self.pc
@@ -475,6 +620,24 @@ class PaperRegreTor(Scheme):
                 else:
                     p.lsum[keys] += probe_estimate(X, qq, self.X_max)
                 p.lcnt[keys] += 1
+        elif pc["feedback"] == "users":
+            # opt-in (exploratory): no probes; every user circuit is read like a probe by the relay that chose its
+            # next hop (guard -> middle and exit; middle -> exit). Tor has no clean primitive for this today.
+            g = m.guard
+            for p, v, u, e in ((self.mid, g, mids, exits), (self.ex, mids, exits, None)):
+                r = p.row_of[v]
+                c = p.col_of[u]
+                ok = (r >= 0) & (c >= 0)
+                if self.cp:
+                    ok &= p.cp_seats[np.maximum(r, 0)] > 0
+                if not ok.any():
+                    continue
+                r, c, vv, uu = r[ok], c[ok], v[ok], u[ok]
+                ee = None if e is None else e[ok]
+                X = self._readings(p, vv, uu, ee, qd, r, c)
+                keys = r * p.m + c
+                p.lsum += np.bincount(keys, weights=X, minlength=p.C * p.m)
+                p.lcnt += np.bincount(keys, minlength=p.C * p.m)
         elif pc["feedback"] == "real_only_iw":
             # bandit feedback from users' circuits: cost-to-go of the hops they actually took
             g = m.guard
@@ -545,7 +708,7 @@ class PaperRegreTor(Scheme):
         Dw = hop_wavg(self.mid) + hop_wavg(self.ex) if p is self.mid else hop_wavg(self.ex)
         return 2.0 * self.X_max / max(K * Dp, 1e-300), 2.0 * self.X_max / max(K * Dw, 1e-300)
 
-    def _committee(self, p):
+    def _committee(self, p, seats=None):
         pc = self.pc
         # opt-in "ref_theta_guard": the committee takes the median of the guards' proposals (Hedge step projected
         # into a wider band) while clients sample from lists in the θ1 band (θ1 = 0: the reference itself)
@@ -558,8 +721,9 @@ class PaperRegreTor(Scheme):
         else:
             wts = np.zeros(p.C)
             wts = self.mid.ref[self.mid.col_of[p.ch]]
-        wts = wts / wts.sum()
-        seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
+        if seats is None:
+            wts = wts / wts.sum()
+            seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
         sel = np.flatnonzero(seats)
         if pc.get("drift_log", False):
             # d(u): smallest value such that honest members holding more than half of ALL seats list u at most
@@ -585,6 +749,9 @@ class PaperRegreTor(Scheme):
             eA = np.maximum(posted[:, p.colluder_cols] / np.maximum(p.ref[p.colluder_cols], 1e-300) - 1.0, 0.0)
             self._cap_comm = dict(S=float(raw.sum()), byz=float(sw[p.byz].sum()),
                                   ebarA=(sw[hon][:, None] * eA[hon]).sum(0), muA=raw[p.colluder_cols].copy())
+        if pc.get("aggregate_rule", "median") == "trimmed_mean":
+            from ..band import weighted_trimmed_mean_reference
+            return weighted_trimmed_mean_reference(posted[sel], seats[sel], float(pc.get("trim", 0.25))), full
         return weighted_median_reference(posted[sel], seats[sel]), full
 
     def _window_end(self, t, m):
@@ -600,6 +767,26 @@ class PaperRegreTor(Scheme):
             qd = p.qd_sum / max(p.nr, 1)
             rho = p.rho_sum / max(p.nr, 1)
             C, mm = p.C, p.m
+            if self.cp:
+                self._cp_step(p, rec)
+                K = float(p.K.sum())
+                rec[f"K_{p.name}"] = K
+                rec[f"probes_per_chooser_{p.name}"] = p.n_probe / max(int((~p.byz).sum()), 1)
+                rec[f"probes_per_member_{p.name}"] = p.n_probe / max(int(((p.cp_seats > 0) & ~p.byz).sum()), 1)
+                p.cp_arrived[1] += p.n_probe
+                rec[f"cp_arrived_{p.name}"] = p.cp_arrived[0] / max(p.cp_arrived[1], 1)
+                if len(p.colluder_cols):
+                    rec[f"KD_{p.name}"] = float(p.K[p.byz].sum())
+                    rec[f"refA_{p.name}"] = p.ref[p.colluder_cols].copy()
+                if p is self.mid and pc.get("capture_log", False):
+                    rec["capD_mid"], rec["capH_mid"] = getattr(self, "_capD", 0), getattr(self, "_capH", 0)
+                    cc = getattr(self, "_cap_comm", None)
+                    if cc is not None:
+                        rec.update({f"comm_{k}_mid": v for k, v in cc.items()})
+                        self._cap_comm = None
+                    self._capD = self._capH = 0
+                p._reset()
+                continue
             # ---- loss estimates
             if pc["feedback"] == "probes" and pc.get("estimator", "iw") == "baseline":
                 # control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, still unbiased given the past; ηℓ̂ clipped at −1

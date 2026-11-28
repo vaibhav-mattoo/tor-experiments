@@ -187,3 +187,17 @@ def weighted_median_raw(lists, weights):
     tie = np.isclose(cw[i, cols], half, rtol=1e-12, atol=0.0) & (i + 1 < L.shape[0])
     hi = v[np.minimum(i + 1, L.shape[0] - 1), cols]
     return np.where(tie, 0.5 * (lo + hi), lo)
+
+
+def weighted_trimmed_mean_reference(lists, weights, trim=0.25):
+    """Seat-weighted coordinate-wise trimmed mean (drop `trim` of the seat weight at each end), renormalised."""
+    L = np.asarray(lists, float)
+    w = np.asarray(weights, float)
+    o = np.argsort(L, axis=0, kind="stable")
+    v = np.take_along_axis(L, o, axis=0)
+    ww = w[o]
+    W = w.sum()
+    hi_c = np.cumsum(ww, axis=0)
+    lo_c = hi_c - ww
+    keep = np.clip(np.minimum(hi_c, (1 - trim) * W) - np.maximum(lo_c, trim * W), 0.0, None)   # weight kept per entry
+    return normalize((keep * v).sum(0) / np.maximum(keep.sum(0), 1e-300))

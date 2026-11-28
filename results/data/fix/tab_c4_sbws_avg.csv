@@ -1,0 +1,22 @@
+guards,metric,averaged (%),"averaged, h2 (%)","hourly, no averaging (%)"
+consensus guards,"excess σ=0, h3–4",5.17 ± 0.12,22.16,141.57
+consensus guards,"excess σ=0.25, h3–4",11.06 ± 1.74,31.20,101.62
+consensus guards,"excess σ=0.5, h3–4",19.98 ± 3.03,36.92,84.12
+consensus guards,"excess σ=0.67, h3–4",23.55 ± 3.15,37.08,80.98
+consensus guards,30–60 min after drop,34.37 ± 2.43,,
+consensus guards,hourly switching,48.86 ± 3.89,,
+own guards,"excess σ=0, h3–4",7.15 ± 0.17,36.91,139.74
+own guards,"excess σ=0.25, h3–4",16.93 ± 1.52,51.60,106.17
+own guards,"excess σ=0.5, h3–4",26.00 ± 1.78,61.00,94.07
+own guards,"excess σ=0.67, h3–4",29.95 ± 1.90,62.35,92.73
+own guards,30–60 min after drop,67.35 ± 1.91,,
+own guards,hourly switching,66.23 ± 3.81,,
+consensus guards,"12 h, 0–3 h",54.98 ± 5.56,,
+consensus guards,"12 h, 3–6 h",59.93 ± 12.13,,
+consensus guards,"12 h, 6–9 h",67.88 ± 9.81,,
+consensus guards,"12 h, 9–12 h",76.90 ± 2.86,,
+consensus guards,"MirageFlow n=1, attacker share",5.22 ± 0.80,,
+consensus guards,"MirageFlow n=2, attacker share",10.85 ± 1.66,,
+consensus guards,"MirageFlow n=5, attacker share",16.06 ± 1.72,,
+consensus guards,"MirageFlow n=10, attacker share",25.44 ± 3.08,,
+consensus guards,"MirageFlow n=20, attacker share",46.78 ± 3.38,,

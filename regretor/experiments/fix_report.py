@@ -77,6 +77,38 @@ def drift_check(o, pos="mid"):
     return out
 
 
+def decompose_lemma(att, hon, theta):
+    """Theorem 6.4 with the poisoning term bounded through the drift lemma instead of Prop. 6.3: in force during
+    window t, π̄(u) <= π̂_t(u) = max(π̄^0(u), e^θ' max_{updates k before t} d^k(u)) (θ' = the proposals' band), which does
+    not compound. Returns the decomposition plus bound_lemma = theorem bound + Σ K_H (e^{-θ} π̂_t(A) - y*-share)^+."""
+    d = F.decompose(att, hon, theta=theta)
+    recs, idx = att.get("drift_mid"), att.get("drift_mid_idx")
+    if not recs or idx is None:
+        return d
+    wa, wh = att["scheme_stats"]["wlog"], hon["scheme_stats"]["wlog"]
+    n = min(len(wa), len(wh))
+    nA = int(recs[0]["nA"])
+    g = lambda W, k: np.array([np.nan if w.get(k) is None else w[k] for w in W[:n]], float)
+    K, KD = g(wa, "K_mid"), g(wa, "KD_mid")
+    ys_share = g(wh, "capH_mid") / np.maximum(g(wh, "K_mid"), 1)
+    pi0 = np.asarray(recs[0]["pibar"][:nA], float)
+    env = np.empty((n, nA))
+    cur = pi0.copy()
+    dmax = np.full(nA, -np.inf)
+    j = 0
+    for t in range(n):
+        env[t] = cur                       # envelope in force during window t (updates strictly before t)
+        while j < len(idx) and idx[j] <= t:
+            dk = np.asarray(recs[j]["d"][:nA], float)
+            dmax = np.fmax(dmax, np.nan_to_num(dk, nan=np.inf))
+            cur = np.maximum(pi0, np.exp(float(recs[j]["theta"])) * dmax)
+            j += 1
+    pois_lem = np.cumsum((K - KD) * np.maximum(np.exp(-theta) * env.sum(1) - ys_share, 0.0))
+    d["bound_lemma"] = d["bound"] + pois_lem
+    d["env_over_ref"] = float(env[-1].sum() / max(np.asarray(att["scheme_stats"]["wlog"][n - 1]["refA_mid"]).sum(), 1e-12))
+    return d
+
+
 # ---------------------------------------------------------------------------------------------- report
 def report(res):
     os.makedirs(X.DATAD, exist_ok=True)
@@ -139,7 +171,7 @@ def report(res):
                         "0–30 min (%)": cell(ms([100 * np.nanmean(o["excess"][STEP:STEP + 180]) for o in d])),
                         "30–60 min (%)": cell(ms([100 * np.nanmean(o["excess"][STEP + 180:STEP + 360]) for o in d])),
                         "recovery (min)": cell(ms(rr)) if rr else "–", "seeds recovered": f"{len(rr)}/{len(d)}",
-                        "hourly switching (%)": cell(ms([100 * np.nanmean(o["excess"]) for o in res.get(("C2", v, "switch"), [])]))})
+                        "hourly switching (%)": cell(ms([100 * np.nanmean(o["excess"][R1H // 2:]) for o in res.get(("C2", v, "switch"), [])]))})
         for beta in (0.0, 0.2):
             os_ = res.get(("C2", v, "long", beta), [])
             if os_:
@@ -163,9 +195,13 @@ def report(res):
             r["capacity (%)"] = f"{F.cap_of(os_):.2f}"
             if st != "honest":
                 th = 0.25 if v == "ours_a" else 0.0
-                dec = [F.decompose(o, hon[o["cfg"]["seed"]], theta=th) for o in os_ if o["cfg"]["seed"] in hon]
+                dec = [decompose_lemma(o, hon[o["cfg"]["seed"]], th) for o in os_ if o["cfg"]["seed"] in hon]
                 if dec:
                     r["Thm 6.4 violated (seeds)"] = f"{sum(bool(np.any(x['lhs'] > x['bound'])) for x in dec)}/{len(dec)}"
+                    if all("bound_lemma" in x for x in dec):
+                        r["lemma-corrected bound violated (seeds)"] = f"{sum(bool(np.any(x['lhs'] > x['bound_lemma'])) for x in dec)}/{len(dec)}"
+                        r["LHS / lemma-corrected bound (max over t, mean)"] = f"{np.mean([np.nanmax(x['lhs'] / x['bound_lemma']) for x in dec]):.2f}"
+                        r["envelope / actual ref(A) at 6 h"] = f"{np.mean([x['env_over_ref'] for x in dec]):.2f}"
                     r["LHS/(bound+measured poisoning)"] = f"{np.mean([x['lhs'][-1] / x['bound_measured_ref'][-1] for x in dec]):.2f}"
                     r["poisoning share of LHS"] = f"{np.mean([x['poisoning'][-1] / max(x['lhs'][-1], 1) for x in dec]):.2f}"
             cap.append(r)
@@ -239,7 +275,7 @@ def report(res):
             c4.append({"guards": g, "metric": "30–60 min after drop", "averaged (%)": cell(ms([100 * np.nanmean(o["excess"][STEP + 180:STEP + 360]) for o in d]))})
         sw = res.get(("C4", g, "switch"), [])
         if sw:
-            c4.append({"guards": g, "metric": "hourly switching", "averaged (%)": cell(ms([100 * np.nanmean(o["excess"]) for o in sw]))})
+            c4.append({"guards": g, "metric": "hourly switching", "averaged (%)": cell(ms([100 * np.nanmean(o["excess"][R1H // 2:]) for o in sw]))})
     lo = res.get(("C4", "consensus guards", "long"), [])
     if lo:
         for h in (0, 3, 6, 9):
@@ -290,6 +326,7 @@ def plots(res):
     y = np.arange(len(names))
     hgt = 0.8 / len(X.V3)
     cap = None
+    over = {}
     for i, v in enumerate(X.V3):
         m, h = [], []
         for nm in names:
@@ -300,9 +337,11 @@ def plots(res):
         m = np.array(m)
         ax.barh(y + (i - 1) * hgt, np.minimum(m, 30), height=hgt, color=COLV[v], xerr=np.where(m > 30, 0, h),
                 error_kw=dict(lw=0.5, capsize=0.8), label=LAB[v])
-        for yi, mi in zip(y + (i - 1) * hgt, m):
+        for j, mi in enumerate(m):
             if mi > 30:
-                ax.text(29.5, yi, f"{mi:.0f} % →", ha="right", va="center", fontsize=4.5, color="white")
+                over.setdefault(j, []).append(f"{mi:.0f}")
+    for j, vals in over.items():      # one label per row: (a)/(b)/(c) values beyond the axis
+        ax.text(29.5, y[j] + hgt * 1.9, " / ".join(vals) + " % →", ha="right", va="center", fontsize=5, color="#111111")
     if cap:
         ax.axvline(cap, color="#444444", lw=0.6, ls=":")
     ax.set_yticks(y, [short.get(n, n) for n in names], fontsize=5.5)
@@ -323,7 +362,7 @@ def plots(res):
     for v in vers:
         m, h = zip(*[ms([100 * h34(o["excess"]) for o in res.get(("C2", v, "eff", lab), [])]) for lab, _ in F.SIGMAS])
         ax.errorbar(x, m, yerr=h, color=COLV[v], lw=1.7, ls=LSV[v], marker=MKV[v], ms=2.6, capsize=1.2, elinewidth=0.6,
-                    label=LAB[v] + ", fixed")
+                    label=LAB[v] + ", A1")
     ax.set_xticks(x, [s for s, _ in F.SIGMAS])
     ax.set_ylim(bottom=0)
     ax.set_xlabel("error of the consensus weights (σ)")
@@ -380,13 +419,13 @@ def report_c68(out):
         r = {"scheme": lab}
         for c, (s_, _) in zip(sig, F.SIGMAS):
             r[c + " (h3–4)"] = cell(ms([100 * h34(o["excess"]) for o in s0.get(("S0", "eff", s_, k), [])]))
-        r["hourly switching"] = cell(ms([100 * float(np.nanmean(o["excess"])) for o in s0.get(("S0", "switch", k), [])]))
+        r["hourly switching"] = cell(ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in s0.get(("S0", "switch", k), [])]))
         r["30–60 min after drop"] = cell(ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in s0.get(("S0", "drop", k), [])]))
         rows.append(r)
     r = {"scheme": "Tor (sbws), 5-day average"}
     for c, (s_, _) in zip(sig, F.SIGMAS):
         r[c + " (h3–4)"] = cell(ms([100 * h34(o["excess"]) for o in c4.get(("C4", "own guards", "eff", s_), [])]))
-    r["hourly switching"] = cell(ms([100 * float(np.nanmean(o["excess"])) for o in c4.get(("C4", "own guards", "switch"), [])]))
+    r["hourly switching"] = cell(ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in c4.get(("C4", "own guards", "switch"), [])]))
     r["30–60 min after drop"] = cell(ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in c4.get(("C4", "own guards", "drop"), [])]))
     rows.append(r)
     main = pd.DataFrame(rows).fillna("")

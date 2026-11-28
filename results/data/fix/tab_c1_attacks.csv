@@ -1,0 +1,31 @@
+attack,version,n,middle share (%),exit share (%),excess (%),users' queueing at attacker (ms),"users' queueing, all hops (ms)",capacity (%)
+none (fair share),(a) per-guard,10,4.98 ± 0.49,5.03 ± 0.28,3.74 ± 0.09,40.60 ± 1.84,40.06 ± 1.39,4.97
+none (fair share),(b) shared middle,10,4.98 ± 0.53,4.99 ± 0.29,3.41 ± 0.09,43.28 ± 1.68,43.29 ± 1.83,4.97
+none (fair share),(c) all shared,10,4.97 ± 0.52,4.99 ± 0.25,3.22 ± 0.07,42.37 ± 2.60,41.86 ± 1.04,4.97
+"none (fair share), geo cap",(a) per-guard,10,5.05 ± 0.59,5.02 ± 0.28,6.47 ± 0.35,46.07 ± 2.53,47.59 ± 1.85,4.97
+"none (fair share), geo cap",(b) shared middle,10,5.03 ± 0.59,5.01 ± 0.29,8.06 ± 0.37,102.15 ± 34.51,78.33 ± 5.97,4.97
+"none (fair share), geo cap",(c) all shared,10,5.05 ± 0.65,5.02 ± 0.24,7.57 ± 0.40,90.99 ± 31.66,73.56 ± 4.80,4.97
+"favour-new, worst case (first exchange)",(a) per-guard,10,62.49 ± 13.64,39.18 ± 10.43,445.82 ± 263.30,30681.02 ± 231.31,15623.91 ± 3242.50,4.97
+"favour-new, worst case (first exchange)",(b) shared middle,10,86.14 ± 1.82,37.88 ± 7.24,1046.64 ± 452.64,30742.85 ± 183.16,19075.11 ± 962.99,4.97
+"favour-new, worst case (first exchange)",(c) all shared,10,80.22 ± 1.89,85.80 ± 3.24,1084.43 ± 115.69,30941.52 ± 57.76,25687.13 ± 491.47,4.97
+"favour-new f=0.05, lifetime timing",(a) per-guard,10,4.95 ± 0.50,4.95 ± 0.27,3.72 ± 0.09,39.37 ± 1.92,39.96 ± 1.24,4.97
+"favour-new f=0.05, lifetime timing",(b) shared middle,10,4.93 ± 0.56,5.01 ± 0.30,3.40 ± 0.09,43.52 ± 2.52,43.34 ± 1.88,4.97
+"favour-new f=0.05, lifetime timing",(c) all shared,10,4.92 ± 0.53,4.95 ± 0.25,3.22 ± 0.08,42.79 ± 5.30,41.82 ± 0.83,4.97
+"favour-new f=0.2, lifetime timing",(a) per-guard,10,4.86 ± 0.54,4.93 ± 0.27,3.72 ± 0.10,37.82 ± 1.59,40.12 ± 1.28,4.97
+"favour-new f=0.2, lifetime timing",(b) shared middle,10,4.86 ± 0.51,4.92 ± 0.27,3.42 ± 0.09,44.90 ± 6.98,43.74 ± 1.79,4.97
+"favour-new f=0.2, lifetime timing",(c) all shared,10,4.84 ± 0.53,4.85 ± 0.25,3.23 ± 0.07,42.53 ± 4.78,41.81 ± 0.97,4.97
+"favour-new f=0.5, lifetime timing",(a) per-guard,10,4.58 ± 0.39,4.69 ± 0.23,3.72 ± 0.09,37.55 ± 5.01,40.47 ± 1.26,4.97
+"favour-new f=0.5, lifetime timing",(b) shared middle,10,5.08 ± 0.51,4.74 ± 0.24,3.44 ± 0.10,77.83 ± 39.63,45.45 ± 2.54,4.97
+"favour-new f=0.5, lifetime timing",(c) all shared,10,5.06 ± 0.55,5.06 ± 0.28,3.24 ± 0.07,275.10 ± 158.34,52.67 ± 7.17,4.97
+"geo spoof +50 ms, geo cap",(a) per-guard,10,6.63 ± 1.11,4.85 ± 0.42,6.68 ± 0.37,67.20 ± 4.44,49.20 ± 2.21,4.97
+"geo spoof +50 ms, geo cap",(b) shared middle,10,7.14 ± 1.19,4.03 ± 0.71,8.42 ± 0.49,295.39 ± 87.77,95.58 ± 6.56,4.97
+"geo spoof +50 ms, geo cap",(c) all shared,10,6.65 ± 1.00,4.55 ± 0.65,7.91 ± 0.48,323.25 ± 81.17,92.56 ± 7.97,4.97
+"geo spoof +50 ms, no geo cap",(a) per-guard,10,7.90 ± 1.19,4.57 ± 0.40,4.00 ± 0.17,98.99 ± 8.84,43.81 ± 2.13,4.97
+"geo spoof +50 ms, no geo cap",(b) shared middle,10,9.99 ± 1.59,3.32 ± 0.88,4.14 ± 0.25,3291.60 ± 323.95,264.20 ± 34.40,4.97
+"geo spoof +50 ms, no geo cap",(c) all shared,10,9.63 ± 1.46,3.68 ± 0.89,3.97 ± 0.20,3121.05 ± 419.42,250.57 ± 36.36,4.97
+"geo spoof +100 ms, geo cap",(a) per-guard,10,6.20 ± 0.88,4.89 ± 0.43,6.99 ± 0.38,66.49 ± 4.63,52.39 ± 3.55,4.97
+"geo spoof +100 ms, geo cap",(b) shared middle,10,6.54 ± 0.94,3.98 ± 0.72,8.90 ± 0.72,311.63 ± 102.37,135.26 ± 18.92,4.97
+"geo spoof +100 ms, geo cap",(c) all shared,10,5.95 ± 0.73,4.67 ± 0.57,8.82 ± 0.79,696.62 ± 291.99,175.21 ± 42.13,4.97
+"geo spoof +100 ms, no geo cap",(a) per-guard,10,8.03 ± 1.15,4.60 ± 0.45,4.07 ± 0.14,123.45 ± 11.29,45.47 ± 2.10,4.97
+"geo spoof +100 ms, no geo cap",(b) shared middle,10,10.12 ± 1.63,3.20 ± 0.91,4.19 ± 0.26,4753.58 ± 638.36,366.11 ± 61.21,4.97
+"geo spoof +100 ms, no geo cap",(c) all shared,10,9.68 ± 1.44,3.76 ± 0.84,4.03 ± 0.20,5445.43 ± 486.62,410.13 ± 49.70,4.97

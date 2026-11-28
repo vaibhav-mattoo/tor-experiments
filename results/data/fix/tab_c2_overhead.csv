@@ -1,0 +1,4 @@
+version,probes_per_guard_window,probes_per_middle_window,KBps_per_guard,KBps_per_middle,probe_share_sim_pct
+(a) per-guard,192,171,7.7,6.8,1.02 ± 0.00
+(b) shared middle,194,169,7.7,6.8,1.02 ± 0.00
+(c) all shared,191,172,7.7,6.9,1.02 ± 0.00

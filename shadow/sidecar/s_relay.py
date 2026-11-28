@@ -17,6 +17,10 @@ Every window (default 30 s) the relay
   4. logs one JSON line (util, K, padding, real cells sent, CELL_STATS delay per next hop).
 In the vanilla arm the lists are computed and posted the same way but clients ignore them, so the
 relay side is identical by construction.
+
+``--loss probe`` (default ``self_report``, the behaviour above, unchanged) replaces steps 1-3 by real probe
+circuits, the paper's Algorithm 1 and, with ``--committee-probe``, committee-only probing: see probe_mode.py for
+the allocation, the two reading timings (``--probe-timing first_exchange|lifetime``) and exactly what is timed.
 """
 import argparse
 import json
@@ -34,6 +38,7 @@ sys.path.insert(0, "/work/hdd/bdpr/vmattoo2/tor-shadow/repo")
 from client_sidecar import VanillaChooser, parse_md_consensus  # noqa: E402
 from relay_learner import PosLearner, match  # noqa: E402
 from relay_logger import Logger  # noqa: E402
+import probe_mode  # noqa: E402
 from stem.control import Controller, EventType  # noqa: E402
 
 
@@ -52,6 +57,7 @@ def main():
     ap.add_argument("--rate", type=float, required=True, help="RelayBandwidthRate in bytes/s")
     ap.add_argument("--listdir", default="http://listdir:8080")
     ap.add_argument("--history", type=int, default=6, help="10 s slots used for channel matching")
+    probe_mode.add_args(ap)
     a = ap.parse_args()
     for _ in range(600):
         try:
@@ -89,6 +95,8 @@ def main():
         keep = [i for i, fp in enumerate(cand) if fp != me]
         return [cand[i] for i in keep], w[keep]
 
+    if a.loss == "probe":
+        return probe_mode.run(a, ctl, me, lg, vc, myflags, http_json)
     learners = {}
     horizon = int(1800 / a.window) + 1
     if "Guard" in myflags:
