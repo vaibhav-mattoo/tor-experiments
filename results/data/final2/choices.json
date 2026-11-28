@@ -13,5 +13,27 @@
  "p2_r": 15,
  "p2_why": "neither r meets both conditions; fallback: lower hours 9\u201312 excess -> r = 15",
  "p3_clip": true,
- "p3_why": "static 1.40 vs 1.40, drop 2.36 vs 2.36 (old metric) -> adopt"
+ "p3_why": "static 1.40 vs 1.40, drop 2.36 vs 2.36 (old metric) -> adopt",
+ "p4_eta": 1.0,
+ "p4_why": "\u03b7 = 0.5 not at least as good on both -> keep \u03b7 = 1",
+ "final_ov": {
+  "probe_timing": "lifetime",
+  "committee_probe": true,
+  "cp_budget": 1000,
+  "committee_size": 100,
+  "ref_theta_guard": 0.25,
+  "ref_theta_middle": 0.25,
+  "aggregate_rule": "median",
+  "ref_period": 15,
+  "loss": "logutil",
+  "eta": 1.0,
+  "mom_k": 8,
+  "rho_floor": 0.02,
+  "probe_size": 0.003399604743083004,
+  "guard_period": 360,
+  "guard_warm": 2160,
+  "guard_rule": "avg_ref",
+  "cover_r": 15,
+  "ref_clip": true
+ }
 }
