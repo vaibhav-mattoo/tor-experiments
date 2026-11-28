@@ -1,0 +1,7 @@
+relays,scheme,static σ=0.67 (%),30–60 min after drop (%)
+300,c-cp B=1000 K=100 θp=0.25 trimmed_mean ref=2min loss=logutil η=1.0,1.37 ± 0.10,1.38 ± 0.35
+300,"FlashFlow, own guards",1.42 ± 0.07,48.09 ± 1.52
+1500,c-cp B=1000 K=100 θp=0.25 trimmed_mean ref=2min loss=logutil η=1.0,1.43 ± 0.17,5.05 ± 4.36
+1500,"FlashFlow, own guards",1.42 ± 0.03,48.08 ± 1.15
+3000,c-cp B=1000 K=100 θp=0.25 trimmed_mean ref=2min loss=logutil η=1.0,1.55 ± 0.53,31.00 ± 2.35
+3000,"FlashFlow, own guards",1.41 ± 0.06,47.92 ± 0.06
