@@ -1,0 +1,4 @@
+setting,probe share of simulated traffic (%),members_mid,members_exit,probes_per_member_mid,probes_per_member_exit,KBps_sent_per_member_mid,KBps_sent_per_member_exit,KBps_received_per_relay_mean,KBps_received_per_relay_max,network_share_pct,vs_all_chooser_pct,total_MBps
+654 relays (simulated),0.189 ± 0.003,,,,,,,,,,,
+"real network, B_c = 1000, k = 8",,97.2,97.3,7592.0,7696.0,304.0,308.0,9.52,135.2,0.188,0.437,148.8
+"real network, 9,357 relays, B_c = 14307 (∝ pool), k = 8",,97.2,97.3,34848.0,23048.0,1393.6,921.6,38.56,514.4,0.7408,0.437,585.6

@@ -1,0 +1,6 @@
+strategy,share h1–6 (%),excess (%),Thm 6.4 violated,lemma-corrected bound violated
+honest,9.91 ± 0.33,1.27 ± 0.02,,
+persistent,10.60 ± 0.42,1.32 ± 0.06,0/10,0/10
+bait-and-switch,11.11 ± 0.41,1.79 ± 0.12,0/10,0/10
+extreme β=0.2 (unprojected),11.13 ± 0.41,1.84 ± 0.13,0/10,0/10
+extreme β=0.3 (unprojected),15.90 ± 8.51,37.08 ± 76.20,0/10,0/10
