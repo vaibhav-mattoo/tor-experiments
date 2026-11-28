@@ -4,5 +4,10 @@
   "P2": "Readers-only median + coverage with r \u2208 {9, 15} (12-h hourly switching after the warm-up, and extreme unprojected capture \u03b2 = 0.2; tuning seeds). Choose the smaller r whose hours 9-12 excess (old metric) is within 1 pp of its hours 3-6 excess and whose capture is no worse than the same version without the fix (P1 choice; stands in for D6 on these seeds) by more than 0.5 pp; else the r with the lower hours 9-12 excess.",
   "P3": "Validity rule (new reference clipped to within e^{\u03b8_p} of the previous): adopt unless it worsens static \u03c3 = 0.67 or drop excess (old metric, tuning seeds) by more than 0.2 pp. Extreme capture at \u03b2 = 0.3 (seeds 3000-3004) is reported with and without it.",
   "P4": "\u03b7 \u2208 {0.5, 1} with the P1-P3 version, static \u03c3 = 0.67 and drop (tuning seeds): keep \u03b7 = 1 unless \u03b7 = 0.5 is at least as good on both (old metric and joint excess both \u2264)."
- }
+ },
+ "p1_guard": {
+  "guard_rule": "avg_ref"
+ },
+ "p1_why": "no learner passes; fallback: lowest joint excess with RTT > 25 s \u2264 2 %: current rule (averaged middle reference)",
+ "p1_oracle_gap": "At \u03c3 = 0.67: current rule 2.04 %, oracle 5.08 %, FlashFlow 1.39 %, chosen 2.04 % joint excess. Of the current rule's gap to FlashFlow (+0.65 pp), the oracle guard rule closes -3.04 pp; the remaining +3.69 pp is not the guard rule (it is the middle/exit routing given capacity-proportional guards)."
 }
