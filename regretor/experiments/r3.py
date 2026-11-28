@@ -1,0 +1,874 @@
+"""Round 3 (D0-D7): latency-tail diagnosis, median-of-means against favour-new, budget scaling with pool size, 24-h
+drift diagnosis, theory checks, the final version's full suite, users' circuits (exploratory).
+
+Base version: "c-cp median" (results/data/overnight/n3b). Fresh cache results/cache_r3; outputs results/data/r3/,
+results/figures/r3/. Every new parameter is chosen on tuning seeds 1000-1002 by a rule fixed in advance (printed when
+applied); report seeds 3000-3009.
+
+python -m regretor.experiments.r3 --item estimate
+python -m regretor.experiments.r3 --item D1 --jobs 11
+"""
+import argparse
+import json
+import os
+import pickle
+
+import numpy as np
+import pandas as pd
+
+from . import common
+from . import eval as E
+from . import final as F
+from . import fix as X
+from . import overnight as O
+
+common.CACHE = os.path.join(common.RESULTS, "cache_r3")
+O.common.CACHE = common.CACHE
+OUT = os.path.join(common.DATA_DIR, "r3")
+FIGD = os.path.join(common.FIG_DIR, "r3")
+TUNE, SEEDS = X.TUNE, X.SEEDS
+SC = F.SC
+R1H, R2H, R4H, R6H, R12H = F.R1H, F.R2H, F.R4H, F.R6H, F.R12H
+R3H, R24H = 3 * R1H, 24 * R1H
+STEP = F.STEP
+ms = F.ms
+ADV_CAP = F.ADV_CAP
+STATE = os.path.join(OUT, "choices.json")
+CACHE_FIX = os.path.join(common.RESULTS, "cache_fix")
+
+BASE = ("ours_c1", {"probe_timing": "lifetime", "committee_probe": True, "cp_budget": 1000, "committee_size": 100,
+                    "ref_theta_guard": 0.25, "ref_theta_middle": 0.25, "aggregate_rule": "median", "ref_period": 15,
+                    "loss": "logutil", "eta": 1.0})
+LATE = {"metrics": {"lat_hist_from": R3H}}         # RTT histogram of hours 3-4 (in addition to the whole run)
+N654 = 654
+
+
+def save(name, df):
+    os.makedirs(OUT, exist_ok=True)
+    df.to_csv(os.path.join(OUT, name + ".csv"), index=False)
+
+
+def state():
+    return json.load(open(STATE)) if os.path.exists(STATE) else {}
+
+
+def set_state(**kw):
+    s = state()
+    s.update(kw)
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(s, open(STATE, "w"), indent=1, default=str)
+
+
+def cell(v, d=2):
+    if v is None or (isinstance(v, tuple) and np.isnan(v[0])):
+        return "–"
+    if isinstance(v, tuple):
+        return f"{v[0]:.{d}f} ± {v[1]:.{d}f}" if not np.isnan(v[1]) else f"{v[0]:.{d}f}"
+    return f"{v:.{d}f}"
+
+
+def md_table(df):
+    cols = list(df.columns)
+    out = ["| " + " | ".join(map(str, cols)) + " |", "|" + "---|" * len(cols)]
+    for _, r in df.iterrows():
+        out.append("| " + " | ".join(str(r[c]) for c in cols) + " |")
+    return "\n".join(out) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------- reducer
+_reduce1 = F._reduce          # fix.reduce_fix (installed by importing fix)
+
+
+def reduce_r3(path):
+    r = _reduce1(path)
+    if "error" in r:
+        return r
+    with open(path, "rb") as f:
+        o = pickle.load(f)
+    if "lat_hist_late" in o:
+        r["lat_hist_late"] = o["lat_hist_late"]
+    wl = (o.get("scheme_stats") or {}).get("wlog") or []
+    if wl:
+        if "load_log" in wl[-1]:
+            r["load_log"] = wl[-1]["load_log"]
+        if "pos_excess" in wl[0]:
+            for k in ("pos_excess", "pos_mid", "pos_exit", "pos_dummy", "tv_opt_pool", "tv_opt_mid", "tv_opt_exit", "psi_real"):
+                r[k] = np.array([w.get(k, np.nan) for w in wl], float)
+        for pos in ("mid", "exit"):
+            ps = [w[f"psi_{pos}"] for w in wl if f"psi_{pos}" in w]
+            if ps:
+                r[f"psi_{pos}"] = np.array(ps, float)
+        if "cp_arrived_mid" in wl[-1]:
+            r["cp_arrived"] = float(wl[-1]["cp_arrived_mid"])
+    if "A" in o and o["A"].any() and "cap_share" not in r:
+        r["cap_share"] = float(o["c0"][o["A"]].sum() / o["c0"].sum())
+    return r
+
+
+F._reduce = reduce_r3
+
+
+# ---------------------------------------------------------------------------------------------- latency helpers
+def lat_q(h, q):
+    from ..metrics import hist_quantile
+    return hist_quantile(h, q)
+
+
+def frac_over(h, thr=25.0):
+    from ..metrics import LAT_EDGES
+    i = np.searchsorted(LAT_EDGES[1:], thr)
+    return float(h[i:].sum() / max(h.sum(), 1))
+
+
+def rtt_summary(os_, late=True):
+    """p50/p90 RTT (s) and the share of circuits with RTT > 25 s (backlogged), whole run and hours 3-4."""
+    r = {}
+    for tag, key in (("whole", "lat_hist"), ("h3-4", "lat_hist_late")):
+        hs = [o[key] for o in os_ if o.get(key) is not None]
+        if not hs:
+            continue
+        r[f"p50 {tag}"] = ms([lat_q(h, .5) for h in hs])
+        r[f"p90 {tag}"] = ms([lat_q(h, .9) for h in hs])
+        r[f"overloaded {tag}"] = ms([100 * frac_over(h) for h in hs])
+        r[f"_p50 {tag}"] = {o["cfg"]["seed"]: lat_q(o[key], .5) for o in os_}
+        r[f"_p90 {tag}"] = {o["cfg"]["seed"]: lat_q(o[key], .9) for o in os_}
+        r[f"_over {tag}"] = {o["cfg"]["seed"]: 100 * frac_over(o[key]) for o in os_}
+    return r
+
+
+def paired(a, b):
+    from scipy.stats import ttest_rel
+    s = sorted(set(a) & set(b))
+    if len(s) < 2:
+        return np.nan, np.nan
+    d = [a[k] - b[k] for k in s]
+    if np.allclose(d, 0):
+        return 0.0, 1.0
+    return float(np.mean(d)), float(ttest_rel([a[k] for k in s], [b[k] for k in s]).pvalue)
+
+
+# ---------------------------------------------------------------------------------------------- own guards
+SIG = {"σ=0": 0.0, "σ=0.25": 0.25, "σ=0.5": 0.5, "σ=0.67": 0.67, "switch": 0.67, "drop": 0.67}
+GUARD_EMU = {"i": "whole 4-h warm-up average", "ii": "last hour of the 4-h warm-up", "iii": "last 4 h of a 12-h warm-up"}
+
+
+def warm_cfg(sc, ov, sg, sd, emu):
+    rounds, frm = {"i": (R4H, 0), "ii": (R4H, R3H), "iii": (R12H, 8 * R1H)}[emu]
+    o = dict(ov, ref_avg_log=True)
+    if frm:
+        o["ref_avg_from"] = frm
+    return F.build(SC, E.base(rounds, latency=False), {"directory": {"mismatch_sigma": sg}}, {"ours": o}, seed=sd, scheme=sc)
+
+
+def cond_cfg(sc, ov, c, sd, extra=()):
+    if c.startswith("σ"):
+        return F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, LATE, *extra, {"ours": ov}, seed=sd, scheme=sc)
+    ex = F.SWITCH if c == "switch" else F.STEPC
+    return F.build(SC, E.base(R2H, latency=False), ex, F.S067, *extra, {"ours": ov}, seed=sd, scheme=sc)
+
+
+def own_runs(tag, items, seeds, jobs, conds):
+    """items: [(label, sc, ov, emu)] -> configs with guards from the warm-up's averaged middle reference."""
+    wcf = [((tag, "warm", lab, SIG[c], emu), warm_cfg(sc, ov, SIG[c], sd, emu)) for lab, sc, ov, emu in items
+           for c in sorted(set(conds), key=str) for sd in seeds]
+    wcf = list({common._key(c): (k, c) for k, c in wcf}.values())
+    wres = F.run(wcf, jobs)
+    gw = {}
+    for (_, _, lab, sg, emu), os_ in wres.items():
+        for o in os_:
+            gw[(lab, sg, emu, o["cfg"]["seed"])] = X.gw_list(o["ref_mid_avg"])
+    out = []
+    for lab, sc, ov, emu in items:
+        for c in conds:
+            for sd in seeds:
+                o = dict(ov, guard_weights=gw[(lab, SIG[c], emu, sd)])
+                out.append(((tag, lab, c), cond_cfg(sc, o, c, sd)))
+    return out
+
+
+def ff_cfgs(tag, conds, seeds, scheme="flashflow"):
+    return [((tag, scheme, c), F.build(SC, E.base(R4H, latency=True), {"directory": {"mismatch_sigma": SIG[c]}}, LATE, X.OWN,
+                                       seed=sd, scheme=scheme)) if c.startswith("σ") else
+            ((tag, scheme, c), F.build(SC, E.base(R2H, latency=False), F.SWITCH if c == "switch" else F.STEPC, F.S067, X.OWN,
+                                       seed=sd, scheme=scheme))
+            for c in conds for sd in seeds]
+
+
+def summ(os_, c):
+    if not os_:
+        return {}
+    r = {}
+    if c.startswith("σ"):
+        r["excess"] = ms([100 * F.h34(o["excess"]) for o in os_])
+        r.update(rtt_summary(os_))
+    elif c == "switch":
+        r["excess"] = ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in os_])
+    else:
+        r.update(X.summarize(os_, "drop"))
+    r["_seeds"] = {o["cfg"]["seed"]: 100 * (F.h34(o["excess"]) if c.startswith("σ") else
+                                          float(np.nanmean(o["excess"][R1H // 2:] if c == "switch" else o["excess"][STEP + 180:STEP + 360])))
+                   for o in os_}
+    return r
+
+
+# ---------------------------------------------------------------------------------------------- D0 non-regression
+def d0_check(jobs):
+    """Re-run cached configs from earlier rounds with the current code (defaults and every earlier opt-in) and compare
+    the outputs bit for bit."""
+    import glob
+    import tempfile
+    picks = []
+    for cdir, want in ((os.path.join(common.RESULTS, "cache_overnight"), 4), (CACHE_FIX, 4), (os.path.join(common.RESULTS, "cache_final"), 3)):
+        fs = sorted(glob.glob(os.path.join(cdir, "*.pkl")))
+        seen = set()
+        for f in fs:
+            if len(picks) and sum(1 for p in picks if p[0] == cdir) >= want:
+                break
+            try:
+                o = pickle.load(open(f, "rb"))
+            except Exception:
+                continue
+            c = o.get("cfg")
+            if not c or "error" in o or c["time"]["rounds"] > R4H or "version_params" not in c and c.get("scheme", "").startswith("ours_"):
+                continue
+            kind = (c["scheme"], (c.get("ours") or {}).get("committee_probe"), (c.get("ours") or {}).get("aggregate_rule"),
+                    (c.get("ours") or {}).get("loss"), c["metrics"]["latency"])
+            if kind in seen:
+                continue
+            seen.add(kind)
+            picks.append((cdir, f, c, kind))
+    print(f"D0: {len(picks)} cached configs to re-run")
+    from multiprocessing import get_context
+    with get_context("fork").Pool(jobs) as pool:
+        outs = pool.map(_rerun, [c for _, _, c, _ in picks])
+    rows = []
+    for (cdir, f, c, kind), new in zip(picks, outs):
+        old = pickle.load(open(f, "rb"))
+        same = all(np.array_equal(np.asarray(old[k]), np.asarray(new[k]), equal_nan=True) for k in ("excess", "att_mid", "lat_hist", "probe")
+                   if k in old and k in new)
+        rows.append({"cache": os.path.basename(cdir), "scheme": kind[0], "committee_probe": kind[1], "aggregate": kind[2],
+                     "loss": kind[3], "latency": kind[4], "identical": same})
+    df = pd.DataFrame(rows)
+    save("tab_d0_nonregression", df)
+    print(df.to_string(index=False))
+    return bool(df.identical.all())
+
+
+def _rerun(cfg):
+    from ..sim import run_config
+    o = run_config(cfg)
+    return {k: o[k] for k in ("excess", "att_mid", "lat_hist", "probe") if k in o}
+
+
+# ---------------------------------------------------------------------------------------------- D1
+def d1_items(ov=None):
+    sc, base = BASE
+    ov = ov or base
+    log = dict(ov, load_log_from=R3H)
+    return [(f"({e}) {GUARD_EMU[e]}", sc, log, e) for e in ("i", "ii", "iii")] + \
+           [(f"({e}) + ρ̂>1, T={T:g} s", sc, dict(log, rho_over=T), e) for e in ("i", "iii") for T in (10.0, 150.0)]
+
+
+def overloaded_relays(o, thr=0.25):
+    """Relays with ρ > 1 in at least thr of the rounds of hours 3-4, with their mean load split by position."""
+    L = o.get("load_log")
+    if L is None:
+        return pd.DataFrame()
+    c = L["c"]
+    sel = np.flatnonzero(L["over"] >= thr)
+    rows = []
+    wg = L["gw"] if L["gw"] is not None else L["wg"]
+    wg = wg / wg.sum()
+    for u in sel:
+        tot = L["gl"][u] + L["ml"][u] + L["el"][u] + L["bg"][u] + L["dummy"][u]
+        rows.append({"relay": int(u), "frac rounds ρ>1": L["over"][u], "mean ρ": L["rho"][u], "mean queueing (s)": L["qd"][u],
+                     "guard load / c": L["gl"][u] / c[u], "middle load / c": L["ml"][u] / c[u], "exit load / c": L["el"][u] / c[u],
+                     "background / c": L["bg"][u] / c[u], "probes / c": L["dummy"][u] / c[u],
+                     "guard share of load": L["gl"][u] / tot, "guard weight / capacity share": wg[u] / (c[u] / c.sum()),
+                     "middle ref / capacity share": L["ref_mid"][u] / (c[u] / c.sum())})
+    return pd.DataFrame(rows)
+
+
+def d1_run(jobs):
+    conds = ["σ=0.67"]
+    items = d1_items()
+    groups = own_runs("D1", items, SEEDS, jobs, conds) + ff_cfgs("D1ff", conds, SEEDS)
+    res = F.run(groups, jobs)
+    rows = []
+    ff = res.get(("D1ff", "flashflow", "σ=0.67"), [])
+    S = {lab: summ(res.get(("D1", lab, "σ=0.67"), []), "σ=0.67") for lab, *_ in items}
+    S["FlashFlow, own guards"] = summ(ff, "σ=0.67")
+    for lab, s in S.items():
+        r = {"guard weights / variant": lab, "excess σ=0.67 (%)": cell(s.get("excess"))}
+        for tag in ("whole", "h3-4"):
+            for q in ("p50", "p90"):
+                r[f"{q} {tag} (s)"] = cell(s.get(f"{q} {tag}"), 2)
+            r[f"overloaded {tag} (%)"] = cell(s.get(f"overloaded {tag}"))
+        if lab != "FlashFlow, own guards":
+            for tag in ("whole", "h3-4"):
+                d, p = paired(s.get(f"_p90 {tag}", {}), S["FlashFlow, own guards"].get(f"_p90 {tag}", {}))
+                r[f"p90 {tag} vs FlashFlow"] = f"{1000 * d:+.0f} ms, p = {p:.3f}"
+                d, p = paired(s.get(f"_over {tag}", {}), S["FlashFlow, own guards"].get(f"_over {tag}", {}))
+                r[f"overloaded {tag} vs FlashFlow"] = f"{d:+.2f} pp, p = {p:.3f}"
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    save("tab_d1_tail", df)
+    # overloaded relays, split by position (hours 3-4)
+    ol = []
+    for lab, *_ in items[:3]:
+        for o in res.get(("D1", lab, "σ=0.67"), []):
+            t = overloaded_relays(o)
+            if len(t):
+                t.insert(0, "seed", o["cfg"]["seed"])
+                t.insert(0, "guard weights", lab)
+                ol.append(t)
+    old = pd.concat(ol) if ol else pd.DataFrame()
+    save("tab_d1_overloaded_relays", old)
+    agg = pd.DataFrame()
+    if len(old):
+        agg = old.groupby("guard weights", sort=False).agg(
+            overloaded_relays_per_seed=("relay", lambda x: len(x) / len(SEEDS)),
+            guard_load_over_c=("guard load / c", "mean"), middle_load_over_c=("middle load / c", "mean"),
+            exit_load_over_c=("exit load / c", "mean"), background_over_c=("background / c", "mean"),
+            probes_over_c=("probes / c", "mean"), guard_share_of_load=("guard share of load", "mean"),
+            guard_weight_over_capacity_share=("guard weight / capacity share", "median"),
+            middle_ref_over_capacity_share=("middle ref / capacity share", "median")).reset_index()
+    save("tab_d1_overloaded_split", agg)
+    md = ["# D1: latency-tail diagnosis (σ = 0.67, own guards, seeds 3000–3009)\n",
+          "Overloaded = share of circuits whose RTT exceeds 25 s (backlogged). 'whole' = the whole 4-h run, as in N3; "
+          "'h3-4' = hours 3–4 (the headline window). Paired t-tests against FlashFlow (own guards).\n",
+          md_table(df), "\n## Relays with ρ > 1 in ≥ 25 % of the rounds of hours 3–4, mean load split by position (per capacity)\n",
+          md_table(agg.round(3)) if len(agg) else "none\n"]
+    open(os.path.join(OUT, "D1_REPORT.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+
+
+# ---------------------------------------------------------------------------------------------- D2
+FAV = (0.2, 0.5, 0.8)
+D2K = (1, 2, 4, 8)
+D2FLOOR = (0.02, 0.1, 0.2)
+
+
+def d2_cond(kind):
+    adv = lambda a: {"adversary": a}
+    if kind.startswith("favour"):
+        f = float(kind.split("=")[1])
+        return R4H, [F.S067, adv({"kind": "favor_new", "frac": 0.05, "favor_f": f})]
+    return {"static": (R4H, [F.S067]), "drop": (R2H, [F.S067, F.STEPC]),
+            "geo": (R4H, [F.S067, adv({"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0})]),
+            "none": (R4H, [F.S067, adv({"kind": "passive", "frac": 0.05})])}[kind]
+
+
+D2KINDS = ["static", "drop", "geo", "none"] + [f"favour f={f:g}" for f in FAV]
+
+
+def d2_cfg(sc, ov, kind, sd):
+    r, ex = d2_cond(kind)
+    return F.build(SC, E.base(r, latency=False), *ex, {"ours": ov}, seed=sd, scheme=sc)
+
+
+def d2_arms():
+    sc, base = BASE
+    arms = [("c-cp median (base)", (sc, base))]
+    for k in D2K:
+        for fl in D2FLOOR:
+            arms.append((f"k={k}, ρ̂ floor={fl:g}", (sc, dict(base, mom_k=k, rho_floor=fl))))
+    return arms
+
+
+def overhead(K, B, k=1):
+    ao = O.analytic_overhead(K, B)
+    for key in ("network_share_pct", "total_MBps", "KBps_sent_per_member_mid", "KBps_sent_per_member_exit",
+                "KBps_received_per_relay_mean", "KBps_received_per_relay_max", "probes_per_member_mid", "probes_per_member_exit"):
+        ao[key] = round(ao[key] * k, 4)
+    return ao
+
+
+def d2_metrics(res, nm):
+    g = lambda k: res.get(("D2", nm, k), [])
+    m = {"static": ms([100 * F.h34(o["excess"]) for o in g("static")]),
+         "drop": ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in g("drop")]),
+         "probe_share": ms([100 * o["probe_frac"] for o in g("static")])}
+    for k in ["geo", "none"] + [f"favour f={f:g}" for f in FAV]:
+        os_ = g(k)
+        m[k + " mid"] = ms([100 * float(np.nanmean(o["att_mid"][3 * R1H:])) for o in os_])
+        m[k + " exit"] = ms([100 * float(np.nanmean(o["att_exit"][3 * R1H:])) for o in os_])
+        m[k + " excess"] = ms([100 * F.h34(o["excess"]) for o in os_])
+        m["cap"] = F.cap_of(os_) if os_ else m.get("cap", np.nan)
+    return m
+
+
+D2_RULE = ("hold: for every f in {0.2, 0.5, 0.8}, the attacker's mean middle AND exit share (hours 3-4) <= 1.2 x its "
+           "capacity share; cost: static and 30-60-min-after-drop excess each <= base + 0.2 pp; among settings meeting "
+           "both, the cheapest (lowest k, i.e. probe load), then the lowest mean of static and drop excess. If none holds "
+           "the attacker, the setting with the lowest worst-case attacker share among those meeting the cost limit "
+           "(reported as a contradiction).")
+
+
+def d2_run(jobs):
+    arms = d2_arms()
+    res = F.run([(("D2", nm, k), d2_cfg(sc, ov, k, sd)) for nm, (sc, ov) in arms for k in D2KINDS for sd in TUNE], jobs)
+    M = {nm: d2_metrics(res, nm) for nm, _ in arms}
+    base = M["c-cp median (base)"]
+    rows = []
+    for nm, (sc, ov) in arms:
+        m = M[nm]
+        cap = m["cap"]
+        worst = max(max(m[f"favour f={f:g} mid"][0], m[f"favour f={f:g} exit"][0]) for f in FAV)
+        hold = worst <= 1.2 * cap
+        cost_ok = (m["static"][0] <= base["static"][0] + 0.2) and (m["drop"][0] <= base["drop"][0] + 0.2)
+        k = ov.get("mom_k", 1)
+        ao = overhead(100, 1000, k)
+        r = {"setting": nm, "k": k, "ρ̂ floor": ov.get("rho_floor", 0.02), "static σ=0.67 (%)": cell(m["static"]), "drop 30–60 (%)": cell(m["drop"])}
+        for f in FAV:
+            r[f"favour f={f:g} mid/exit (%)"] = f"{m[f'favour f={f:g} mid'][0]:.2f} / {m[f'favour f={f:g} exit'][0]:.2f}"
+        r["geo +50 ms mid/exit (%)"] = f"{m['geo mid'][0]:.2f} / {m['geo exit'][0]:.2f}"
+        r["no attack mid/exit (%)"] = f"{m['none mid'][0]:.2f} / {m['none exit'][0]:.2f}"
+        r["attacker capacity (%)"] = f"{cap:.2f}"
+        r["worst favour share (%)"] = round(worst, 2)
+        r["holds"] = hold
+        r["cost ok"] = cost_ok
+        r["probe share sim (%)"] = cell(m["probe_share"], 3)
+        r["probe share real (%)"] = ao["network_share_pct"]
+        r["_score"] = (m["static"][0] + m["drop"][0]) / 2
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    cand = df[(df.setting != "c-cp median (base)") & df.holds & df["cost ok"]].sort_values(["k", "_score"])
+    contradiction = ""
+    if len(cand):
+        best = cand.iloc[0].setting
+    else:
+        c2 = df[(df.setting != "c-cp median (base)") & df["cost ok"]].sort_values(["worst favour share (%)", "k"])
+        if not len(c2):
+            c2 = df[df.setting != "c-cp median (base)"].sort_values(["worst favour share (%)", "k"])
+        best = c2.iloc[0].setting
+        contradiction = "NO setting holds the attacker at its capacity share for every f within the cost limit; fallback rule applied."
+    spec = dict(arms)[best]
+    print("D2 rule:", D2_RULE)
+    print("D2 choice:", best, contradiction)
+    save("tab_d2_mom", df.drop(columns=["_score"]))
+    set_state(d2_best=best, d2_spec=list(spec), d2_rule=D2_RULE, d2_contradiction=contradiction)
+    md = ["# D2: median-of-means against favour-new (tuning seeds 1000–1002, consensus guards as in N1/N2)\n",
+          f"Rule (fixed before the run): {D2_RULE}\n", f"**Choice: {best}.** {contradiction}\n",
+          "Each member takes k probe slots per relay per window (each with the B_c = 1000 allocation q(u)), averages the "
+          "raw geo-corrected residuals of the readings that arrive, and forms ρ̂ and its log from the average. "
+          "Probe load grows linearly in k.\n", md_table(df.drop(columns=["_score"]))]
+    open(os.path.join(OUT, "D2_REPORT.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+
+
+def d2_spec():
+    st = state()
+    if "d2_spec" in st:
+        return tuple(st["d2_spec"])
+    raise SystemExit("run D2 first")
+
+
+# ---------------------------------------------------------------------------------------------- D3
+def bc_for(n):
+    return int(round(1000 * n / N654))
+
+
+def d3_cfgs(sizes=(1500, 3000), seeds=(3000, 3001, 3002)):
+    sc, ov = d2_spec()
+    out = []
+    for n in sizes:
+        scale, sov = O.scale_ov(n)
+        arms = [("D2, B_c = 1000", sc, {"ours": ov}, {}), (f"D2, B_c = {bc_for(n)} (∝ pool)", sc, {"ours": dict(ov, cp_budget=bc_for(n))}, {}),
+                ("FlashFlow, own guards", "flashflow", {}, X.OWN)]
+        for nm, s_, o, extra in arms:
+            for sd in seeds:
+                out.append((("D3", n, nm, "static"), F.build(scale, E.base(R4H, latency=False), sov, F.S067, o, extra, seed=sd, scheme=s_)))
+                out.append((("D3", n, nm, "drop"), F.build(scale, E.base(R2H, latency=False), sov, F.S067, F.STEPC, o, extra, seed=sd, scheme=s_)))
+    return out
+
+
+def d3_run(jobs):
+    res = F.run(d3_cfgs(), jobs)
+    sc, ov = d2_spec()
+    k = ov.get("mom_k", 1)
+    rows = []
+    for (_, n, nm, kind) in sorted({k_[:3] + ("static",) for k_ in res}, key=str):
+        st_ = res.get(("D3", n, nm, "static"), [])
+        dr_ = res.get(("D3", n, nm, "drop"), [])
+        rows.append({"relays": n, "scheme": nm, "static σ=0.67 (%)": cell(ms([100 * F.h34(o["excess"]) for o in st_])),
+                     "30–60 min after drop (%)": cell(ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in dr_])),
+                     "recovered": X.summarize(dr_, "drop").get("recovered", "–") if dr_ else "–"})
+    df = pd.DataFrame(rows)
+    save("tab_d3_scaling", df)
+    ao = pd.DataFrame([dict(setting=f"9,357 relays, B_c = {bc_for(9357)} (∝ pool), k = {k}", **overhead(100, bc_for(9357), k)),
+                       dict(setting=f"B_c = 1000, k = {k}", **overhead(100, 1000, k)),
+                       dict(setting="c-cp median (B_c = 1000, k = 1)", **overhead(100, 1000, 1))])
+    save("tab_d3_overhead", ao)
+    md = ["# D3: B_c proportional to pool size (seeds 3000–3002)\n",
+          f"B_c = 1000 × n / 654 (c = 1000/654 ≈ 1.53 per relay; the exit pool scales in proportion), with the D2 setting ({state()['d2_best']}).\n",
+          md_table(df), "\n## Analytic real-network overhead (2026-10-02 consensus; at 9,357 relays the B_c ∝ pool rule gives "
+          f"B_c = {bc_for(9357)})\n", md_table(ao)]
+    open(os.path.join(OUT, "D3_REPORT.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+
+
+# ---------------------------------------------------------------------------------------------- D4
+D4_ARMS = [("SWITCH, guards never expire", F.SWITCH, None), ("SWITCH, guards rotate every 4 h", F.SWITCH, 4 * R1H),
+           ("SWITCH, guards rotate every 1 h", F.SWITCH, R1H), ("static capacity, guards never expire", {}, None)]
+
+
+def d4_cfgs():
+    sc, ov = BASE
+    out = []
+    for nm, cap, life in D4_ARMS:
+        cl = {"clients": {"guard_lifetime_rounds": life}} if life else {}
+        for sd in range(3000, 3005):
+            out.append((("D4", nm), F.build(SC, E.base(R24H, latency=False), cap, F.S067, cl, {"ours": dict(ov, pos_log=True)}, seed=sd, scheme=sc)))
+    for nm, cap, life in D4_ARMS[:2]:
+        cl = {"clients": {"guard_lifetime_rounds": life}} if life else {}
+        for sd in range(3000, 3005):
+            out.append((("D4ff", nm), F.build(SC, E.base(R24H, latency=False), cap, F.S067, cl, X.OWN, seed=sd, scheme="flashflow")))
+    return out
+
+
+def d4_run(jobs):
+    res = F.run(d4_cfgs(), jobs)
+    rows, srows = [], []
+    for tag in ("D4", "D4ff"):
+        for nm, *_ in D4_ARMS:
+            os_ = res.get((tag, nm), [])
+            if not os_:
+                continue
+            lab = ("c-cp median, " if tag == "D4" else "FlashFlow (own guards), ") + nm
+            r = {"run": lab}
+            for h in range(0, 24, 3):
+                r[f"{h}–{h + 3} h"] = cell(ms([100 * np.nanmean(o["excess"][h * R1H:(h + 3) * R1H]) for o in os_]))
+            rows.append(r)
+            if tag == "D4":
+                W = R1H // 15        # windows per hour
+                for h0, h1 in ((0, 3), (3, 6), (9, 12), (21, 24)):
+                    sl = slice(h0 * W, h1 * W)
+                    srows.append({"run": nm, "hours": f"{h0}–{h1}",
+                                  "excess (window avg, %)": cell(ms([100 * np.nanmean(o["pos_excess"][sl]) for o in os_])),
+                                  "middle: water-fill middles (%)": cell(ms([100 * np.nanmean(o["pos_mid"][sl]) for o in os_])),
+                                  "exit: water-fill exits (%)": cell(ms([100 * np.nanmean(o["pos_exit"][sl]) for o in os_])),
+                                  "probe load (%)": cell(ms([100 * np.nanmean(o["pos_dummy"][sl]) for o in os_])),
+                                  "TV(middle ref, optimum)": cell(ms([np.nanmean(o["tv_opt_mid"][sl]) for o in os_]), 3),
+                                  "TV(exit ref, optimum)": cell(ms([np.nanmean(o["tv_opt_exit"][sl]) for o in os_]), 3),
+                                  "TV(pool load, optimum)": cell(ms([np.nanmean(o["tv_opt_pool"][sl]) for o in os_]), 3)})
+    df, sp = pd.DataFrame(rows), pd.DataFrame(srows)
+    save("tab_d4_24h", df)
+    save("tab_d4_split", sp)
+    md = ["# D4: 24-h drift diagnosis (c-cp median, σ = 0.67, seeds 3000–3004; no fix)\n",
+          "Excess by 3-h block (%):\n", md_table(df),
+          "\n## Excess split by position and distance to the optimum (window averages)\n",
+          "'middle' = cost removed by water-filling the middle load given the actual guard, exit and probe loads (over F*); "
+          "'exit' likewise for exits; the two are counterfactuals and need not add up to the total.\n", md_table(sp)]
+    open(os.path.join(OUT, "D4_REPORT.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+    return res
+
+
+# ---------------------------------------------------------------------------------------------- D5
+def psi_stats(os_):
+    out = {}
+    for pos in ("mid", "exit"):
+        ps = [o[f"psi_{pos}"] for o in os_ if f"psi_{pos}" in o]
+        if ps:
+            d = np.concatenate([p[:, 1] - p[:, 0] for p in ps])
+            rel = np.concatenate([(p[:, 1] - p[:, 0]) / np.abs(p[:, 0]) for p in ps])
+            out[f"Ψ rises ({pos}) (% of updates)"] = 100 * float(np.mean(d > 0))
+            out[f"median relative change ({pos})"] = float(np.median(rel))
+            out[f"rises after hour 1 ({pos}) (%)"] = 100 * float(np.mean(np.concatenate([(p[R1H // 15:, 1] - p[R1H // 15:, 0]) > 0 for p in ps])))
+    return out
+
+
+def d5_report(d4res, d6res):
+    rows = []
+    for lab, os_ in [("D6 static σ=0.67 (own guards, headline)", d6res.get("own_static", [])),
+                     ("D6 static σ=0 (own guards, headline)", d6res.get("own_static0", []))] + \
+                    [(f"D4 24 h: {nm}", d4res.get(("D4", nm), [])) for nm, *_ in D4_ARMS]:
+        if not os_:
+            continue
+        r = {"runs": lab, "n": len(os_)}
+        r.update({k: round(v, 4) for k, v in psi_stats(os_).items()})
+        if "tv_opt_mid" in os_[0]:
+            W = R1H // 15
+            sl = slice(3 * W, 4 * W)
+            for k in ("tv_opt_mid", "tv_opt_exit", "tv_opt_pool"):
+                r[k.replace("tv_opt_", "TV to optimum, ") + " (h3–4)"] = cell(ms([np.nanmean(o[k][sl]) for o in os_]), 3)
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    save("tab_d5_theory", df)
+    return df
+
+
+# ---------------------------------------------------------------------------------------------- D6
+GAMES6 = X.GAMEC + [(f"favour-new f={f:g}", {"kind": "favor_new", "frac": 0.05, "favor_f": f}) for f in FAV] + \
+         [("geo spoof +50 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0}),
+          ("geo spoof +100 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 100.0}),
+          ("none (fair share)", {"kind": "passive", "frac": 0.05})]
+CAP6 = [("honest", {"beta_ch": 0.0}), ("persistent", {"byz_strategy": "persistent"}), ("bait-and-switch", {"byz_strategy": "bait_switch"}),
+        ("extreme β=0.2", {"byz_strategy": "extreme"}), ("extreme β=0.3", {"byz_strategy": "extreme", "beta_ch": 0.3})]
+
+
+def d6_spec():
+    sc, ov = d2_spec()
+    return sc, dict(ov, cp_budget=bc_for(N654))     # D3 rule: B_c = 1000 × n/654 (= 1000 at 654 relays)
+
+
+def d6_headline():
+    return state().get("d6_emu", "iii")
+
+
+def d6_cfgs(jobs):
+    sc, ov = d6_spec()
+    tag = "D6"
+    out = []
+    for lab, sg in F.SIGMAS:
+        for sd in SEEDS:
+            o = dict(ov, list_log=True) if lab == "0.67" else dict(ov)
+            out.append(((tag, "eff", lab), F.build(SC, E.base(R4H), {"directory": {"mismatch_sigma": sg}}, LATE, {"ours": o}, seed=sd, scheme=sc)))
+    for cond, c_ in (("drop", {**F.STEPC, **F.S067}), ("switch", {**F.SWITCH, **F.S067})):
+        out += [((tag, cond), F.build(SC, E.base(latency=False), c_, {"ours": ov}, seed=sd, scheme=sc)) for sd in SEEDS]
+    for beta in (0.0, 0.2):
+        out += [((tag, "long", beta), F.build(SC, E.base(R12H, latency=False), F.SWITCH, F.S067, {"adversary": dict(ADV_CAP, beta_ch=beta)},
+                                              {"ours": dict(ov, drift_log=True)}, seed=sd, scheme=sc)) for sd in SEEDS]
+    for st_, sov in CAP6:
+        out += [((tag, "cap", st_), F.build(SC, E.base(R6H, latency=False), F.S067, {"adversary": dict(ADV_CAP, **sov)},
+                                            {"ours": dict(ov, capture_log=True, drift_log=True)}, seed=sd, scheme=sc)) for sd in SEEDS]
+    for n in E.CLUSTER:
+        out += [((tag, "mf", n), F.build(SC, E.base(R4H, latency=False), F.S067, {"adversary": {"kind": "mirageflow", "frac": 0.05, "cluster_n": n}},
+                                         {"ours": ov}, seed=sd, scheme=sc)) for sd in SEEDS]
+    for nm, adv in GAMES6:
+        out += [((tag, "game", nm), F.build(SC, E.base(R4H, latency=False), F.S067, {"adversary": adv}, {"ours": dict(ov, att_lat_log=True)},
+                                            seed=sd, scheme=sc)) for sd in SEEDS]
+    conds = ["σ=0", "σ=0.25", "σ=0.5", "σ=0.67", "switch", "drop"]
+    for emu in ("iii", "i"):
+        out += own_runs(f"D6own-{emu}", [(f"own ({emu})", sc, dict(ov, pos_log=True), emu)], SEEDS, jobs, conds)
+    out += ff_cfgs("D6ff", conds, SEEDS)
+    return out
+
+
+def d6_run(jobs):
+    from . import fix_report as R
+    sc, ov = d6_spec()
+    res = F.run(d6_cfgs(jobs), jobs)
+    common.CACHE = CACHE_FIX
+    s0 = F.run(X.s0_cfgs(), jobs)
+    common.CACHE = os.path.join(common.RESULTS, "cache_r3")
+    conds = ["σ=0", "σ=0.25", "σ=0.5", "σ=0.67", "switch", "drop"]
+    head = d6_headline()
+    other = "i" if head == "iii" else "iii"
+    md = [f"# D6: full suite for the final version\n", f"Spec: `{sc}` + `{ov}`\n",
+          f"= c-cp median + D2 ({state().get('d2_best')}) + D3 (B_c = 1000 × n/654).\n",
+          f"**Headline guard emulation: ({head}) {GUARD_EMU[head]}.** The other emulation, ({other}) {GUARD_EMU[other]}, is reported "
+          f"next to it.\n"]
+    S = {}
+    for emu in (head, other):
+        for c in conds:
+            S[(emu, c)] = summ(res.get((f"D6own-{emu}", f"own ({emu})", c), []), c)
+    FF = {c: summ(res.get(("D6ff", "flashflow", c), []), c) for c in conds}
+    rows = []
+    for emu in (head, other):
+        r = {"scheme": f"Final, own guards ({emu}){' — headline' if emu == head else ''}"}
+        for c in conds:
+            r[c] = cell(S[(emu, c)].get("excess"))
+        r["recovery (min) [seeds]"] = f"{cell(S[(emu, 'drop')].get('recovery'))} [{S[(emu, 'drop')].get('recovered', '–')}]"
+        rows.append(r)
+    r = {"scheme": "FlashFlow, own guards (rerun, this round)"}
+    for c in conds:
+        r[c] = cell(FF[c].get("excess"))
+    r["recovery (min) [seeds]"] = f"{cell(FF['drop'].get('recovery'))} [{FF['drop'].get('recovered', '–')}]"
+    rows.append(r)
+    for k, lab in (("peerflow", "PeerFlow, own guards (fix round)"), ("sbws", "Tor (sbws), own guards (fix round)")):
+        r = {"scheme": lab}
+        for c, (s_, _) in zip(conds[:4], F.SIGMAS):
+            r[c] = cell(ms([100 * F.h34(o["excess"]) for o in s0.get(("S0", "eff", s_, k), [])]))
+        r["switch"] = cell(ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in s0.get(("S0", "switch", k), [])]))
+        r["drop"] = cell(ms([100 * float(np.nanmean(o["excess"][STEP + 180:STEP + 360])) for o in s0.get(("S0", "drop", k), [])]))
+        rows.append(r)
+    eff = pd.DataFrame(rows).fillna("")
+    save("tab_d6_efficiency_own_guards", eff)
+    md += ["## Efficiency, guards from each scheme's own weights (excess %, hours 3–4; switching from 30 min; drop 30–60 min)\n", md_table(eff)]
+    # significance of excess vs FlashFlow
+    sig = []
+    for c in conds:
+        d, p = paired(S[(head, c)].get("_seeds", {}), FF[c].get("_seeds", {}))
+        sig.append({"condition": c, "Final − FlashFlow (pp)": f"{d:+.2f}", "paired p": f"{p:.3f}"})
+    md += ["\nPaired t-test, headline vs FlashFlow (own guards), seeds 3000–3009:\n", md_table(pd.DataFrame(sig))]
+    # consensus guards
+    rows = []
+    for lab, sg in F.SIGMAS:
+        os_ = res.get(("D6", "eff", lab), [])
+        rows.append({"sigma": lab, "Final, consensus guards": cell(ms([100 * F.h34(o["excess"]) for o in os_]))})
+    md += ["\n## Efficiency with consensus guards (secondary)\n", md_table(pd.DataFrame(rows))]
+    # RTT
+    rr = []
+    for emu in (head, other):
+        for c in ("σ=0", "σ=0.67"):
+            mine, ff = S[(emu, c)], FF[c]
+            r = {"guards": f"({emu})", "sigma": c}
+            for tag in ("whole", "h3-4"):
+                for q in ("p50", "p90"):
+                    d, p = paired(mine.get(f"_{q} {tag}", {}), ff.get(f"_{q} {tag}", {}))
+                    r[f"{q} {tag}: ours / FF (s)"] = f"{cell(mine.get(f'{q} {tag}'))} / {cell(ff.get(f'{q} {tag}'))}"
+                    r[f"{q} {tag} diff"] = f"{1000 * d:+.0f} ms, p = {p:.3f}{' *' if p < 0.05 else ''}"
+                d, p = paired(mine.get(f"_over {tag}", {}), ff.get(f"_over {tag}", {}))
+                r[f"overloaded {tag}: ours / FF (%)"] = f"{cell(mine.get(f'overloaded {tag}'))} / {cell(ff.get(f'overloaded {tag}'))}"
+                r[f"overloaded {tag} diff"] = f"{d:+.2f} pp, p = {p:.3f}{' *' if p < 0.05 else ''}"
+            rr.append(r)
+    rtt = pd.DataFrame(rr)
+    save("tab_d6_rtt_vs_flashflow", rtt)
+    md += ["\n## Circuit RTT vs FlashFlow (both own guards; paired t-test over seeds; * = p < 0.05; overloaded = RTT > 25 s)\n", md_table(rtt)]
+    # dynamics (consensus guards)
+    d = res.get(("D6", "drop"), [])
+    s_ = X.summarize(d, "drop")
+    dyn = pd.DataFrame([{"30–60 min after drop (%)": cell(s_["excess"]), "recovery (min) [seeds]": f"{cell(s_['recovery'])} [{s_['recovered']}]",
+                         "hourly switching (%)": cell(ms([100 * float(np.nanmean(o["excess"][R1H // 2:])) for o in res.get(("D6", "switch"), [])]))}])
+    md += ["\n## Drop and switching (consensus guards)\n", md_table(dyn)]
+    lng, dr = [], []
+    for beta in (0.0, 0.2):
+        os_ = res.get(("D6", "long", beta), [])
+        r = {"dishonest": beta}
+        for h in (0, 3, 6, 9):
+            r[f"{h}–{h + 3} h"] = cell(ms([100 * np.nanmean(o["excess"][h * R1H:(h + 3) * R1H]) for o in os_]))
+        lng.append(r)
+        for o in os_:
+            x = R.drift_check(o)
+            if x:
+                dr.append(dict(run=f"12 h β={beta}", seed=o["cfg"]["seed"], **x))
+    md += ["\n## 12-hour runs (excess %)\n", md_table(pd.DataFrame(lng))]
+    hon = {o["cfg"]["seed"]: o for o in res.get(("D6", "cap", "honest"), [])}
+    cap = []
+    for st_, _ in CAP6:
+        os_ = res.get(("D6", "cap", st_), [])
+        r = {"strategy": st_ + (" (unprojected)" if st_.startswith("extreme") else ""),
+             "share h1–6 (%)": cell(ms([F.share(o, slice(R1H, None)) for o in os_])),
+             "excess (%)": cell(ms([100 * float(np.nanmean(o["excess"][R1H:])) for o in os_]))}
+        if st_ != "honest":
+            dec = [R.decompose_lemma(o, hon[o["cfg"]["seed"]], 0.0) for o in os_ if o["cfg"]["seed"] in hon]
+            r["Thm 6.4 violated"] = f"{sum(bool(np.any(x['lhs'] > x['bound'])) for x in dec)}/{len(dec)}"
+            if dec and all("bound_lemma" in x for x in dec):
+                r["lemma-corrected bound violated"] = f"{sum(bool(np.any(x['lhs'] > x['bound_lemma'])) for x in dec)}/{len(dec)}"
+        for o in os_:
+            x = R.drift_check(o)
+            if x:
+                dr.append(dict(run=f"capture {st_}", seed=o["cfg"]["seed"], **x))
+        cap.append(r)
+    capdf = pd.DataFrame(cap).fillna("")
+    save("tab_d6_capture", capdf)
+    md += ["\n## Capture by dishonest choosers (6 h; β = 0.2 unless stated; accomplices' capacity ≈ 9.94 %)\n", md_table(capdf)]
+    mf = pd.DataFrame([{"cluster n": n, "attacker share (%)": cell(ms([F.share(o, slice(3 * R1H, R4H)) for o in res.get(("D6", "mf", n), [])]))}
+                       for n in E.CLUSTER])
+    md += ["\n## MirageFlow (attacker capacity 4.97 %)\n", md_table(mf)]
+    gm = []
+    for gn, _ in GAMES6:
+        os_ = res.get(("D6", "game", gn), [])
+        gm.append({"attack": gn, "middle share (%)": cell(ms([100 * np.nanmean(o["att_mid"][3 * R1H:]) for o in os_])),
+                   "exit share (%)": cell(ms([100 * np.nanmean(o["att_exit"][3 * R1H:]) for o in os_])),
+                   "excess (%)": cell(ms([100 * F.h34(o["excess"]) for o in os_])),
+                   "users' queueing at attacker (ms)": cell(ms([1000 * R.tail_mean(o["userlat_A"]) for o in os_])) if os_ and "userlat_A" in os_[0] else "–"})
+    gmdf = pd.DataFrame(gm)
+    save("tab_d6_gaming", gmdf)
+    md += ["\n## Gaming (5 % of capacity adversarial)\n", md_table(gmdf)]
+    e67 = res.get(("D6", "eff", "0.67"), [])
+    if e67 and "guess" in e67[0]:
+        gd = pd.DataFrame([{"linked circuits": n, "guard guessed (%)": cell(ms([100 * o["guess"].loc[n, "top1"] for o in e67])),
+                            "Tor (%)": f"{100 * np.mean([o['guess'].loc[n, 'vanilla_top1'] for o in e67]):.2f}"} for n in (10, 50, 200, 1000)])
+        md += ["\n## Guard discovery (σ = 0.67, consensus guards)\n", md_table(gd)]
+    k = ov.get("mom_k", 1)
+    ovh = pd.DataFrame([dict(setting="654 relays (simulated)", **{"probe share of simulated traffic (%)": cell(ms([100 * o["probe_frac"] for o in e67]), 3)}),
+                        dict(setting=f"real network, B_c = 1000, k = {k}", **overhead(100, 1000, k)),
+                        dict(setting=f"real network, 9,357 relays, B_c = {bc_for(9357)} (∝ pool), k = {k}", **overhead(100, bc_for(9357), k))]).fillna("")
+    save("tab_d6_overhead", ovh)
+    md += ["\n## Overhead\n", md_table(ovh)]
+    if os.path.exists(os.path.join(OUT, "tab_d3_scaling.csv")):
+        md += ["\n## Scaling (from D3, seeds 3000–3002, consensus guards for Ours)\n", md_table(pd.read_csv(os.path.join(OUT, "tab_d3_scaling.csv")))]
+    if dr:
+        d = pd.DataFrame(dr)
+        agg = d.groupby("run", sort=False).agg(seeds=("seed", "size"), step_viol_seeds_A=("step_viol_any_A", "sum"),
+                                                cum_ratio_max_A=("cum_ratio_max_A", "max"), step_viol_seeds_rand=("step_viol_any_rand", "sum"),
+                                                cum_ratio_max_rand=("cum_ratio_max_rand", "max"), maj_fail_frac=("maj_fail_frac", "max"),
+                                                hon_seats_min=("hon_seats_min", "min")).reset_index()
+        save("tab_d6_drift", agg)
+        md += ["\n## Drift-lemma check (median aggregate)\n", md_table(agg.round(4))]
+    # D5 on the headline static runs
+    d5in = {"own_static": res.get((f"D6own-{head}", f"own ({head})", "σ=0.67"), []),
+            "own_static0": res.get((f"D6own-{head}", f"own ({head})", "σ=0"), [])}
+    with open(os.path.join(OUT, "D6_REPORT.md"), "w") as f:
+        f.write("\n".join(md) + "\n")
+    print("\n".join(md))
+    return d5in
+
+
+# ---------------------------------------------------------------------------------------------- D7
+def d7_run(jobs):
+    sc, ov = d6_spec()
+    arms = [("Final (probes)", (sc, ov)), ("Final, users' circuits (no probes)", (sc, dict(ov, feedback="users")))]
+    res = F.run([(("D2", nm, k), d2_cfg(s_, o, k, sd)) for nm, (s_, o) in arms for k in D2KINDS for sd in TUNE], jobs)
+    rows = []
+    for nm, _ in arms:
+        m = d2_metrics(res, nm)
+        r = {"version": nm, "static σ=0.67 (%)": cell(m["static"]), "drop 30–60 (%)": cell(m["drop"])}
+        for f in FAV:
+            r[f"favour f={f:g} mid/exit (%)"] = f"{m[f'favour f={f:g} mid'][0]:.2f} / {m[f'favour f={f:g} exit'][0]:.2f}"
+        r["geo +50 ms mid/exit (%)"] = f"{m['geo mid'][0]:.2f} / {m['geo exit'][0]:.2f}"
+        r["probe share sim (%)"] = cell(m["probe_share"], 3)
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    save("tab_d7_users", df)
+    md = ["# D7 (EXPLORATORY, tuning seeds 1000–1002): users' own circuits as feedback\n",
+          "**Requires a measurement primitive Tor does not have**: a relay that chooses a circuit's next hop would have to time "
+          "that circuit's cells through the rest of the path (see shadow/DELTA_AGENT_PROMPT_4.md). Not a deployable result.\n",
+          md_table(df)]
+    open(os.path.join(OUT, "D7_REPORT.md"), "w").write("\n".join(md))
+    print("\n".join(md))
+
+
+# ---------------------------------------------------------------------------------------------- estimate
+def estimate(jobs=11):
+    """Single-core seconds per run measured in the overnight round (ours_c1 at 654 relays: 4 h ≈ 30 s, 12 h ≈ 87 s,
+    24 h ≈ 176 s; 3,000 relays 4 h ≈ 130 s; FlashFlow ≈ 1/3 of that); median-of-means with k slots multiplies the
+    probe work, assumed ≈ (1 + 0.15 (k − 1)) of the runtime."""
+    s4, s12, s24 = 30.0, 87.0, 176.0
+    d0 = 11 * s4
+    d1 = 10 * (2 * s4 + s12) + 7 * 10 * s4 + 10 * s4 / 3
+    d2 = 13 * 3 * 7 * s4 * 1.4
+    d3 = 3 * 2 * (60 + 130) * 1.6 * 2
+    d4 = 20 * s24 * 1.1 + 10 * s24 / 3
+    d6 = (40 + 20 + 20 * 3 + 50 * 1.5 + 50 + 100) * s4 * 1.5 + 2 * (40 * s12 + 60 * s4) * 1.5 + 60 * s4 / 3
+    d7 = 2 * 7 * 3 * s4 * 1.5
+    tot = {"D0": d0, "D1": d1, "D2": d2, "D3": d3, "D4": d4, "D6": d6, "D7": d7}
+    for k, v in tot.items():
+        print(f"  {k}: ≈ {v / jobs / 60:.0f} min")
+    print(f"  total ≈ {sum(tot.values()) / jobs / 3600:.1f} h on {jobs} workers (+ reports)")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--item", required=True)
+    ap.add_argument("--jobs", type=int, default=11)
+    a = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True)
+    it = a.item
+    if it == "estimate":
+        estimate(a.jobs)
+    elif it == "D0":
+        ok = d0_check(a.jobs)
+        print("D0 non-regression:", "ALL IDENTICAL" if ok else "MISMATCH")
+    elif it == "D1":
+        d1_run(a.jobs)
+    elif it == "D2":
+        d2_run(a.jobs)
+    elif it == "D3":
+        d3_run(a.jobs)
+    elif it == "D4":
+        d4_run(a.jobs)
+    elif it == "D6":
+        d5in = d6_run(a.jobs)
+        d4res = F.run(d4_cfgs(), a.jobs)
+        df = d5_report(d4res, d5in)
+        print(df.to_string(index=False))
+    elif it == "D7":
+        d7_run(a.jobs)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+cache,scheme,committee_probe,aggregate,loss,latency,identical
+cache_overnight,ours_c1,True,trimmed_mean,logutil,True,True
+cache_overnight,ours_c1,True,median,logutil,True,True
+cache_overnight,ours_c1,True,median,,False,True
+cache_overnight,ours_c1,True,trimmed_mean,logutil,False,True
+cache_fix,ours_c1,,,,False,True
+cache_fix,ours_a,,,,False,True
+cache_fix,sbws,,,,True,True
+cache_fix,ours_c1,,,,True,True
+cache_final,ours_a,,,,False,True
+cache_final,vanilla,,,,False,True
+cache_final,ours_a,,,,True,True

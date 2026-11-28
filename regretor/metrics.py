@@ -139,6 +139,8 @@ class Recorder:
         self.rho_hist = np.zeros(len(RHO_EDGES) - 1)  # capacity-weighted histogram of per-round fullness
         self.n_snap = 0
         self.lat_hist = np.zeros(LAT_BINS)
+        self.lat_from = cfg["metrics"].get("lat_hist_from")   # opt-in: a second histogram from this round on
+        self.lat_hist_late = np.zeros(LAT_BINS)
         # per-country latency: top 15 countries by users, then "other"
         self.top_cc = np.arange(min(15, env.n_countries))
         self.cc_map = np.full(env.n_countries, len(self.top_cc))
@@ -187,6 +189,8 @@ class Recorder:
         out["rho_hist"] = self.rho_hist
         out["lat_hist"] = self.lat_hist
         out["lat_hist_cc"] = self.lat_hist_cc
+        if self.lat_from is not None:
+            out["lat_hist_late"] = self.lat_hist_late
         out["mi_exit"] = mutual_info_bits(self.mi_exit)
         out["mi_guard"] = mutual_info_bits(self.mi_guard)
         out["mi_chain"] = mutual_info_bits(self.mi_chain)

@@ -6,7 +6,7 @@ import numpy as np
 
 from .env import Env
 from .geo import prop_latency_s
-from .metrics import Recorder, fullness_spread, per_hop_slowdown, queue_delay_s, social_cost
+from .metrics import Recorder, fullness_spread, lat_bin, per_hop_slowdown, queue_delay_s, social_cost
 from .waterfill import optimum
 
 
@@ -175,6 +175,8 @@ class Sim:
                 S["lat_mean"][t] = lat.mean()
                 if lat_on:
                     rec.latency(lat, m.loc)
+                    if rec.lat_from is not None and t >= rec.lat_from:
+                        rec.lat_hist_late += np.bincount(lat_bin(lat), minlength=len(rec.lat_hist_late))
             if mi_on:
                 rec.leakage(m.loc, m.guard, mids, exits, n)
             h = t // rec.H

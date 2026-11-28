@@ -232,6 +232,20 @@ class PaperRegreTor(Scheme):
         self.att_lat = bool(pc.get("att_lat_log", False))
         self.ref_avg = np.zeros(env.n) if pc.get("ref_avg_log", False) else None
         self.n_ref_avg = 0
+        self.ref_avg_from = int(pc.get("ref_avg_from", 0))   # opt-in: average the middle reference from this round on
+        # ---- round-3 opt-in keys (absent: old behaviour, bit for bit)
+        self.mom_k = pc.get("mom_k")                         # median-of-means: k probe slots per member, relay and window
+        self.rho_floor = float(pc.get("rho_floor", 0.02))    # logutil: lower clip of ρ̂
+        self.rho_over = pc.get("rho_over")                   # logutil: ρ̂ > 1 for backlogged relays, None = off
+        self.load_from = pc.get("load_log_from")             # per-relay load split (guard/middle/exit) from this round on
+        if self.load_from is not None:
+            self._ld = {k: np.zeros(env.n) for k in ("gl", "ml", "el", "bg", "dummy", "rho", "over", "qd", "c")}
+            self._ld_n = 0
+        self.pos_log = bool(pc.get("pos_log", False))        # per-window position split, TV to the optimum, potential Ψ
+        if self.pos_log:
+            self._pl = {k: np.zeros(env.n) for k in ("gl", "ml", "el", "bg", "dummy")}
+            self._pl_n = 0
+        self._dummy_vec = None
         gw = pc.get("guard_weights")
         # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
         # guard weight), restricted to relays with the Guard flag
@@ -326,8 +340,15 @@ class PaperRegreTor(Scheme):
         """Draw this window's probes: Bernoulli(q(u)) per (honest chooser, relay), random round in window."""
         q = p.probe_q()
         hon = np.flatnonzero(~p.byz & (p.cp_seats > 0)) if self.cp else np.flatnonzero(~p.byz)
-        mask = self.rng_p.random((len(hon), p.m)) < q[None, :]
-        r, c = np.nonzero(mask)
+        if self.mom_k is not None:
+            # opt-in median-of-means: k independent probe slots per (member, successor), each taken with probability q
+            cnt = self.rng_p.binomial(int(self.mom_k), np.broadcast_to(q[None, :], (len(hon), p.m)))
+            r, c = np.nonzero(cnt)
+            k_ = cnt[r, c]
+            r, c = np.repeat(r, k_), np.repeat(c, k_)
+        else:
+            mask = self.rng_p.random((len(hon), p.m)) < q[None, :]
+            r, c = np.nonzero(mask)
         rows = hon[r]
         off = self.rng_p.integers(0, self.w, size=len(rows))
         o = np.argsort(off, kind="stable")
@@ -376,6 +397,7 @@ class PaperRegreTor(Scheme):
             self.dummy_last = (0.0, 0.0, 0.0)
             return None
         self.dummy_last = (0.0, float(load.sum()) * self.ps, 0.0)  # probe load = relays crossed × probe_size
+        self._dummy_vec = load * self.ps
         return load * self.ps
 
     def dummy_counts(self):
@@ -466,8 +488,7 @@ class PaperRegreTor(Scheme):
         divides by it). A failed probe reads ρ̂ = 1 on every hop."""
         d0 = self.base_s * float(self.pc.get("util_d0_mult", 1.0))
         geo = self.pc["probe_loss"] == "geo_residual"
-        def rh(qh):
-            return np.clip(1.0 - d0 / np.maximum(qh, d0), 0.0, 1.0)
+        rh = self._rho_hat
         qhu = qu + (2.0 * (self.rr[v, u] - self.rr_hat[v, u]) if geo else 0.0)
         ru = rh(qhu)
         re = None
@@ -486,10 +507,26 @@ class PaperRegreTor(Scheme):
             last = e if e is not None else u
             fail = A[last] & ~A[v]
         ru = np.where(fail, 1.0, ru)
+        if self.loss_kind == "logutil" and self.mom_k is not None:
+            # median-of-means: the member averages the raw geo-corrected residuals; ρ̂ is formed from the average
+            # (a failed probe counts as a residual of X_max, the cap of a delay reading)
+            return np.where(fail, self.X_max, np.maximum(qhu, 0.0)) * self.X_max
         if self.loss_kind == "logutil":
             return ru * self.X_max
         L = ru + (np.where(fail, 1.0, re) if re is not None else 0.0)
         return L * self.X_max
+
+    def _rho_hat(self, qh):
+        """Utilisation estimate from a geo-corrected queueing residual: clip(1 − d0/max(q̂, d0), 0, 1). With the opt-in
+        rho_over = T (s): a residual above the capped processor-sharing delay d0/(1−ρ_cap) is read as a backlog wait,
+        ρ̂ = 1 + (q̂ − d0/(1−ρ_cap))/T, capped at rho_over_cap (4)."""
+        d0 = self.base_s * float(self.pc.get("util_d0_mult", 1.0))
+        r = np.clip(1.0 - d0 / np.maximum(qh, d0), 0.0, 1.0)
+        if self.rho_over is None:
+            return r
+        dcap = d0 / (1.0 - self.rho_cap)
+        over = 1.0 + np.maximum(qh - dcap, 0.0) / float(self.rho_over)
+        return np.where(qh > dcap, np.minimum(over, float(self.pc.get("rho_over_cap", 4.0))), r)
 
     # ---------------------------------------------------------------- committee-only probing (opt-in)
     def _cp_draw(self, p):
@@ -514,8 +551,10 @@ class PaperRegreTor(Scheme):
         p.cp_arrived[0] += int((cnt[mem] > 0).sum())
         B = pc.get("cp_budget", 250)
         if self.loss_kind == "logutil":
+            if self.mom_k is not None:
+                X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
-            rho = np.clip(p.cp_rho, 0.02, 1.0)
+            rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
             rbar = np.nansum(rho * p.ref[None, :], 1, keepdims=True) / np.maximum(
                 np.sum(np.where(np.isnan(rho), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
             L = np.log(rho / rbar)
@@ -566,6 +605,8 @@ class PaperRegreTor(Scheme):
                     prop[byzm] = sk                         # extreme / bait-and-switch: unprojected
             p.prop = prop
             new, full = self._committee(p, seats=p.cp_seats)
+            if self.pos_log:
+                rec[f"psi_{p.name}"] = self._psi_pair(p, new)
             if pc.get("tv_log", False):
                 hon = mem
                 mean = prop[hon].mean(0) if hon.any() else p.ref
@@ -595,6 +636,28 @@ class PaperRegreTor(Scheme):
             p.rho_sum += obs.rho
             p.nr += 1
         self._round = t
+        if self.load_from is not None and t >= self.load_from:
+            L = self._ld
+            L["gl"] += self.sim.last_gl
+            L["ml"] += np.bincount(mids, minlength=self.env.n)
+            L["el"] += np.bincount(exits, minlength=self.env.n)
+            L["bg"] += self.env.bg
+            if self._dummy_vec is not None:
+                L["dummy"] += self._dummy_vec
+            L["rho"] += obs.rho
+            L["over"] += obs.rho > 1.0
+            L["qd"] += qd
+            L["c"] += obs.c
+            self._ld_n += 1
+        if self.pos_log:
+            L = self._pl
+            L["gl"] += self.sim.last_gl
+            L["ml"] += np.bincount(mids, minlength=self.env.n)
+            L["el"] += np.bincount(exits, minlength=self.env.n)
+            L["bg"] += self.env.bg
+            if self._dummy_vec is not None:
+                L["dummy"] += self._dummy_vec
+            self._pl_n += 1
         if self.geo_cap:
             h = t // self.gc_R
             if h != self.gc_hour:
@@ -932,7 +995,9 @@ class PaperRegreTor(Scheme):
                     self._capD = self._capH = 0
                 rec["excess_e_mean_mid"] = float(e[hon].mean())
             p._reset()
-        if self.ref_avg is not None:
+        if self.pos_log:
+            rec.update(self._pos_rec())
+        if self.ref_avg is not None and t >= self.ref_avg_from:
             self.ref_avg += self._mid_ref_full()
             self.n_ref_avg += 1
         if self.att_lat:
@@ -971,4 +1036,69 @@ class PaperRegreTor(Scheme):
             out[f"byz_{p.name}"] = p.byz
             out[f"colluders_{p.name}"] = p.su[p.colluder_cols]
         out["rr_ch_mid"] = None
+        if self.load_from is not None and self.wlog:
+            # stored in the last window record (slimmed pickles keep only the window log)
+            n = max(self._ld_n, 1)
+            ld = {k: v / n for k, v in self._ld.items()}
+            ld["gw"] = None if self.gw is None else self.gw.copy()
+            ld["wg"] = self.env.wg.copy()
+            ld["ref_mid"] = self._mid_ref_full()
+            self.wlog[-1]["load_log"] = ld
         return out
+
+    # ---------------------------------------------------------------- round-3 logs (opt-in)
+    def _psi(self, y, c):
+        rho = np.maximum(y / c, 1e-300)
+        return float(np.sum(c * (rho * np.log(rho) - rho)))
+
+    def _expected_loads(self, ref_mid, ref_ex):
+        env = self.env
+        gl = self.sim.last_gl
+        N = float(gl.sum())
+        y = gl + env.bg
+        ym = np.zeros(env.n); ym[self.mid.su] = ref_mid
+        ye = np.zeros(env.n); ye[self.ex.su] = ref_ex
+        return y + N * ym + N * ye
+
+    def _psi_pair(self, p, new):
+        """Ψ = Σ_u c_u (ρ_u ln ρ_u − ρ_u) at the expected loads before and after this position's reference update."""
+        c = self.env.c
+        before = self._expected_loads(self.mid.ref, self.ex.ref)
+        after = self._expected_loads(new, self.ex.ref) if p is self.mid else self._expected_loads(self.mid.ref, new)
+        return (self._psi(before, c), self._psi(after, c))
+
+    def _pos_rec(self):
+        """Window-average loads: excess split by position (water-fill one position, keep the other), the dummy share,
+        and TV distances between the references and the water-filling optimum given guard load."""
+        from ..waterfill import fill_level, optimum
+        env = self.env
+        n = max(self._pl_n, 1)
+        L = {k: v / n for k, v in self._pl.items()}
+        for v in self._pl.values():
+            v[:] = 0.0
+        self._pl_n = 0
+        c = env.c
+        gl, ml, el, bg, du = L["gl"], L["ml"], L["el"], L["bg"], L["dummy"]
+        N = float(ml.sum())
+        cost = lambda y: float(np.sum(y * y / c))
+        Fa = cost(gl + bg + ml + el + du)
+        xm_s, xe_s, Fs, _ = optimum(c, gl + bg, N, float(el.sum()), env.exit)
+        a = gl + bg + el + du
+        Lm = fill_level(a, c, N)
+        Fm = cost(a + np.maximum(0.0, Lm * c - a))
+        ex = env.exit
+        a2 = gl + bg + ml + du
+        Le = fill_level(a2[ex], c[ex], float(el.sum()))
+        y2 = a2.copy(); y2[ex] += np.maximum(0.0, Le * c[ex] - a2[ex])
+        Fe = cost(y2)
+        opt_pool = (xm_s + xe_s) / max((xm_s + xe_s).sum(), 1e-300)
+        ref_pool = np.zeros(env.n); ref_pool[self.mid.su] += self.mid.ref; ref_pool[self.ex.su] += self.ex.ref
+        ref_pool /= ref_pool.sum()
+        om = xm_s[self.mid.su] / max(xm_s.sum(), 1e-300)
+        oe = xe_s[self.ex.su] / max(xe_s.sum(), 1e-300)
+        return {"pos_excess": (Fa - Fs) / Fs, "pos_mid": (Fa - Fm) / Fs, "pos_exit": (Fa - Fe) / Fs,
+                "pos_dummy": (Fa - cost(gl + bg + ml + el)) / Fs,
+                "tv_opt_pool": 0.5 * float(np.abs(ref_pool - opt_pool).sum()),
+                "tv_opt_mid": 0.5 * float(np.abs(self.mid.ref - om).sum()),
+                "tv_opt_exit": 0.5 * float(np.abs(self.ex.ref - oe).sum()),
+                "psi_real": self._psi(gl + bg + ml + el + du, c)}

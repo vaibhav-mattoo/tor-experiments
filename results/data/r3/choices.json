@@ -1,0 +1,5 @@
+{
+ "d6_emu": "iii",
+ "d6_emu_why": "pre-registered before D1: the design's guard weight is a long (30-day) average of the middle reference in steady state; of the three emulations, the last 4 h of a 12-h warm-up excludes the start-up transient and averages longest, so it is the closest stand-in. (i) is reported next to it.",
+ "d2_rule": "hold: for every f in {0.2, 0.5, 0.8}, the attacker's mean middle AND exit share (hours 3-4) <= 1.2 x its capacity share; cost: static and 30-60-min-after-drop excess each <= base + 0.2 pp; among settings meeting both, the cheapest (lowest k, i.e. probe load), then the lowest mean of static and drop excess. If none holds the attacker, the setting with the lowest worst-case attacker share among those meeting the cost limit (reported as a contradiction)."
+}
