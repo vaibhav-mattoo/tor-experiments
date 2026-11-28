@@ -1,0 +1,9 @@
+reused 40 cached runs from earlier caches
+running 120 / 160 configs
+  done 20/120  3.9 min
+  done 40/120  7.0 min
+  done 60/120  8.3 min
+  done 80/120  8.7 min
+  done 100/120  9.0 min
+  done 120/120  9.2 min
+F2: 160 runs reduced
