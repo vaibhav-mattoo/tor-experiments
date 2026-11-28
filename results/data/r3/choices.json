@@ -2,7 +2,7 @@
  "d6_emu": "iii",
  "d6_emu_why": "pre-registered before D1: the design's guard weight is a long (30-day) average of the middle reference in steady state; of the three emulations, the last 4 h of a 12-h warm-up excludes the start-up transient and averages longest, so it is the closest stand-in. (i) is reported next to it.",
  "d2_rule": "hold: for every f in {0.2, 0.5, 0.8}, the attacker's mean middle AND exit share (hours 3-4) <= 1.2 x its capacity share; cost: static and 30-60-min-after-drop excess each <= base + 0.2 pp; among settings meeting both, the cheapest (lowest k, i.e. probe load), then the lowest mean of static and drop excess. If none holds the attacker, the setting with the lowest worst-case attacker share among those meeting the cost limit (reported as a contradiction).",
- "d2_best": "k=2, \u03c1\u0302 floor=0.02, real probe share",
+ "d2_best": "k=8, \u03c1\u0302 floor=0.02, real probe share (user decision)",
  "d2_spec": [
   "ours_c1",
   {
@@ -16,7 +16,7 @@
    "ref_period": 15,
    "loss": "logutil",
    "eta": 1.0,
-   "mom_k": 2,
+   "mom_k": 8,
    "rho_floor": 0.02,
    "probe_size": 0.003399604743083004
   }
@@ -41,5 +41,25 @@
   }
  ],
  "d2_scaled": true,
- "grouped_needed": false
+ "grouped_needed": false,
+ "d2_rule_choice": "k=2, \u03c1\u0302 floor=0.02, real probe share",
+ "d2_rule_spec": [
+  "ours_c1",
+  {
+   "probe_timing": "lifetime",
+   "committee_probe": true,
+   "cp_budget": 1000,
+   "committee_size": 100,
+   "ref_theta_guard": 0.25,
+   "ref_theta_middle": 0.25,
+   "aggregate_rule": "median",
+   "ref_period": 15,
+   "loss": "logutil",
+   "eta": 1.0,
+   "mom_k": 2,
+   "rho_floor": 0.02,
+   "probe_size": 0.003399604743083004
+  }
+ ],
+ "d2_override": "User decision after D2b: k = 8 instead of the rule's fallback k = 2. k = 8 is the only setting that holds favour-new at f = 0.8; its scaled cost (+0.20 pp static, +0.35 pp drop) exceeds the pre-registered 0.2 pp limit but is within the 0.5 pp threshold the user set for the grouped test."
 }

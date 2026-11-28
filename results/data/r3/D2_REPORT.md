@@ -48,3 +48,10 @@ k = 8 cost when scaled: static +0.20 pp, drop +0.35 pp -> within 0.5 pp; grouped
 | 2.0 | 0.36 | 0.49 | -0.05 | 0.14 | 0.047 |
 | 4.0 | 1.27 | 1.21 | 0.02 | 0.2 | 0.094 |
 | 8.0 | 3.11 | 2.75 | 0.2 | 0.35 | 0.188 |
+
+
+**Decision after D2b (user):** D6 uses **k = 8**, not the rule's fallback k = 2. This is a deviation from the pre-registered 0.2 pp cost limit:
+- **Why k = 8:** it is the only setting that holds favour-new at f = 0.8. The attacker gets 5.9 % / 5.3 % of middle / exit choices, against 5.2 % capacity.
+- **Cost, scaled to the real network's probe share:** +0.20 pp static and +0.35 pp after the drop. That is above the 0.2 pp limit but within the 0.5 pp threshold the user set for the grouped test, so grouped median-of-means (D2c) is not run.
+- **Probe load:** 0.19 % of real-network traffic.
+- **What the rule picked:** k = 2. It holds f = 0.5 but not f = 0.8 (99 % / 88 %).
