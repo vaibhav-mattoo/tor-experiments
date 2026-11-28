@@ -1,0 +1,22 @@
+version,half-life (windows),own guards,probe load 0.44 %,score,σ=0,σ=0.67,switch,drop
+(a) per-guard,10,False,False,9.45,5.61 ± 0.57,10.45 ± 1.52,12.73 ± 2.55,8.99 ± 3.87
+(a) per-guard,2,False,False,6.20,4.15 ± 0.03,5.13 ± 0.17,9.61 ± 1.78,5.91 ± 0.22
+(a) per-guard,5,False,False,7.91,5.16 ± 0.43,8.00 ± 0.69,11.84 ± 2.00,6.63 ± 0.45
+(a) per-guard,last reading,False,False,5.48,3.39 ± 0.03,3.72 ± 0.16,8.17 ± 1.78,6.64 ± 3.13
+(a) per-guard,last reading,False,True,4.42,2.21 ± 0.10,2.61 ± 0.17,6.98 ± 1.72,5.90 ± 4.31
+(a) per-guard,last reading,True,False,5.41,3.42 ± 0.09,3.53 ± 0.71,7.64 ± 2.69,7.04 ± 8.19
+(a) per-guard,last reading,True,True,4.21,2.26 ± 0.00,2.39 ± 0.29,6.36 ± 2.49,5.84 ± 6.96
+(b) shared middle,10,False,False,11.32,5.91 ± 0.56,14.36 ± 0.85,13.85 ± 1.96,11.17 ± 3.47
+(b) shared middle,2,False,False,6.57,4.13 ± 0.09,4.61 ± 0.02,10.26 ± 1.91,7.27 ± 1.09
+(b) shared middle,5,False,False,8.93,5.30 ± 0.17,9.36 ± 0.51,12.58 ± 1.50,8.47 ± 0.99
+(b) shared middle,last reading,False,False,6.14,3.37 ± 0.06,3.30 ± 0.28,8.33 ± 1.57,9.56 ± 12.11
+(b) shared middle,last reading,False,True,5.02,2.16 ± 0.08,2.19 ± 0.35,7.32 ± 1.50,8.40 ± 11.46
+(b) shared middle,last reading,True,False,6.38,3.35 ± 0.03,3.38 ± 0.45,7.79 ± 1.90,11.01 ± 19.29
+(b) shared middle,last reading,True,True,5.30,2.19 ± 0.02,2.27 ± 0.23,6.61 ± 2.02,10.12 ± 18.85
+(c) all shared,10,False,False,13.57,6.13 ± 0.70,15.60 ± 2.70,17.21 ± 10.66,15.35 ± 2.02
+(c) all shared,2,False,False,10.33,4.12 ± 0.53,10.66 ± 10.04,14.74 ± 9.25,11.82 ± 4.46
+(c) all shared,5,False,False,12.20,5.55 ± 0.50,13.80 ± 0.27,17.12 ± 8.29,12.32 ± 2.67
+(c) all shared,last reading,False,False,6.96,3.26 ± 0.06,3.12 ± 0.27,8.07 ± 1.88,13.40 ± 5.16
+(c) all shared,last reading,False,True,5.84,2.03 ± 0.04,2.03 ± 0.23,6.91 ± 1.61,12.38 ± 4.39
+(c) all shared,last reading,True,False,7.52,3.29 ± 0.05,3.29 ± 0.63,8.43 ± 5.77,15.08 ± 12.01
+(c) all shared,last reading,True,True,6.13,2.07 ± 0.07,2.16 ± 0.61,6.81 ± 3.43,13.48 ± 10.30
