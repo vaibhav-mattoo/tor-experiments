@@ -297,8 +297,7 @@ def n2_run(jobs):
     if loss != "delay":
         a_arms = [("(a)", ("ours_a", dict(A1, **lever()))),
                   (f"(a) loss={loss} η={best[1]['eta']}", ("ours_a", dict(A1, **lever(), loss=loss, eta=best[1]["eta"])))]
-        if loss == "logutil":
-            a_arms = a_arms[:1]   # logutil needs every successor's ρ̂ per chooser: not defined for per-guard sampled probing
+        # logutil on (a): each guard keeps its last ρ̂ per successor (sampled probing), one-step update from the reference
         res_a = F.run([(("N2a", nm, k), cfg(s_, o, k, sd)) for nm, (s_, o) in a_arms for k in N2K for sd in TUNE], jobs)
         for nm, _ in a_arms:
             rows.append((nm, metrics(res_a, ("N2a", nm), N2K)))

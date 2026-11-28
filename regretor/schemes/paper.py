@@ -788,7 +788,20 @@ class PaperRegreTor(Scheme):
                 p._reset()
                 continue
             # ---- loss estimates
-            if pc["feedback"] == "probes" and pc.get("estimator", "iw") == "baseline":
+            if self.loss_kind == "logutil":
+                # opt-in "logutil" for per-chooser lists: keep each chooser's last ρ̂ of every successor (neutral until
+                # first read); loss ln(ρ̂/ρ̄), ρ̄ the reference-weighted mean, ρ̂ clipped to [0.02, 1]; the update below is
+                # one step from the reference (not cumulative Hedge)
+                cnt = p.lcnt.reshape(C, mm)
+                Xr = np.divide(p.lsum.reshape(C, mm), cnt, out=np.full((C, mm), np.nan), where=cnt > 0) / self.X_max
+                if not hasattr(p, "rho_last"):
+                    p.rho_last = np.full((C, mm), np.nan)
+                p.rho_last = np.where(np.isnan(Xr), p.rho_last, Xr)
+                rho_ = np.clip(p.rho_last, 0.02, 1.0)
+                wref = np.where(np.isnan(rho_), 0.0, p.ref[None, :])
+                rbar = np.nansum(rho_ * p.ref[None, :], 1, keepdims=True) / np.maximum(wref.sum(1, keepdims=True), 1e-300)
+                lhat = np.log(np.where(np.isnan(rho_), rbar, rho_) / rbar)
+            elif pc["feedback"] == "probes" and pc.get("estimator", "iw") == "baseline":
                 # control variate: ℓ̂ = [b + 1{probed}(X − b)/q]/X_max, still unbiased given the past; ηℓ̂ clipped at −1
                 probed = p.lcnt.reshape(C, mm) > 0
                 Xr = p.lsum.reshape(C, mm)
@@ -843,9 +856,10 @@ class PaperRegreTor(Scheme):
                     self.track[p.name].append(dict(sigma=p.client[rows].copy(), loss=np.minimum(Q[rows], self.X_max) / self.X_max,
                                                    lhat=lhat[rows].copy(), lo=np.broadcast_to(lo, hi.shape).copy(), hi=hi.copy()))
             # ---- Hedge step
-            lw = np.log(np.maximum(p.sigma, 1e-300)) - self.eta * lhat
+            prev = np.broadcast_to(p.ref, p.sigma.shape) if self.loss_kind == "logutil" else p.sigma
+            lw = np.log(np.maximum(prev, 1e-300)) - self.eta * lhat
             lw -= lw.max(1, keepdims=True)
-            tilde = normalize(np.exp(lw) * (p.sigma > 0))
+            tilde = normalize(np.exp(lw) * (prev > 0))
             # ---- budget
             p.credit, e = budget_step(p.sigma, p.ref, p.credit, pc["budget_gamma"], pc["budget_Gamma"])
             # ---- reference (committee of current certified lists)
