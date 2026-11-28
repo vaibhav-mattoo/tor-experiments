@@ -247,6 +247,8 @@ class PaperRegreTor(Scheme):
             self._pl_n = 0
         self._dummy_vec = None
         self.implied_from = pc.get("implied_log_from")
+        self.mom_group = pc.get("mom_group")                 # grouped median-of-means: members pool readings in groups of g
+        self.rng_grp = rng_for(self.cfg["seed"], "committee", 7)
         # opt-in: averages for guard-weight candidates g1 (expected total load from public shares) and g2 (capacity
         # estimate = expected total load / committee ρ̂), accumulated from ref_avg_from on
         self.gavg = bool(pc.get("guard_avg_log", False))
@@ -544,6 +546,11 @@ class PaperRegreTor(Scheme):
             wts = self.mid.ref[self.mid.col_of[p.ch]]
         wts = wts / wts.sum()
         p.cp_seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
+        if getattr(self, "mom_group", None):
+            # opt-in: seated members (honest and dishonest) are split at random into groups of mom_group
+            sel = self.rng_grp.permutation(np.flatnonzero(p.cp_seats > 0))
+            p.cp_group = np.full(p.C, -1, np.int64)
+            p.cp_group[sel] = np.arange(len(sel)) // int(self.mom_group)
 
     def _cp_step(self, p, rec):
         """One window of committee-only probing at pool p: members' losses this window are added up; at the end of the
@@ -557,6 +564,8 @@ class PaperRegreTor(Scheme):
         p.cp_arrived[0] += int((cnt[mem] > 0).sum())
         B = pc.get("cp_budget", 250)
         if self.loss_kind == "logutil":
+            if self.mom_group and self.mom_k is not None:
+                X = self._group_pool(p, cnt)
             if self.mom_k is not None:
                 X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
@@ -1062,6 +1071,32 @@ class PaperRegreTor(Scheme):
             ld["wg"] = self.env.wg.copy()
             ld["ref_mid"] = self._mid_ref_full()
             self.wlog[-1]["load_log"] = ld
+        return out
+
+    def _group_pool(self, p, cnt):
+        """Grouped median-of-means: each group pools its members' raw residual readings per relay (sum / count); every honest
+        member of the group then uses the pooled value. A dishonest member injects fake readings into its group's pool
+        (k per relay: residual 0 on the accomplices, X_max elsewhere) while the dishonest side steers."""
+        C, mm = p.C, p.m
+        S = p.lsum.reshape(C, mm).copy()
+        N = cnt.astype(float).copy()
+        if self._byz_on() and len(p.colluder_cols):
+            bz = p.byz & (p.cp_group >= 0)
+            if bz.any():
+                fake = np.full(mm, self.X_max * self.X_max)
+                fake[p.colluder_cols] = 0.0
+                k = float(self.mom_k)
+                S[bz] = fake[None, :] * k
+                N[bz] = k
+        g = p.cp_group
+        out = np.full((C, mm), np.nan)
+        ok = g >= 0
+        if ok.any():
+            G = int(g[ok].max()) + 1
+            GS = np.zeros((G, mm)); GN = np.zeros((G, mm))
+            np.add.at(GS, g[ok], S[ok]); np.add.at(GN, g[ok], N[ok])
+            pooled = np.divide(GS, GN, out=np.full((G, mm), np.nan), where=GN > 0) / self.X_max
+            out[ok] = pooled[g[ok]]
         return out
 
     # ---------------------------------------------------------------- round-3 logs (opt-in)
