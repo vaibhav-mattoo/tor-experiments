@@ -778,6 +778,8 @@ class PaperRegreTor(Scheme):
                 if len(p.colluder_cols):
                     rec[f"KD_{p.name}"] = float(p.K[p.byz].sum())
                     rec[f"refA_{p.name}"] = p.ref[p.colluder_cols].copy()
+                if p is self.mid:
+                    rec["kl_guard"] = np.zeros(int((~p.byz).sum()))   # clients sample the reference itself
                 if p is self.mid and pc.get("capture_log", False):
                     rec["capD_mid"], rec["capH_mid"] = getattr(self, "_capD", 0), getattr(self, "_capH", 0)
                     cc = getattr(self, "_cap_comm", None)
