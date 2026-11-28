@@ -1,0 +1,21 @@
+reused 80 cached runs from earlier caches
+running 240 / 320 configs
+  done 20/240  9.5 min
+  done 40/240  19.0 min
+  done 60/240  22.4 min
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+  done 80/240  26.6 min
+  done 100/240  30.1 min
+  done 120/240  32.7 min
+  done 140/240  33.4 min
+  done 160/240  33.9 min
+  done 180/240  34.3 min
+  done 200/240  34.8 min
+  done 220/240  35.3 min
+  done 240/240  35.7 min
+F1: 320 runs reduced
