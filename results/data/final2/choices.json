@@ -1,0 +1,8 @@
+{
+ "rules": {
+  "P1": "Guard learner passes if at \u03c3 = 0.67 (tuning seeds, measurement hours 6-8) its joint excess is within 0.5 pp of FlashFlow (own guards) and RTT > 25 s \u2264 1 %. If \u03b7_g = 0.3 fails, \u03b7_g \u2208 {0.1, 1} are tried at \u03c3 = 0.67. Final = the passing \u03b7_g with the lowest joint excess; if none passes, the arm (any rule, incl. current and the learner variants; the oracle is a reference, not a choice) with the lowest joint excess whose RTT > 25 s \u2264 2 %; otherwise the current rule.",
+  "P2": "Readers-only median + coverage with r \u2208 {9, 15} (12-h hourly switching after the warm-up, and extreme unprojected capture \u03b2 = 0.2; tuning seeds). Choose the smaller r whose hours 9-12 excess (old metric) is within 1 pp of its hours 3-6 excess and whose capture is no worse than the same version without the fix (P1 choice; stands in for D6 on these seeds) by more than 0.5 pp; else the r with the lower hours 9-12 excess.",
+  "P3": "Validity rule (new reference clipped to within e^{\u03b8_p} of the previous): adopt unless it worsens static \u03c3 = 0.67 or drop excess (old metric, tuning seeds) by more than 0.2 pp. Extreme capture at \u03b2 = 0.3 (seeds 3000-3004) is reported with and without it.",
+  "P4": "\u03b7 \u2208 {0.5, 1} with the P1-P3 version, static \u03c3 = 0.67 and drop (tuning seeds): keep \u03b7 = 1 unless \u03b7 = 0.5 is at least as good on both (old metric and joint excess both \u2264)."
+ }
+}
