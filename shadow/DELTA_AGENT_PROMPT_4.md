@@ -198,3 +198,133 @@ already carries.
   - padding is not injected; the client sidecar has no conflux; the measurement-only tor patches (if used) are not
     part of the scheme.
 - One commit per milestone on `shadow-c4`; do not push to `master`.
+
+## 5. Background for E9: can a real tor relay passively time its clients' circuits?
+
+This decides whether the simulator's exploratory `feedback="users"` mode (`PaperRegreTor.observe`) has a real
+counterpart. In that mode the relay that chose a user circuit's next hop reads the circuit's queueing through the
+rest of the path, on every user circuit, with no probes. Sources: torspec and tor 0.4.8. [v] = checked against the
+spec text; [s] = from the tor source as we know it, not re-checked (verify in `$B/src/tor` before relying on it).
+
+**What a guard or middle sees.**
+- Cell commands are in the clear on the link (tor-spec "Cell packet format"): CREATE2/CREATED2, DESTROY,
+  PADDING/VPADDING, RELAY, RELAY_EARLY. Relay bodies are onion-encrypted and readable only at the hop they are
+  addressed to (tor-spec "Relay cells": recognized/digest). DATA, SENDME, BEGIN, END, EXTENDED2 and padding DROP
+  look alike. Nothing links a backward cell to the forward cell that caused it.
+- RELAY_EARLY [v] (tor-spec "Handling RELAY_EARLY cells"): EXTEND/EXTEND2 MUST be in RELAY_EARLY, and clients SHOULD
+  also send their first ~8 non-first-hop relay cells that way. A relay closes the circuit after more than 8
+  outbound RELAY_EARLY cells, or on any inbound one. The client side is `relay_send_command_from_edge_` (relay.c)
+  [s]. So a RELAY_EARLY is visible, but it does not mean EXTEND2 for certain.
+
+**Timings a relay already has (never logged or exported):**
+- **CREATE2→CREATED2 to its own next hop** (`circuit_extend`, circuitbuild_relay.c → `command_process_created_cell`,
+  command.c) [s]. This is one link RTT plus the next hop's handling of the CREATE: onionskin work in its cpuworker
+  queue (`cpuworker.c`) and its output queue. One reading per circuit, at build time: a guard gets it for its
+  middles, a middle for its exits.
+- **Forwarded RELAY_EARLY → first backward RELAY cell** on a new circuit. At a guard this is the client's EXTEND2
+  to the middle, answered by EXTENDED2 once the middle has extended to the exit, so it covers guard→middle→exit.
+  The pairing is reliable because the client waits for EXTENDED2. This is the "first exchange" that favour-new
+  fast-tracks, and it is dominated by onionskin CPU, not the data-cell queues users wait in.
+- **Per-link TCP RTT**: KIST (`scheduler_kist.c`) already reads `TCP_INFO` per channel socket [s], so `tcpi_rtt` is
+  available. It is per neighbour, not per circuit, and does not include the neighbour's queue.
+
+**Flow and congestion control give an intermediate relay nothing.**
+- Circuit SENDMEs are sent by the endpoint that receives data, and windows "do not apply to relayed cells" [v]
+  (tor-spec "Flow control").
+- Authenticated SENDME v1 (prop 289) carries the digest of the DATA cell that triggered it [v]. It is end-to-end
+  and encrypted.
+- Prop 324 [v]: RTT runs from sending the DATA cell that will trigger a SENDME to that SENDME's arrival, every
+  `cc_sendme_inc` (31) cells, measured by the endpoints only (client, exit, onion service). Relays in between do
+  not take part.
+- A middle cannot identify SENDMEs (encrypted, same size as DATA). Guessing them from cadence is traffic analysis,
+  confounded by padding, conflux and multiple streams, and it would give a whole-circuit RTT anyway.
+- Who can measure: the exit (download RTT) and the client (upload). `CIRC_BW` carries `RTT`/`MIN_RTT`/`CWND`/`SS`
+  [v] for the controller's own origin circuits (`control_event_circ_bandwidth_used_for_circ(origin_circuit_t*)`,
+  control_events.c [s]).
+
+**Existing relay-side measurement.** None gives per-circuit downstream delay.
+- Circuit build timeouts (`circuitstats.c`) are learned client-side, on origin circuits (our probes are such
+  circuits).
+- Observed bandwidth (`rephist.c`, best 10-s rate per day) and bandwidth self-tests measure throughput only.
+- The EWMA circuitmux (`circuitmux_ewma.c`) keeps a decayed cell count per circuit for priority and does not
+  export it.
+- `CELL_STATS` gives per-circuit counts and queue times, including relayed circuits [v], but needs
+  `TestingEnableCellStatsEvent` [s], so it is testbed-only.
+- `CONN_BW`/`TB_EMPTY` are per connection or token bucket [v]. `CIRC_BW`/`CIRC_MINOR` are origin-side [s; the spec
+  is silent].
+- Prop 328 overload lines and MetricsPort counters are aggregates [s].
+
+**Verdict.** No real relay can read users' data-phase queueing downstream, per circuit, as `feedback="users"`
+assumes.
+- **Minimal change:** a relay-local patch, with no protocol change. Timestamp the CREATE2→CREATED2 (and
+  RELAY_EARLY→first-backward) exchanges the relay already performs, aggregate per next hop per window (count, sum,
+  sum of squares), and keep nothing per circuit. This is the E9 patch.
+- **Privacy cost:** small but real. It adds a passive per-neighbour latency map. Kept per circuit, it would add a
+  timing record usable for correlation, so any published aggregate needs PrivCount-style noise.
+- **What it measures:** build exchanges, one per circuit, dominated by CPU and served quickly by a favour-new relay.
+  That is the probe's first-exchange weakness on every reading.
+- **Data-phase signal:** would need a hop-addressed timing cell (in effect a probe) or endpoints reporting prop 324
+  RTTs to relays (a new client→relay channel and a linkability risk).
+
+So `feedback="users"` stays **exploratory**: it has no deployable source, its sample sizes follow users' choices,
+and its closest real counterpart is the exchange favour-new defeats.
+
+## 6. Committee-only probing with median-of-means (Shadow implementation)
+
+Delta to `probe_mode.py --committee-probe` and `listdir.py`. Mirror `regretor/schemes/paper.py`'s `mom_k` path:
+`_schedule`, `dummy_load` (lifetime deferral), `observe` (probes branch), `_util_readings` (logutil + `mom_k`),
+`_rho_hat`, `_cp_step` (logutil), `_cp_draw`. Set k (`--mom-k`) and the ρ̂ floor (`--rho-floor`) from
+`results/data/r3/choices.json`, keys `d2_best` / `d2_spec`; do not choose them yourself. Record both in
+`s_params.json`.
+
+- **Version** (r3.py `BASE`):
+  - lifetime timing, 100 seats, median aggregate, θp = 0.25, logutil loss, η = 1;
+  - one window per period, 15 rounds of 10 s = 150 s;
+  - relays: `--window 150 --loss-kind logutil --eta 1 --theta-p 0.25 --x-max 1.5`;
+  - host: `--committee 100 --committee-probe --aggregate median --ref-period 150`;
+  - the §1.2 `ours` defaults stay available as arm `ours_v0`.
+- **Committee and term:** host logic is unchanged (`draw_cp_seats`). The guard position is drawn ∝ `--weights`, the
+  exit position ∝ the current middle reference. Seats for P+1 are drawn at the start of P. Only members probe. Seats
+  weight the median; they do not multiply probes.
+- **Slots:**
+  - q(u) = min(1, max(B_c·π̄(u), 0.002)) with **B_c = round(1000·n/654)**, n = the pool's relays (46 → 70,
+    95 → 145; `bc_for` in r3.py), passed as `--cp-budget`.
+  - At each window start, draw cnt(u) ~ Binomial(k, q(u)) per successor u ≠ self. Each slot is an independent
+    circuit with launch offset U(0,150) s, its own tail (`exit_for` / anchor), its own L ~ U(60,600) s and an echo
+    at U(0,L).
+  - q ≈ 1 at these sizes, so expect about 2.2·k open circuits per (member, u). Measure the slowdown in the smoke
+    test.
+- **Counting:** a reading belongs to the window in which its echo returns (`deferred`). It counts only if the
+  prober is seated in that period (`mem` in `_cp_step`). Log the others as `"counted": false`.
+- **Residual:** r = max(X − RTT̂(path), 0). RTT̂ is the probe path's round-trip propagation from the Shadow graph,
+  times a fixed per-(prober, u) factor exp(N(0, 0.3)) (`rr_hat`, `geo_err`).
+  Deviation to note: the simulator's residual is u's queue only (`qhu`); here it also contains the tail's queue.
+- **Failures:** failed or closed circuits and build or echo timeouts give r = X_max = 1.5 s. Local errors give no
+  reading, as today.
+- **Window end, per member and u:**
+  - r̄ = mean of the counted raw residuals.
+  - ρ̂ = clip(1 − d0/max(r̄, d0), floor, 1). Set d0 with `--d0` (simulator: 10 ms × `util_d0_mult`). Calibrate it
+    as the median residual of relays below 0.3 utilisation in the E8 f = 0.8 runs and report the value used.
+  - With no reading, keep the last ρ̂(u) (`cp_rho`). ρ̄ = π̄-weighted mean of ρ̂, and L = ln(ρ̂/ρ̄). If ρ̂(u) was
+    never read, L(u) is the π̄-weighted mean of L.
+  - At period end: proposal = KL-project(normalise(π̄·e^{−ηL}), e^{−θp}π̄, e^{θp}π̄). The host takes the seat-weighted
+    median.
+- **Log:**
+  - on each probe line: `slot`, `period`, `pred_rtt`, `resid`, `counted`;
+  - per (member, u, window), an `"ev":"mom"` line: n_counted, n_fail, r̄, ρ̂, ρ̄, L, π̄(u), proposal(u);
+  - per window: probes launched, readings counted/uncounted, open probe circuits, cells_est (× k).
+
+**Tests** (`shadow/sidecar/tests/test_mom.py`, pytest, no tor, before any Slurm job):
+1. **k = 1 against the current mode.** A stub stem `Controller` answers EXTENDCIRCUIT/ATTACHSTREAM and emits
+   scripted CIRC/STREAM events on a virtual clock.
+   - With the same seed, k = 1 gives the same (member, u, offset, L, echo time) set as the current committee
+     schedule.
+   - With at most one reading per (member, u, window), ρ̂ and the proposals equal the non-MoM logutil path. The
+     only exception: a failure reads ρ̂ = 1 − d0/X_max, not 1. Assert that difference explicitly.
+   - ρ̂ matches a direct port of `_rho_hat`.
+2. **De-biasing favour-new.** Relay A fast-tracks a fraction f ∈ {0.2, 0.5, 0.8} of echoes (r = 0) and delays the
+   rest by qd/(1−f) (`_readings`, favor_new + lifetime). An honest H reads qd. Use 100 seats over 200 periods and
+   compare the median ρ̂(A) with ρ̂(H) at k = 1 and at the chosen k.
+   - Expected: at k = 1, f ≥ 0.5 pins the median of ρ̂(A) to the floor. Averaging makes E r̄ = qd, so the gap
+     |ln ρ̂(A) − ln ρ̂(H)| shrinks.
+   - Report the gap per (f, k) in STATUS.md. Stop and report if the chosen k does not shrink it at f = 0.5.
