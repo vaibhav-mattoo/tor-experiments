@@ -29,7 +29,7 @@ Rule (pre-registered): Guard learner passes if at σ = 0.67 (tuning seeds, measu
 
 **Learner.**
 - At η_g = 0.3 it is close at σ = 0: 1.38 % joint against 1.39 % for FlashFlow.
-- At σ = 0.67 it fails the rule: 2.89 % joint, 2.5 pp worse than its own σ = 0 result.
+- At σ = 0.67 it fails the rule: 2.89 % joint, 1.5 pp worse than its own σ = 0 result.
 - η_g = 0.1 has a 3 % tail; η_g = 1 has 3.4 % joint excess.
 - Pre-registered fallback: the current rule, which has the lowest joint excess (2.04 %) with RTT > 25 s ≤ 2 %.
 
