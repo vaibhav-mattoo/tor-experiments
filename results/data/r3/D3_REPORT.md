@@ -25,3 +25,20 @@ B_c = 1000 × n / 654 (c = 1000/654 ≈ 1.53 per relay; the exit pool scales in 
 | 9,357 relays, B_c = 14307 (∝ pool), k = 8 | 97.2 | 97.3 | 34848 | 23048 | 1393.6 | 921.6 | 38.56 | 514.4 | 0.7408 | 0.437 | 585.6 |
 | B_c = 1000, k = 8 | 97.2 | 97.3 | 7592 | 7696 | 304.0 | 308.0 | 9.52 | 135.2 | 0.188 | 0.437 | 148.8 |
 | c-cp median (B_c = 1000, k = 1) | 97.2 | 97.3 | 949 | 962 | 38.0 | 38.5 | 1.19 | 16.9 | 0.0235 | 0.437 | 18.6 |
+
+## Reading (written after the run)
+
+**With median-of-means (k = 8) and the median aggregate, recovery no longer degrades with size, even at a fixed B_c = 1000.**
+
+| relays | 30–60 min after drop, current metric | seeds recovered |
+|---|---|---|
+| 1,500 | 1.3 % | 3/3 |
+| 3,000 | 1.5 % | 3/3 |
+
+N5 measured 31 % at 3,000 relays, on the trimmed-mean, k = 1 version. Making B_c proportional to pool size changes nothing within noise, and at 9,357 relays it would raise the real probe share from 0.19 % to 0.74 %. **Recommendation: drop the D3 rule and keep B_c = 1000.** D6 is unaffected, because the rule gives B_c = 1000 at 654 relays.
+
+On the joint metric, Ours stays at about 3.1 % at both sizes against FlashFlow's 1.4 %.
+
+The tail problem from D1 persists at every size: about 12–14 % of circuits have RTT > 25 s in hours 3–4, against 0.1 % for FlashFlow. The cause is the guard weights (emulation (iii)), not the size.
+
+Seeds 3000–3002 only (n = 3).
