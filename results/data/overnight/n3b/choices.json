@@ -1,0 +1,197 @@
+{
+ "n1_best": "c-cp B=1000 K=100 \u03b8p=0.25 trimmed_mean ref=2min",
+ "n1_spec": [
+  "ours_c1",
+  {
+   "probe_timing": "lifetime",
+   "committee_probe": true,
+   "cp_budget": 1000,
+   "committee_size": 100,
+   "ref_theta_guard": 0.25,
+   "ref_theta_middle": 0.25,
+   "aggregate_rule": "trimmed_mean",
+   "ref_period": 15
+  }
+ ],
+ "n1_note": "best ALL config c-cp B=all K=100 \u03b8p=0.25 median ref=5min score 3.29 vs best weighted c-cp B=1000 K=100 \u03b8p=0.25 trimmed_mean ref=2min score 2.02; Welch p = 0.003; ALL is worse beyond noise | Like-for-like check (same aggregate and period, trimmed mean, 2.5 min): ALL score 2.88 vs B=1000 2.02, Welch p = 0.003, ALL capture 15.0 vs 13.3 -> ALL is worse beyond noise; B_c = 1000 kept (importance weighting and control variate stay).",
+ "cap_c": 12.885545690854391,
+ "n1_ref": {
+  "(a)": {
+   "static": [
+    3.7204002340634665,
+    0.15710130031414768
+   ],
+   "probe_share": [
+    1.007669632638889,
+    0.006850376847714593
+   ],
+   "drop": [
+    6.640486295024554,
+    3.1345613617651322
+   ],
+   "persistent": [
+    11.302609244982401,
+    1.1344566246447625
+   ],
+   "extreme": [
+    11.302609244982401,
+    1.1344566246447625
+   ],
+   "favour": [
+    4.980009173353513,
+    0.44766567433243726
+   ],
+   "favour excess": [
+    3.656999642650286,
+    0.17523546107278484
+   ],
+   "geo": [
+    7.760032266378403,
+    1.403032244232599
+   ],
+   "geo excess": [
+    3.9393428713083267,
+    0.3742382925304811
+   ],
+   "_static_seeds": [
+    3.743502125144005,
+    3.648855537176132,
+    3.768843039870262
+   ],
+   "_drop_seeds": [
+    5.9168025851249695,
+    5.907144024968147,
+    8.097512274980545
+   ]
+  },
+  "(b)": {
+   "static": [
+    3.303606684009234,
+    0.2839263057673727
+   ],
+   "probe_share": [
+    1.0103160159722222,
+    0.013488625785444967
+   ],
+   "drop": [
+    9.559477120637894,
+    12.112175785314136
+   ],
+   "persistent": [
+    11.394229034582773,
+    1.0096053647262266
+   ],
+   "extreme": [
+    11.394229034582773,
+    1.0096053647262266
+   ],
+   "favour": [
+    4.921763762831688,
+    1.1691906881011194
+   ],
+   "favour excess": [
+    3.30133227010568,
+    0.31019886795801455
+   ],
+   "geo": [
+    9.406310071547827,
+    4.1165680909705245
+   ],
+   "geo excess": [
+    3.89931450287501,
+    0.9238044502377025
+   ],
+   "_static_seeds": [
+    3.2148264348506927,
+    3.2634269446134567,
+    3.432566672563553
+   ],
+   "_drop_seeds": [
+    6.9358475506305695,
+    6.557254493236542,
+    15.18532931804657
+   ]
+  },
+  "(c)": {
+   "static": [
+    3.1164707615971565,
+    0.2686448809916327
+   ],
+   "probe_share": [
+    1.0129144041666667,
+    0.00590220966505907
+   ],
+   "drop": [
+    13.401978214581808,
+    5.15845002736878
+   ],
+   "persistent": [
+    11.605845640103022,
+    0.89595464039599
+   ],
+   "extreme": [
+    12.885545690854391,
+    4.0953788168615635
+   ],
+   "favour": [
+    4.975028087695439,
+    1.1068889188394102
+   ],
+   "favour excess": [
+    3.159480355679989,
+    0.30015654510534023
+   ],
+   "geo": [
+    9.02446781595548,
+    3.106409489375014
+   ],
+   "geo excess": [
+    3.827865794301033,
+    0.5991882857891472
+   ],
+   "_static_seeds": [
+    3.0647728592157364,
+    3.043878637254238,
+    3.240760788321495
+   ],
+   "_drop_seeds": [
+    12.991932034492493,
+    11.561034619808197,
+    15.652967989444733
+   ]
+  }
+ },
+ "n2_best": "c-cp B=1000 K=100 \u03b8p=0.25 trimmed_mean ref=2min loss=logutil \u03b7=1.0",
+ "n2_spec": [
+  "ours_c1",
+  {
+   "probe_timing": "lifetime",
+   "committee_probe": true,
+   "cp_budget": 1000,
+   "committee_size": 100,
+   "ref_theta_guard": 0.25,
+   "ref_theta_middle": 0.25,
+   "aggregate_rule": "trimmed_mean",
+   "ref_period": 15,
+   "loss": "logutil",
+   "eta": 1.0
+  }
+ ],
+ "n3_name": "c-cp B=1000 K=100 \u03b8p=0.25 median ref=2min loss=logutil \u03b7=1.0",
+ "n3_spec": [
+  "ours_c1",
+  {
+   "probe_timing": "lifetime",
+   "committee_probe": true,
+   "cp_budget": 1000,
+   "committee_size": 100,
+   "ref_theta_guard": 0.25,
+   "ref_theta_middle": 0.25,
+   "aggregate_rule": "median",
+   "ref_period": 15,
+   "loss": "logutil",
+   "eta": 1.0
+  }
+ ],
+ "n3_why": "SUPPLEMENTARY (not the rule-based choice): the N3 version with a median aggregate, after the trimmed mean failed capture on report seeds; the median was checked on tuning seeds only (tab_n3x_median_vs_trimmed.csv)"
+}

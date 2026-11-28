@@ -1,5 +1,89 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
+## Morning summary (2026-11-28, overnight queue)
+
+**What finished.**
+- **Everything in the queue finished.** N0–N7 and W1–W3 are done, plus the C6/C8 report before them. Each item has its own commit, and nothing was pushed. `main.tex` is untouched.
+- **Order deviation:** N5 ran after N6 and N7, because it needed a timing run per network size first.
+- **N5 tested the rule-based N3 version (trimmed mean).**
+- **Added beyond the spec:**
+  - a tuning-seed check of the median aggregate (`tab_n3x_median_vs_trimmed.csv`);
+  - the full report-seed suite for that median variant (`results/data/overnight/n3b/N3_REPORT.md`).
+
+  These are labelled supplementary. They did not change the rule-based N3 choice, which was made on tuning seeds.
+- **Total compute:** about 2.2 h, against an estimate of 2.1 h.
+
+**Best version.** I recommend "c-cp median": committee-only probing on (c) with these settings:
+
+| Setting | Value |
+|---|---|
+| Per-member budget B_c | 1000 |
+| Committee | 100 seats per position |
+| Aggregate | seat-weighted median |
+| Reference period | 2.5 min |
+| Proposal band θ_p | 0.25 |
+| Loss | `logutil`, η = 1 |
+| Probe timing | lifetime |
+
+- **Why the median and not the rule-based N3 version (trimmed mean):** the trimmed mean failed the capture constraint on report seeds. It reached 14 % under bait-and-switch and extreme lists, and 48 % with extreme lists at β = 0.3.
+- **The median restores capture robustness, Theorem 6.4 and the drift lemma.** It costs about 0.1 pp of static excess.
+
+**Comparison.** Report seeds 3000–3009, 654 relays, mean ± 95 % CI unless noted. All Ours rows use lifetime probe timing. The (a)/(b)/(c) and c-cp rows choose guards from their own averaged middle reference; FlashFlow chooses guards from its own weights.
+
+| Metric | c-cp median (best) | (a) per-guard | (b) shared middle | (c) all shared | FlashFlow, own guards |
+|---|---|---|---|---|---|
+| Static excess σ = 0 (%) | 1.56 ± 0.01 | 3.41 ± 0.03 | 3.36 ± 0.02 | 3.24 ± 0.02 | **1.43 ± 0.02** |
+| Static excess σ = 0.67 (%) | 1.50 ± 0.03 | 3.52 ± 0.07 | 3.50 ± 0.11 | 3.48 ± 0.17 | **1.43 ± 0.02** |
+| Hourly switching (%) | **2.82 ± 0.18** | 7.65 ± 0.53 | 8.13 ± 0.57 | 10.20 ± 2.05 | 8.55 ± 0.64 |
+| 30–60 min after drop (%) | **1.32 ± 0.06** | 8.41 ± 1.80 | 15.68 ± 4.67 | 17.14 ± 3.03 | 47.56 ± 0.48 |
+| Recovery (min) [seeds] | **13.7 ± 0.7 [10/10]** | 28.7 ± 15.5 [9/10] | 32.0 ± 2.5 [3/10] | 63.8 ± 31.3 [4/10] | never [0/10] |
+| 12 h, hours 9–12 (%) ¹ | **7.65 ± 0.71** | 18.61 ± 0.94 | 15.37 ± 0.99 | 12.57 ± 0.84 | 48.27 ± 2.94 ² |
+| Worst capture, 20 % dishonest (%; capacity 9.94) | 11.41 ± 0.42 | 11.48 ± 0.39 | 11.58 ± 0.42 | 12.26 ± 0.49 | n/a |
+| Theorem 6.4 violated (worst strategy) | **0/10** | 2/10 | 6/10 | 10/10 | n/a |
+| Lemma-corrected bound violated | 0/10 | 0/10 | 0/10 | 0/10 | n/a |
+| Favour-new f = 0.5, middle share (%; capacity 4.97) | 27.4 ± 3.7 ✗ | **4.58 ± 0.39** | 5.08 ± 0.51 | 5.06 ± 0.55 | n/a |
+| Geo spoof +50 ms, middle share (%) | 8.01 ± 0.88 | 7.90 ± 1.19 | 9.99 ± 1.59 | 9.63 ± 1.46 | n/a |
+| MirageFlow n = 20, attacker share (%) | 3.02 ± 0.36 | 3.14 ± 0.35 | 2.99 ± 0.37 | 2.94 ± 0.44 | 51.0 ³ |
+| Guard guessed after 1000 linked circuits (%; Tor 3.64) | **3.6** | 92.8 | 3.6 | 3.6 | 3.64 (Tor's guards) |
+| Probe share, real network (analytic) | **0.024 %** | 0.44 % | 0.44 % | 0.44 % | 0 (scanner) |
+| Median / p90 RTT at σ = 0.67 (s) | 0.28 / 10.2 ± 9.4 | 0.27 / 0.43 ⁴ | 0.27 / 0.49 ⁴ | 0.27 / 1.03 ⁴ | **0.25 / 0.39** |
+| Circuits through an overloaded relay at σ = 0.67 (%) | 8.5 ± 1.8 | 2.8 ⁴ | 4.1 ⁴ | 4.6 ⁴ | **0.11** |
+
+Notes:
+1. Consensus guards.
+2. From the 24-h run (N6), seeds 3000–3004.
+3. Consensus guards, final campaign.
+4. From C8; (b) and (c) also use the 0.44 % probe load.
+5. Rows from capture through guard guessing use consensus guards (Stage C for (a), (b) and (c); N3b for c-cp median).
+
+**Three most important findings.**
+1. **Committee-only probing matches FlashFlow on a static network and beats it decisively under change.**
+   - The change is that only about 100 committee members probe each period, and they propose one step from the reference using a log-utilisation loss.
+   - On a static network: 1.5 % against 1.4 %. Under hourly switching: 2.8 % against 8.6 %. After a capacity drop: 1.3 % against 48 %.
+   - It needs 1/18 of the probe traffic of all-chooser probing (0.024 % of real carried traffic), and gives Tor-level guard privacy.
+   - With a median aggregate it also keeps capture at or below every earlier version, and makes Theorem 6.4 hold in every seed.
+2. **Earlier efficiency claims rested on handicapped baselines.**
+   - Every arm drew guards from the noisy consensus, and excess is measured against the optimum *given* guard load.
+   - With guards drawn from their own weights, FlashFlow is at 1.43 % at every σ, which beats (a), (b) and (c) (3.2–3.5 %).
+   - The paper's "52 % → 12 %" headline compares against Tor's consensus guards, not against a fair central baseline.
+3. **Open weaknesses of the best version.** These are contradictions to report, not results to tune away.
+   - **Favour-new at f = 0.5 is not closed.** The middle share is 27 % (one-step proposals from single readings, and the log loss is not unbiased). (a), (b) and (c) hold at 5 %.
+   - **Geo spoofing** gives about 1.6× the fair share at every attacker size.
+   - **The latency tail is heavy at σ = 0.67:** p90 10 s against 0.39 s, and 8.5 % of circuits cross an overloaded relay against 0.1 %. The excess cost is the same.
+   - **Recovery after a drop degrades with network size:** 31 % at 3000 relays. A member reads a shrinking fraction of relays per term, so B_c or the committee's coverage must scale with n.
+   - **Excess still drifts over 24 h:** 5.9 → 10.1 %.
+
+**Where to look.**
+- `results/data/overnight/N3_REPORT.md` and `n3b/N3_REPORT.md`
+- `results/data/overnight/DESIGN_DELTA.md`: what the version removes or changes relative to `main.tex`
+- `results/data/overnight/choices.json`: every automatic choice and its reason
+- `results/data/fix/TABLES.md` and `TABLES_C6_C8.md`
+- `results/data/final/paper_tables.tex`: macros and tables, regenerated by `python -m regretor.experiments.paper_tables`
+- `shadow/DELTA_AGENT_PROMPT_4.md` and the new Shadow probe mode (`shadow/sidecar/probe_mode.py`, list-host committee options). These are untested against real tor.
+- `EXPERIMENT_SETUP.md` §§10–11.
+
+---
+
 Repo: `optimal-locaware-loadbalancing`, branch **`paper-eval-v2`** (cut from `paper-experiments`). Last commit when this was written: `5237aa2`.
 The paper source is `main.tex` at the repo root. It is untracked and the user edits it.
 

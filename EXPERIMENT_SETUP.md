@@ -675,3 +675,90 @@ Reproduce: `OMP_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python -m regretor.experime
   - MirageFlow: Ours keeps the attacker at or below its 5 % share.
 - **Probe cost:** 7.7 KB/s per guard, 1.02 % of simulated traffic.
 - **Known baseline issue:** sbws oscillates hourly in our model (no 5-day averaging), so its hour-3–4 numbers are not reliable.
+
+## 10. Design-fix round (added 2026-11-27/28; driver `regretor/experiments/fix.py`, report `fix_report.py`)
+
+Cache `results/cache_fix`; CSVs and tables in `results/data/fix/` (`TABLES.md`, `TABLES_C6_C8.md`); figures in
+`results/figures/fix/`. Tuning seeds 1000–1002 for every choice; report seeds 3000–3009.
+
+### 10.1 New opt-in keys
+
+| Key | Meaning |
+|---|---|
+| `baseline_guards = "own"` (top-level cfg) | Central baselines (FlashFlow, PeerFlow, sbws) draw guards from their own position weights; guards re-drawn at every weight update with each client's fixed random number. |
+| `sbws.avg_days` | sbws weight uses the mean of all measurements so far, capped at this many days (sbws's 5-day data period). |
+| `paper.probe_timing = "lifetime"` | Probe circuit held U(`probe_life_s`, default 60–600 s); echo timed at a uniform point; the reading arrives (and counts) then. |
+| `adversary.favor_f` | With lifetime timing, a favour-new attacker fast-tracks a fraction f of users' cells; a probe skips the queue w.p. f, else waits qd/(1−f) (work conservation). Under first-exchange timing every probe skips (old worst case). |
+| `paper.geo_cap`, `geo_cap_h`, `geo_cap_mode` | Subtract min(prediction, min raw reading over the last H hours) per pair (`pair`) or per chooser leg (`leg`). Rejected: costs 0.7–4 pp static excess and leaves most of the spoofing gain. |
+| `paper.drift_log` | Per reference update: π̄, π̄', d(u) (honest-majority quantile of proposals) for the accomplices and 20 random relays; honest seat fraction. |
+| `paper.att_lat_log` | Users' mean queueing per hop at the attacker's relays and overall. |
+| `paper.readings = "self_report"` | Same learner fed self-reported queueing (C5); an internal-buffer attacker reports 10 % utilisation. |
+| `paper.ref_avg_log`, `paper.guard_weights` | Log the time-averaged middle reference; draw clients' guards from a given weight vector (C6: 4-h warm-up average, the design's 30-day average). |
+| `paper.baseline_halflife` | Control-variate baseline as a time-based EWMA (C8: hurts at every half-life). |
+
+### 10.2 Stages and findings (details in `results/data/fix/*.md`)
+
+- **Stage 0.**
+  - Guards are drawn once from the noisy consensus in every arm. Excess is measured against the optimum *given* guard load, so central baselines could not compensate for misallocated guard load.
+  - With own guards, FlashFlow is 1.43 % at every σ.
+  - Analytic real-network probe overhead: 0.44 % of carried traffic, against 0.13 % in the paper and 1.02 % in the simulator.
+- **Stages B and B2 (tuning seeds).**
+  - Lifetime timing costs nothing.
+  - The geo cap was rejected (see 10.1).
+  - A per-pair geo cap is also confounded by middle probes' varying exits.
+- **Stage C (report seeds), with the fix set = lifetime timing.**
+  - Favour-new is closed for f ≤ 0.5 in (a), (b) and (c).
+  - Geo spoofing remains: 6–10 % middle share against 5 % capacity.
+  - The drift lemma holds in every run (max ratio 0.96).
+  - The lemma-corrected Theorem 6.4 bound holds in every seed, at 0.18–0.33 of the bound.
+  - With probe load scaled to 0.44 %, excess drops by about 1.1 pp.
+  - sbws with averaging: 5–24 % static excess.
+  - Self-reports under internal buffering: 25–61 % attacker selections, against 5 % with probes.
+- **C6 and C8.**
+  - With own guards for every scheme, FlashFlow (1.43 %) still beats (a), (b) and (c) statically (3.2–3.5 %).
+  - Under switching they are similar (7.7–10.2 % against 8.6 %).
+  - Ours is far better after a drop (8–17 % against 48 %).
+  - The EWMA baseline hurts.
+  - Own guards and the 0.44 % probe load each help.
+- **C7.**
+  - FlashFlow measures co-located relays at separate times (Traudt et al., §5, p. 9), so the MirageFlow model is unchanged.
+
+## 11. Overnight queue (added 2026-11-28; driver `regretor/experiments/overnight.py`)
+
+Cache `results/cache_overnight`; outputs `results/data/overnight/` (`tab_n1`…`tab_n7`, `N3_REPORT.md`,
+`n3b/N3_REPORT.md`, `DESIGN_DELTA.md`, `choices.json` with every automatic choice and its reason).
+
+### 11.1 New opt-in keys (`regretor/schemes/paper.py`, aggregate mode only unless noted)
+
+| Key | Meaning |
+|---|---|
+| `committee_probe` | Committee-only probing: per period (`ref_period`), `committee_size` seats per position drawn by guard weight / middle reference; only seated honest choosers probe; at period end each member proposes π̄·exp(−η·mean loss) projected into [e^−θp π̄, e^θp π̄]; the seat-weighted aggregate of proposals is the new reference. |
+| `cp_budget` | Per-member allocation B_c (q = min(1, max(B_c π̄, q_min))) or `"all"` (q = 1, plain average, no IW / control variate / clipping). |
+| `aggregate_rule` = `median` / `trimmed_mean` (`trim`) | Seat-weighted coordinate-wise median or trimmed mean (`band.weighted_trimmed_mean_reference`). |
+| `loss` = `util` / `logutil` (`util_d0_mult`) | Per-hop utilisation ρ̂ = clip(1 − d₀/max(q̂, d₀), 0, 1) from the geo-corrected queueing residual; `util` sums hops; `logutil` uses ln(ρ̂/ρ̄) of the chooser's own next hop and a one-step update from the reference (also for per-chooser lists). |
+| `feedback = "users"` | No probes: users' own circuits are read like probes (exploratory; Tor has no clean primitive for this). |
+
+### 11.2 Choices and results (tuning seeds for choices; report seeds for N3)
+
+- **N1.**
+  - Best: B_c = 1000, 100 seats, trimmed mean, 2.5-min period (static 1.6 %, drop 2.5 %).
+  - Probe-everything (ALL) is worse beyond noise like for like (p = 0.003).
+- **N2.**
+  - `logutil` with η = 1 is best (static 1.4 %, drop 1.2 %, robust to d₀ ± 50 %).
+  - `util` is exploitable by geo spoofing (45 %).
+- **N3 (rule-based choice: committee probing with `logutil` and the trimmed mean).**
+  - Own guards: 1.40–1.48 % static (FlashFlow 1.43 %), 2.8 % switching (8.6 %), 1.3 % after a drop (47.6 %).
+  - Real probe share 0.024 %.
+  - Caveats: capture 14 % under bait-and-switch and extreme lists, favour-new f = 0.5 at 33 %, and the drift lemma fails per step.
+- **Extra check.**
+  - The median aggregate fixes capture (extreme β = 0.3: 12.5 % against 46 %) for +0.1 pp static excess.
+  - The full suite for the median variant is in `n3b/`.
+- **N4.** Users' circuits as feedback: 0.9 % static, 0.8 % drop (exploratory).
+- **N5.** Static efficiency holds to 3000 relays; recovery degrades (31 % at 3000), because a member reads a shrinking fraction of relays per term.
+- **N6.** 24 h: 5.9 → 10.1 %, against (b) 12 → 17 % and FlashFlow 12 → 52 %.
+- **N7.**
+  - Trimmed mean with extreme lists at β = 0.3: 48 %.
+  - Geo spoofing gives about 1.6× fair share at 2.5 / 5 / 10 % attacker capacity.
+  - 100 seats is best.
+
+Reproduce: `python -m regretor.experiments.overnight --item N1` (then N2, N3choose, N3, N4, N5 `--sizes 300 1500 3000`, N6, N7).

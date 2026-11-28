@@ -1,0 +1,3 @@
+sigma,p50 ours (s),p50 FlashFlow (s),p50 diff,p90 ours (s),p90 FlashFlow (s),p90 diff,overloaded ours (%),overloaded FlashFlow (%)
+0,0.25 ± 0.00,0.25 ± 0.00,"+0 ms, p = nan",0.38 ± 0.00,0.39 ± 0.00,"-8 ms, p = 0.024 (significant)",0.74 ± 0.39,0.11 ± 0.10
+0.67,0.28 ± 0.00,0.25 ± 0.00,"+22 ms, p = 0.000 (significant)",10.19 ± 9.35,0.39 ± 0.00,"+9801 ms, p = 0.042 (significant)",8.50 ± 1.79,0.11 ± 0.10

@@ -1,0 +1,5 @@
+sigma,"c-cp B=1000 K=100 θp=0.25 median ref=2min loss=logutil η=1.0, consensus guards","Tor, fixed weights (final campaign)",FlashFlow (final campaign),PeerFlow (final campaign),"Ours, per-guard (final campaign)","Ours, shared middle (final campaign)"
+0,1.59 ± 0.01,2.87,1.81,1.66,3.44,3.40
+0.25,1.58 ± 0.01,9.02,3.03,3.08,3.48,3.48
+0.5,1.52 ± 0.01,28.57,5.82,7.65,3.47,3.47
+0.67,1.47 ± 0.03,50.32,7.61,11.48,3.62,3.43
