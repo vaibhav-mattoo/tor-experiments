@@ -249,6 +249,13 @@ class PaperRegreTor(Scheme):
         self.implied_from = pc.get("implied_log_from")
         self.mom_group = pc.get("mom_group")                 # grouped median-of-means: members pool readings in groups of g
         self.rng_grp = rng_for(self.cfg["seed"], "committee", 7)
+        # ---- final-round opt-in keys (absent: old behaviour, bit for bit)
+        self.guard_rule = pc.get("guard_rule")               # None | "learn" | "avg_ref" | "oracle"
+        self.cover_r = pc.get("cover_r")                     # readers-only median + coverage by r members
+        self.ref_clip = bool(pc.get("ref_clip", False))      # validity rule: new reference within e^θp of the old
+        self.step_log = bool(pc.get("step_log", False))
+        self.regret_log = bool(pc.get("regret_log", False))
+        self.geo_correct = bool(pc.get("geo_correct", True)) # False: the residual keeps the full propagation delay
         # opt-in: averages for guard-weight candidates g1 (expected total load from public shares) and g2 (capacity
         # estimate = expected total load / committee ρ̂), accumulated from ref_avg_from on
         self.gavg = bool(pc.get("guard_avg_log", False))
@@ -258,6 +265,17 @@ class PaperRegreTor(Scheme):
         # opt-in: clients draw guards from these weights (e.g. a time average of the middle reference, the design's
         # guard weight), restricted to relays with the Guard flag
         self.gw = None if gw is None else np.asarray(gw, float) * env.guard
+        if self.guard_rule is not None:
+            # opt-in guard position: guard weights start from the consensus (oracle: true capacity) and are updated
+            # every guard_period rounds until guard_warm; clients re-draw their guards at each update
+            base_w = env.c0 if self.guard_rule == "oracle" else env.wg
+            self.gw = np.asarray(base_w, float) * env.guard
+            self.gw = self.gw / self.gw.sum()
+            self.g_period = int(pc.get("guard_period", 360))
+            self.g_warm = int(pc.get("guard_warm", 2160))
+            self.g_avg = np.zeros(env.n)
+            self.g_navg = 0
+            self.g_log = []
         if self.cp:
             assert pc.get("aggregate", False), "committee_probe needs the aggregate mode (version (c))"
             for p in self.pools:
@@ -348,6 +366,30 @@ class PaperRegreTor(Scheme):
         """Draw this window's probes: Bernoulli(q(u)) per (honest chooser, relay), random round in window."""
         q = p.probe_q()
         hon = np.flatnonzero(~p.byz & (p.cp_seats > 0)) if self.cp else np.flatnonzero(~p.byz)
+        if self.cover_r and self.cp:
+            # coverage: every relay is assigned to r seated members (public seed); slot probability max(q'(u), assigned),
+            # q' from a reduced budget so the expected probes per member stay about the same. Dishonest members' schedules
+            # are drawn too (they may claim the readings they are scheduled for) but send no probes.
+            seated = np.flatnonzero(p.cp_seats > 0)
+            qe = np.maximum(p.cp_qp[None, :], p.cp_assign[seated].astype(float))
+            cnt_all = self.rng_p.binomial(int(self.mom_k or 1), qe)
+            p.cp_sched = np.zeros((p.C, p.m), bool)
+            p.cp_sched[seated] = cnt_all > 0
+            keep = ~p.byz[seated]
+            hon = seated[keep]
+            cnt = cnt_all[keep]
+            q = p.cp_qp
+            r, c = np.nonzero(cnt)
+            k_ = cnt[r, c]
+            r, c = np.repeat(r, k_), np.repeat(c, k_)
+            rows = hon[r]
+            off = self.rng_p.integers(0, self.w, size=len(rows))
+            o = np.argsort(off, kind="stable")
+            rows, c, off = rows[o], c[o], off[o]
+            bnd = np.searchsorted(off, np.arange(self.w + 1))
+            self.sched[p.name] = (rows, c, q[c], bnd)
+            p.n_probe += len(rows)
+            return
         if self.mom_k is not None:
             # opt-in median-of-means: k independent probe slots per (member, successor), each taken with probability q
             cnt = self.rng_p.binomial(int(self.mom_k), np.broadcast_to(q[None, :], (len(hon), p.m)))
@@ -497,11 +539,17 @@ class PaperRegreTor(Scheme):
         d0 = self.base_s * float(self.pc.get("util_d0_mult", 1.0))
         geo = self.pc["probe_loss"] == "geo_residual"
         rh = self._rho_hat
-        qhu = qu + (2.0 * (self.rr[v, u] - self.rr_hat[v, u]) if geo else 0.0)
+        if geo and not self.geo_correct:
+            qhu = qu + 2.0 * self.rr[v, u]
+        else:
+            qhu = qu + (2.0 * (self.rr[v, u] - self.rr_hat[v, u]) if geo else 0.0)
         ru = rh(qhu)
         re = None
         if e is not None:
-            qhe = qe + (2.0 * (self.rr[u, e] - self.rr_hat[u, e]) if geo else 0.0)
+            if geo and not self.geo_correct:
+                qhe = qe + 2.0 * self.rr[u, e]
+            else:
+                qhe = qe + (2.0 * (self.rr[u, e] - self.rr_hat[u, e]) if geo else 0.0)
             re = rh(qhe)
         A = self.env.A
         kind, adv = self.adv_kind, self.cfg["adversary"]
@@ -546,6 +594,8 @@ class PaperRegreTor(Scheme):
             wts = self.mid.ref[self.mid.col_of[p.ch]]
         wts = wts / wts.sum()
         p.cp_seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
+        if getattr(self, "cover_r", None):
+            self._cover_draw(p)
         if getattr(self, "mom_group", None):
             # opt-in: seated members (honest and dishonest) are split at random into groups of mom_group
             sel = self.rng_grp.permutation(np.flatnonzero(p.cp_seats > 0))
@@ -566,6 +616,10 @@ class PaperRegreTor(Scheme):
         if self.loss_kind == "logutil":
             if self.mom_group and self.mom_k is not None:
                 X = self._group_pool(p, cnt)
+            if self.guard_rule == "learn" and self.mom_k is not None:
+                if not hasattr(p, "cp_res"):
+                    p.cp_res = np.full((C, mm), np.nan)
+                p.cp_res = np.where(np.isnan(X), p.cp_res, X * self.X_max)
             if self.mom_k is not None:
                 X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
@@ -620,6 +674,15 @@ class PaperRegreTor(Scheme):
                     prop[byzm] = sk                         # extreme / bait-and-switch: unprojected
             p.prop = prop
             new, full = self._committee(p, seats=p.cp_seats)
+            if self.cover_r:
+                new = self._readers_median(p, prop, cnt, thp, rec)
+            if self.ref_clip:
+                new = kl_project_bounds(new[None, :], (np.exp(-thp) * p.ref)[None, :], (np.exp(thp) * p.ref)[None, :])[0]
+            if self.step_log:
+                okr = (p.ref > 0) & (new > 0)
+                rec[f"step_{p.name}"] = (float(np.max(np.abs(np.log(new[okr] / p.ref[okr])))), float(np.max(np.abs(new - p.ref))))
+            if self.regret_log:
+                rec[f"rg_{p.name}"] = (p.ref.astype(np.float32), self._true_loss(p).astype(np.float32))
             if self.pos_log:
                 rec[f"psi_{p.name}"] = self._psi_pair(p, new)
             if self.implied_from is not None and self._round >= self.implied_from:
@@ -1012,6 +1075,8 @@ class PaperRegreTor(Scheme):
                     self._capD = self._capH = 0
                 rec["excess_e_mean_mid"] = float(e[hon].mean())
             p._reset()
+        if self.guard_rule is not None:
+            self._guard_step(t, rec)
         if self.pos_log:
             rec.update(self._pos_rec())
         if self.gavg and t >= self.ref_avg_from:
@@ -1098,6 +1163,127 @@ class PaperRegreTor(Scheme):
             pooled = np.divide(GS, GN, out=np.full((G, mm), np.nan), where=GN > 0) / self.X_max
             out[ok] = pooled[g[ok]]
         return out
+
+    # ---------------------------------------------------------------- final-round mechanisms (opt-in)
+    @staticmethod
+    def _spread(y, pool, c):
+        use = pool > 0.01 * max(pool.mean(), 1e-300)
+        r = y[use] / c[use]
+        return float(r.std() / max(r.mean(), 1e-300)) if use.any() else np.nan
+
+    def _rho_hat_over(self, qh, T=10.0, cap=4.0):
+        d0 = self.base_s * float(self.pc.get("util_d0_mult", 1.0))
+        r = np.clip(1.0 - d0 / np.maximum(qh, d0), 0.0, 1.0)
+        dcap = d0 / (1.0 - self.rho_cap)
+        return np.where(qh > dcap, np.minimum(1.0 + np.maximum(qh - dcap, 0.0) / T, cap), r)
+
+    def _guard_step(self, t, rec):
+        """Guard position (opt-in guard_rule). Every guard_period rounds until guard_warm: update the guard weights and
+        re-draw every client's guard from them (each client keeps its random number).
+        learn: w_u <- w_u (ρ̄/ρ̂_u)^η_g, clipped to e^{±band}, ρ̂_u = utilisation from the median over committee members of
+        their latest median-of-means residual of u (total load, backlog option ρ̂ ≤ 4); avg_ref: the running average of
+        the middle reference; oracle: true capacity (fixed)."""
+        env, pc = self.env, self.pc
+        if self.guard_rule == "avg_ref":
+            self.g_avg += self._mid_ref_full()
+            self.g_navg += 1
+        if (t + 1) % self.g_period != 0 or t >= self.g_warm:
+            return
+        gw = self.gw
+        if self.guard_rule == "learn":
+            R = getattr(self.mid, "cp_res", None)
+            if R is not None and np.isfinite(R).any():
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    med = np.nanmedian(R, axis=0)
+                rh = np.full(env.n, np.nan)
+                rh[self.mid.su] = med
+                ok = ~np.isnan(rh) & env.guard & (gw > 0)
+                if ok.any():
+                    rho = np.maximum(self._rho_hat_over(rh[ok]), self.rho_floor)
+                    rbar = float(np.sum(gw[ok] * rho) / np.sum(gw[ok]))
+                    band = float(pc.get("guard_band", 0.25))
+                    f = np.clip((rbar / rho) ** float(pc.get("guard_eta", 0.3)), np.exp(-band), np.exp(band))
+                    gw = gw.copy()
+                    gw[ok] *= f
+        elif self.guard_rule == "avg_ref" and self.g_navg:
+            gw = self.g_avg / self.g_navg * env.guard
+        self.gw = gw / gw.sum()
+        have = np.flatnonzero(env.c_guard >= 0)
+        if len(have):
+            env.c_guard[have] = sample_vector(self.gw, env.c_uguard[have])
+        rec["gw_tv_cap"] = 0.5 * float(np.abs(self.gw - env.c * env.guard / (env.c * env.guard).sum()).sum())
+
+    def _cover_draw(self, p):
+        """Coverage: assign every successor to r seated members (uniformly, public seed), and the reduced allocation q'
+        so that Σ_u [q'(u) + (1 − q'(u)) r/S] ≈ Σ_u q(u) (S = seated members)."""
+        r = int(self.cover_r)
+        seated = np.flatnonzero(p.cp_seats > 0)
+        S = len(seated)
+        p.cp_assign = np.zeros((p.C, p.m), bool)
+        if S == 0:
+            p.cp_qp = p.probe_q()
+            return
+        rr = min(r, S)
+        idx = np.argsort(self.rng_grp.random((S, p.m)), axis=0)[:rr]
+        p.cp_assign[seated[idx], np.broadcast_to(np.arange(p.m), idx.shape)] = True
+        pc = self.pc
+        B = float(pc.get("cp_budget", 1000))
+        target = float(np.minimum(1.0, np.maximum(B * p.ref, pc["q_min"])).sum())
+        a = rr / S
+        lo, hi = 0.0, B
+        for _ in range(40):
+            mid = 0.5 * (lo + hi)
+            qp = np.minimum(1.0, np.maximum(mid * p.ref, pc["q_min"]))
+            if (qp + (1 - qp) * a).sum() > target:
+                hi = mid
+            else:
+                lo = mid
+        p.cp_qp = np.minimum(1.0, np.maximum(lo * p.ref, pc["q_min"]))
+
+    def _readers_median(self, p, prop, cnt, thp, rec):
+        """Readers-only median: per relay, the seat-weighted median over members that read it this period (honest members
+        with an arrived reading; dishonest members scheduled for it); fewer than ceil(r/2) readers: keep the previous
+        share; renormalise. Also rewrites the drift-lemma record with the readers' honest majority."""
+        sel = np.flatnonzero(p.cp_seats > 0)
+        hon_read = (cnt > 0) & ~p.byz[:, None]
+        byz_read = getattr(p, "cp_sched", np.zeros((p.C, p.m), bool)) & p.byz[:, None]
+        R = (hon_read | byz_read)[sel]
+        if not self._byz_on():
+            R = R & ~p.byz[sel][:, None]
+        W = p.cp_seats[sel][:, None] * R
+        P = prop[sel]
+        o = np.argsort(P, axis=0, kind="stable")
+        Ps = np.take_along_axis(P, o, 0)
+        cw = np.cumsum(np.take_along_axis(W, o, 0), axis=0)
+        tot = cw[-1]
+        k = np.argmax(cw >= tot / 2.0, axis=0)
+        med = Ps[k, np.arange(p.m)]
+        nread = R.sum(0)
+        thr = int(np.ceil(int(self.cover_r) / 2.0))
+        new = np.where((nread >= thr) & (tot > 0), med, p.ref)
+        new = new / new.sum()
+        if self.pc.get("drift_log", False) and getattr(self, "_drift", None) is not None:
+            cols = p.drift_cols
+            hon = ~p.byz[sel]
+            x = P[:, cols]
+            Wh = (W[:, cols] * hon[:, None])
+            oo = np.argsort(np.where(Wh > 0, x, np.inf), axis=0, kind="stable")
+            ch = np.cumsum(np.take_along_axis(Wh, oo, 0), axis=0)
+            totc = tot[cols]
+            okc = ch[-1] > totc / 2.0
+            kk = np.argmax(ch > totc / 2.0, axis=0)
+            d = np.where(okc, np.take_along_axis(x, oo, 0)[kk, np.arange(len(cols))], np.nan)
+            hs = np.where(totc > 0, ch[-1] / np.maximum(totc, 1e-300), 1.0)
+            self._drift = dict(d=d, maj_fail=float(np.mean(~okc & (totc > 0))), hon_seats=float(np.min(hs)))
+        return new
+
+    def _true_loss(self, p):
+        qd = p.qd_sum / max(p.nr, 1)
+        cap = 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0))
+        rho = np.clip(self._rho_hat(qd[p.su]), self.rho_floor, cap)
+        return np.log(rho / float(np.sum(p.ref * rho)))
 
     # ---------------------------------------------------------------- round-3 logs (opt-in)
     def _gavg_step(self):
@@ -1210,4 +1396,5 @@ class PaperRegreTor(Scheme):
                 "tv_opt_pool": 0.5 * float(np.abs(ref_pool - opt_pool).sum()),
                 "tv_opt_mid": 0.5 * float(np.abs(self.mid.ref - om).sum()),
                 "tv_opt_exit": 0.5 * float(np.abs(self.ex.ref - oe).sum()),
-                "psi_real": self._psi(gl + bg + ml + el + du, c)}
+                "psi_real": self._psi(gl + bg + ml + el + du, c), "psi_star": self._psi(gl + bg + du + xm_s + xe_s, c),
+                "util_spread": self._spread(gl + bg + ml + el + du, ml + el, c)}
