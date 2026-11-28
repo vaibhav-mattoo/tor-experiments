@@ -1,5 +1,7 @@
 # Design delta: the N3 version against `main.tex`
 
+> Superseded by `results/data/r3/DESIGN_DELTA.md` (round-3 final version).
+
 The N3 version is chosen on tuning seeds by the rule in `overnight.py`.
 
 - **Code:** scheme `ours_c1` with the following options.

@@ -61,12 +61,12 @@ This file supersedes `results/data/overnight/DESIGN_DELTA.md`, which described t
 | Design › Probes › *Scope and Cost*: every guard and relay probes, B = 250, about 10 KB/s per guard, 0.44 % of real traffic | **Replaced** by about 97 distinct members per position per period, 8 slots each: about 300 KB/s per member, 9.5 KB/s received per relay on average, **0.19 %** of real traffic (analytic, 2026-10-02 consensus). |
 | Design › Probes › *Timing* (first exchange) | **Replaced** by lifetime timing. |
 | Design › Committed Lists › *Seeds and Stalls* | **Partly unnecessary.** The stall mechanism for lists is moot; committee seeds remain. |
-| Performance Guarantees: `thm:netregret`, `thm:efficiency`, `lem:regret` (no-regret) | **No longer apply as stated.** The update is a proportional response from the reference, not a no-regret learner. D5 tests the replacement candidate (Ψ descent). |
-| Security › Integrity of Probes: `thm:probes` (readings unbiased for the first exchange's cost-to-go) | **Changed.** The loss is non-linear in the reading. Median-of-means restores robustness empirically: favour-new is held at f ≤ 0.8 with k = 8 (D2b, D6). The theorem would need to bound the bias of ln ρ̂(mean of k) under a fraction f of skipped readings. |
+| Performance Guarantees: `thm:netregret`, `thm:efficiency`, `lem:regret` (no-regret) | **No longer apply as stated.** The update is a proportional response from the reference, not a no-regret learner. Candidate replacement, D5: Ψ = Σ c(ρ ln ρ − ρ) does **not** fall at every update. It rises in about 39–49 % of updates at the fixed point (noise) but in only 17–31 % while tracking change. Only descent away from the fixed point, in expectation, is plausible. The converged reference is within TV 0.02–0.03 of the water-filling optimum given guard load. |
+| Security › Integrity of Probes: `thm:probes` (readings unbiased for the first exchange's cost-to-go) | **Changed.** The loss is non-linear in the reading. Median-of-means restores robustness empirically. Attacker middle share under favour-new: 4.9 / 5.0 / 5.7 % at f = 0.2 / 0.5 / 0.8, against 5.0 % capacity (D6, report seeds). The committee's implied loss for the attacker's relays is biased by only −0.05, against −0.14 without median-of-means (D5). The theorem would need to bound the bias of ln ρ̂(mean of k readings) under a fraction f of skipped readings. |
 | Security › Guard Discovery: `thm:guarddisc`; Evaluation › Guard Discovery | **Unnecessary.** Hop choice does not depend on the guard; the guessing rate equals Tor's. |
 | Bounded Influence: `prop:selection` (a list redirects at most tanh(θ/2)) | **Changes meaning.** It bounds a member's proposal, not a client's choice. |
-| Bounded Influence: `prop:reference` (committee median within e^{2θ}) | **Holds with θ_p**, median aggregate. |
-| Bounded Influence: `thm:cumulative` (Theorem 6.4) and `lem:noherding` | **Assumptions change.** The drift-lemma-corrected bound is the one to state; D6 reports both. |
+| Bounded Influence: `prop:reference` (committee median within e^{2θ}) | **Holds with θ_p**, median aggregate, while honest members hold more than half of the seats. At β = 0.3 the minimum honest seat fraction reaches 0.50 and majority failures occur in 0.7 % of updates. Capture is then 15.9 ± 8.5 % with seed blow-ups (D6). |
+| Bounded Influence: `thm:cumulative` (Theorem 6.4) and `lem:noherding` | **Assumptions change**, but both bounds hold empirically: Theorem 6.4 and the drift-lemma-corrected bound are violated in 0/10 seeds for every strategy, including extreme β = 0.3. The drift lemma has no per-step violation in any run; the maximum cumulative ratio is 0.94 (D6). |
 | Parameters table (`tab:params`) rows θ₁, θ₂, γ/Γ, B, η, b, n_w/t_w, k points | **Replaced** by θ_p = 0.25, B_c = 1000, k = 8 slots, ρ̂ floor 0.02, η = 1, period 2.5 min, n_c = 100. Unchanged: X_max = 1.5 s, n_c, probation, guard averaging 30 days. |
 
 ## 3. What it adds or changes
@@ -97,5 +97,6 @@ This file supersedes `results/data/overnight/DESIGN_DELTA.md`, which described t
    - A relay pushed to a tiny share is read by too few members for the median to raise it again.
    - Under hourly capacity switching, stranded capacity accumulates: excess grows from 5.5 % to 10.5 % over 24 h.
    - It needs an exploration set read by a majority of members, or an upward prior for unread relays far below their long-run share.
-3. **Geo spoofing** stays at about 1.6× fair share (unchanged by median-of-means).
-4. **Theory.** Convergence of the proportional update (Ψ descent, D5), the bias of the median-of-means log loss under favour-new, and Theorem 6.4 for the median aggregate.
+3. **Geo spoofing** stays at about 1.6× fair share: 7.8 % (+50 ms) and 8.2 % (+100 ms) middle share, against 5.0 % capacity. Median-of-means does not change it.
+4. **Extreme capture at β = 0.3.** The median loses its honest majority in some periods, so capture reaches 15.9 ± 8.5 %, and excess blows up in some seeds.
+5. **Theory.** Convergence of the proportional update (Ψ descent, D5), the bias of the median-of-means log loss under favour-new, and Theorem 6.4 for the median aggregate.

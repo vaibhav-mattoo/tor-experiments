@@ -286,42 +286,28 @@ def final_version(tables, sig):
     if eff is None:
         return
     src = "r3/tab_d6_efficiency_own_guards.csv"
+    TAG = {"Final, own guards (iii) — headline": "Final", "Final, own guards (i)": "FinalAlt", "Final, own guards (iii), unscaled probes": "FinalUnscaled",
+           "FlashFlow, own guards": "FlashFlowRthree", "PeerFlow, own guards": "PeerFlowRthree", "Tor (sbws), own guards": "SbwsRthree"}
+    CN = {"σ=0": "SigZero", "σ=0.25": "SigQuarter", "σ=0.5": "SigHalf", "σ=0.67": "SigHigh", "switch": "Switch", "drop": "Drop"}
     rows = []
     for _, r in eff.iterrows():
-        nm = str(r.scheme)
-        tag = ("FinalHeadline" if "headline" in nm else "FinalAlt") if nm.startswith("Final") else \
-            {"FlashFlow": "FlashFlowRthree", "PeerFlow": "PeerFlowRthree", "Tor (sbws)": "SbwsRthree"}.get(nm.split(",")[0])
-        row = [nm.replace(" — headline", " (headline)")]
-        for s in sig:
-            m, h = parse_cell(r[f"σ={s}"]); row.append(pm(m, h, 2))
-            if tag:
-                macro(mname("ExcessOwn", tag, "Sig", s), m, f"{src} {nm} sigma={s}", h)
-        for c, mn in (("switch", "SwitchOwn"), ("drop", "DropOwn")):
-            m, h = parse_cell(r[c]); row.append(pm(m, h, 2))
-            if tag:
-                macro(mname(mn, tag), m, f"{src} {nm} {c}", h)
-        rec = r.get("recovery (min) [seeds]", "")
-        row.append(cellx(rec) if isinstance(rec, str) and rec.strip() else "--")
-        rows.append(row)
-    tables.append(tex_table("tab:final-eff", "Final version: excess congestion cost (\\%) with guards from each scheme's own weights "
-                            "(Ours: the middle reference averaged as stated). Static: hours 3--4; switching: from 30\\,min; drop: "
-                            "30--60\\,min after the drop; recovery: minutes (seeds recovered). 654 relays, seeds 3000--3009.",
-                            ["Scheme"] + [f"$\\sigma={s}$" for s in sig] + ["Switching", "Drop", "Recovery"], rows, "l" + "r" * 7))
-    rtt = rd(R3, "tab_d6_rtt_vs_flashflow")
-    if rtt is not None:
-        rows = []
-        for _, r in rtt.iterrows():
-            rows.append([f"{r.guards} {r.sigma}"] + [cellx(r[c]) for c in ("p50 h3-4: ours / FF (s)", "p90 h3-4: ours / FF (s)", "p90 h3-4 diff",
-                                                                            "overloaded h3-4: ours / FF (%)", "overloaded h3-4 diff")])
-            if r.guards == "(iii)":
-                a = str(r["p90 h3-4: ours / FF (s)"]).split("/")
-                macro(mname("FinalPNinety", r.sigma), parse_cell(a[0])[0], f"r3/tab_d6_rtt_vs_flashflow.csv {r.guards} {r.sigma} p90 h3-4 (s)")
-                macro(mname("FlashFlowPNinety", r.sigma), parse_cell(a[1])[0], f"r3/tab_d6_rtt_vs_flashflow.csv {r.sigma} FlashFlow p90 h3-4 (s)")
-                a = str(r["overloaded h3-4: ours / FF (%)"]).split("/")
-                macro(mname("FinalOverloaded", r.sigma), parse_cell(a[0])[0], f"r3/tab_d6_rtt_vs_flashflow.csv {r.guards} {r.sigma} RTT>25s h3-4 (%)")
-        tables.append(tex_table("tab:final-rtt", "Final version vs FlashFlow (both with own guards): circuit RTT in hours 3--4, "
-                                "paired $t$-test over seeds (* $p<0.05$); overloaded = RTT above 25\\,s.",
-                                ["Guards, $\\sigma$", "p50 (s)", "p90 (s)", "p90 diff", "Overloaded (\\%)", "Diff"], rows, "lrrrrr"))
+        nm, c = str(r.scheme), str(r.condition)
+        tag = TAG.get(nm)
+        cols = ["excess, joint optimum (%)", "p90 RTT, late window (s)", "RTT > 25 s, late window (%)", "overloaded relays / seed", "excess, current metric (%)"]
+        rows.append([nm.replace(" — headline", " (headline)"), c] + [cellx(r[k]) for k in cols]
+                    + [cellx(r["joint excess − FlashFlow"]) if isinstance(r.get("joint excess − FlashFlow"), str) and r["joint excess − FlashFlow"] else "--"])
+        if tag:
+            for key, mn in (("excess, joint optimum (%)", "JointExcess"), ("excess, current metric (%)", "Excess"),
+                            ("RTT > 25 s, late window (%)", "SlowCircuits"), ("p90 RTT, late window (s)", "PNinety"),
+                            ("overloaded relays / seed", "OverloadedRelays")):
+                m, h = parse_cell(r[key])
+                macro(mname(tag, mn) + CN[c], m, f"{src} {nm} {c} {key}", h, d=2)
+    tables.append(tex_table("tab:final-eff", "Final version and baselines, every scheme with guards from its own weights (Ours: "
+                            "emulation (iii) headline, (i) and unscaled probes secondary). Joint = excess over the optimum with guard, "
+                            "middle and exit loads all optimised; current = over the optimum given the scheme's guard load. Late window: "
+                            "hours 3--4 (static), from 30\\,min (switching), from 30\\,min after the drop. 654 relays, seeds 3000--3009.",
+                            ["Scheme", "Condition", "Joint (\\%)", "p90 (s)", "RTT$>$25\\,s (\\%)", "Overloaded relays", "Current (\\%)", "Joint $-$ FlashFlow"],
+                            rows, "llrrrrrr"))
     cap = rd(R3, "tab_d6_capture")
     if cap is not None:
         rows = []
@@ -354,10 +340,11 @@ def final_version(tables, sig):
                 macro("FinalProbeShareRealScaled", float(r.network_share_pct), f"r3/tab_d6_overhead.csv {r.setting}", d=3)
     sc = rd(R3, "tab_d3_scaling")
     if sc is not None:
-        rows = [[int(r.relays), r.scheme, cellx(r["static σ=0.67 (%)"]), cellx(r["30–60 min after drop (%)"]), r.recovered] for _, r in sc.iterrows()]
-        tables.append(tex_table("tab:final-scaling", "Scaling (seeds 3000--3002): static excess at $\\sigma=0.67$ and 30--60\\,min after a "
-                                "drop (\\%), with $B_c$ fixed and proportional to the pool size.",
-                                ["Relays", "Scheme", "Static", "Drop", "Recovered"], rows, "llrrr"))
+        rows = [[int(r.relays), r.scheme, r.condition, cellx(r["excess, joint optimum (%)"]), cellx(r["RTT > 25 s, late (%)"]),
+                 cellx(r["excess, current metric (%)"]), r.recovered if isinstance(r.recovered, str) else ""] for _, r in sc.iterrows()]
+        tables.append(tex_table("tab:final-scaling", "Scaling (seeds 3000--3002, own guards for every scheme): joint-optimum excess, "
+                                "circuits with RTT above 25\\,s and the current metric, with $B_c$ fixed and proportional to the pool size.",
+                                ["Relays", "Scheme", "Condition", "Joint (\\%)", "RTT$>$25\\,s (\\%)", "Current (\\%)", "Recovered"], rows, "lllrrrr"))
     dr = rd(R3, "tab_d6_drift")
     if dr is not None:
         macro("FinalDriftViolations", int(dr.step_viol_seeds_A.sum() + dr.step_viol_seeds_rand.sum()), "r3/tab_d6_drift.csv per-step violations, all runs", d=0)

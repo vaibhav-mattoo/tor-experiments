@@ -1,5 +1,109 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
+## Round-3 summary (2026-11-28 afternoon: D0–D7, G, W1–W3)
+
+### What ran
+
+- **D0:** non-regression, 11 of 11 earlier configs bit-identical, checked twice.
+- **D1:** latency-tail diagnosis.
+- **D2:** median-of-means grid.
+  - D2b chose k with probes scaled to the real network's share.
+  - D2c (grouped median-of-means) was skipped, because k = 8 costs ≤ 0.5 pp.
+- **G:** guard-weight fixes g1 and g2 (user request), kept out of D6.
+- **D3:** scaling to 1,500 and 3,000 relays.
+- **D4 + D4x:** 24-h drift diagnosis.
+- **D5:** theory checks, plus the implied-loss addition.
+- **D6:** full suite for the final version.
+- **D7:** users' circuits as feedback (exploratory).
+- **W1–W3:** done.
+
+Each item is committed; nothing is pushed; `main.tex` is untouched. Reports are in `results/data/r3/` (`D1_REPORT.md` … `D7_REPORT.md`, `G_REPORT.md`, `DESIGN_DELTA.md`), and choices and deviations are in `results/data/r3/choices.json`.
+
+**Changes of method this round (user instructions):**
+- Every efficiency table now leads with excess against a **joint optimum**, in which guard, middle and exit loads are all optimised. The tail metrics follow, and the old metric (optimum *given* the scheme's guard load) comes last.
+- k was chosen with probes scaled to the real network's probe share.
+- **k = 8 is a user decision, a deviation from the pre-registered rule.** The rule's 0.2 pp cost limit would have given k = 2, which leaves favour-new at f = 0.8 open.
+
+### Final version (D6)
+
+c-cp median + median-of-means with k = 8 probe slots per member and relay (raw residuals averaged before ρ̂), ρ̂ floor 0.02, B_c = 1000, 100 seats, median, θ_p = 0.25, logutil η = 1, lifetime timing.
+- **Guards:** the averaged middle reference, emulation (iii), the last 4 h of a 12-h warm-up (pre-registered headline).
+- **Probe size:** the simulator uses the real network's probe share.
+
+### Comparison
+
+Report seeds 3000–3009, 654 relays, mean ± 95 % CI.
+- **Notation:** "joint" = excess over the joint optimum; "cur." = the old metric.
+- **Guards:** every scheme uses its own guards unless noted.
+- **Missing joint values:** for (a)/(b)/(c), and for c-cp median outside G, joint numbers were not rerun, so only the old metric is available (–).
+
+| Metric | **Final (D6)** | c-cp median (N3b; joint from G) | (a) | (b) | (c) | FlashFlow |
+|---|---|---|---|---|---|---|
+| Static σ = 0, joint / cur. (%) | 1.49 / 1.35 | 1.70 / 1.56 | – / 3.41 | – / 3.36 | – / 3.24 | **1.43 / 1.43** |
+| Static σ = 0.67, joint / cur. (%) | 3.07 / 1.28 | 3.38 / 1.50 | – / 3.52 | – / 3.50 | – / 3.48 | **1.43 / 1.43** |
+| RTT > 25 s, hours 3–4, σ = 0.67 (%) | 11.8 | 12.2 | (2.8 ¹) | (4.1 ¹) | (4.6 ¹) | **0.1** |
+| p90 RTT, hours 3–4, σ = 0.67 (s) | 22.4 | 25.5 | (0.43 ¹) | (0.49 ¹) | (1.03 ¹) | **0.39** |
+| Hourly switching, joint / cur. (%) | **5.9 / 2.2** | 6.6 / 2.7 | – / 7.7 | – / 8.1 | – / 10.2 | 9.2 / 8.6 |
+| 30–60 min after drop, joint / cur. (%) | **25.1 / 1.2** | 25.5 / 1.3 | – / 8.4 | – / 15.7 | – / 17.1 | 62.1 / 47.6 |
+| Recovery after drop (min) [seeds] | 23.1 [10/10] | 13.7 [10/10] | 28.7 [9/10] | 32.0 [3/10] | 63.8 [4/10] | never [0/10] |
+| 12 h, hours 9–12, consensus guards (%) | **5.7** | 7.7 | 18.6 | 15.4 | 12.6 | 48.3 ² |
+| Capture, β = 0.2 worst strategy (%; capacity 9.94) | **11.1** | 11.4 | 11.5 | 11.6 | 12.3 | n/a |
+| Capture, extreme β = 0.3 (%) | 15.9 ± 8.5 | (12.5, tuning) | – | – | – | n/a |
+| Theorem 6.4 / lemma-corrected bound violated | **0/10 / 0/10** | 0/10 / 0/10 | 2/10 / 0/10 | 6/10 / 0/10 | 10/10 / 0/10 | n/a |
+| Favour-new middle share f = 0.2 / 0.5 / 0.8 (%; cap. 5.0) | **4.9 / 5.0 / 5.7** | 4.6 / 27.4 / – | – / 4.6 / – | – / 5.1 / – | – / 5.1 / – | n/a |
+| Geo spoof +50 ms, middle share (%) | 7.8 | 8.0 | 7.9 | 10.0 | 9.6 | n/a |
+| MirageFlow n = 20 (%) | 3.0 | 3.0 | 3.1 | 3.0 | 2.9 | 51.0 ³ |
+| Guard guessed @1000 circuits (%; Tor 3.64) | 3.6 | 3.6 | 92.8 | 3.6 | 3.6 | Tor's |
+| Probe share, real network (analytic) | 0.19 % | **0.024 %** | 0.44 % | 0.44 % | 0.44 % | 0 |
+
+Notes:
+1. From C8, whole-run histogram; not comparable to the hours 3–4 column.
+2. 24-h run (N6).
+3. Consensus guards.
+
+PeerFlow (own guards) is better than everyone at σ ≤ 0.25 (1.10 % joint at σ = 0) but collapses under change: 33.6 % switching, 77.4 % after the drop. Full table: `results/data/r3/D6_REPORT.md`.
+
+### Weaknesses closed this round
+
+- **Favour-new up to f = 0.8 (D2/D6).** Median-of-means averages raw residuals before the log. k = 1 already closes f = 0.5; k = 8 closes f = 0.8. D5: the committee's implied loss for the attacker's relays is biased by only −0.05, against −0.14 without it.
+- **Recovery no longer degrades with size (D3).** 30–60 min after the drop: 1.3 % at 1,500 relays and 1.5 % at 3,000, recovered 3/3 at a fixed B_c = 1000 (N5 had 31 %). Making B_c proportional to pool size is unnecessary; it would cost 0.74 % instead of 0.19 % of real traffic.
+- **Theorem 6.4 and the drift lemma hold for the final version:** 0/10 violations for every strategy, maximum cumulative ratio 0.94.
+
+### Weaknesses that remain
+
+1. **The guard-weight rule causes the latency tail (D1, G).**
+   - Guard weight = averaged middle reference tracks *spare* capacity, not capacity.
+   - About 15 relays per seed get 3–4.5× their fair guard load and are overloaded by guard traffic alone.
+   - 12 % of circuits wait over 25 s at σ = 0.67, against 0.1 % for FlashFlow.
+   - Later and longer averaging makes it worse.
+   - The old excess metric hides it (1.28 %, better than FlashFlow); the joint metric shows it (3.07 % vs 1.43 %).
+   - g1 and g2 remove the static backlog but cost 3–5 pp of joint excess, with p90 ≈ 1.2 s.
+   - The open problem is a capacity-tracking guard weight.
+2. **Starvation trap under capacity changes (D4, D4x).**
+   - The 24-h drift (5.5 → 10.5 %) needs capacity switching, sits at the middle position, and is not caused by stale guards: rotation every 1 h or 4 h does not help.
+   - A relay pushed to a tiny share is read by too few members for the median to raise it again.
+   - At hour 24, 113 relays holding 15 % of the optimal traffic are starved; a 10× higher q_min halves that.
+3. **Geo spoofing:** about 1.6× fair share, unchanged.
+4. **Extreme capture at β = 0.3:** the honest seat majority fails in 0.7 % of updates, giving 15.9 ± 8.5 % with seed blow-ups.
+5. **Probe cost.** k = 8 is 0.19 % of real traffic, 8× c-cp median. In the simulator at the unscaled probe size it costs 3 pp (4.4 % vs 1.3 %).
+6. **Theory (D5).**
+   - Ψ = Σ c(ρ ln ρ − ρ) does not decrease at every update: it rises in 39–49 % of updates at the fixed point (noise), and in 17–31 % while tracking change.
+   - A no-regret or stability replacement must be an in-expectation, away-from-equilibrium statement.
+   - The converged reference is within TV 0.02–0.03 of the optimum given guard load.
+
+### D4 / D5 findings in one line each
+
+- **D4:** the drift is a middle-position starvation trap under capacity changes: not the guards, and not an instability.
+- **D5:** no per-step Ψ descent; close to the conditional optimum; drift lemma holds; median-of-means halves the gap between the implied and the true loss (0.17 → 0.08 middle) and removes the favour-new bias.
+
+### Agent work
+
+- **W1:** `paper_tables.tex` regenerated: 352 macros, 14 tables, adding `tab:final-eff`, `-capture`, `-gaming` and `-scaling` and the `\Final…` macros. Not compiled.
+- **W2:** `results/data/r3/DESIGN_DELTA.md`. The overnight one is marked superseded.
+- **W3:** `shadow/DELTA_AGENT_PROMPT_4.md` §5 and §6.
+  - §5: a real relay cannot passively time its clients' circuits; it sees only build exchanges, which favour-new defeats, so D7 stays exploratory.
+  - §6: committee probing with median-of-means.
+
 ## Morning summary (2026-11-28, overnight queue)
 
 **What finished.**
