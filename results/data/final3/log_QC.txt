@@ -1,0 +1,27 @@
+reused 99 cached runs from earlier caches
+running 186 / 285 configs
+  done 20/186  10.7 min
+  done 40/186  17.2 min
+  done 60/186  23.1 min
+  done 80/186  28.8 min
+  done 100/186  34.3 min
+  done 120/186  38.3 min
+  done 140/186  43.1 min
+  done 160/186  47.8 min
+  done 180/186  51.5 min
+  done 186/186  52.4 min
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 488, in <module>
+    g += [(("F8", "final", key), T.ours(f, ("adv", a), sd, logs=B.CHK)) for sd in S5]
+^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 484, in main
+    g += [(("F8", "final", n), T.ours(f, ("adv", mf), sd, logs=B.CHK)) for sd in S5]
+^^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 222, in qc
+    return "–"
+              
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 176, in attack_ratio
+    
+ZeroDivisionError: float division by zero
