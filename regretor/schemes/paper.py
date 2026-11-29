@@ -674,7 +674,8 @@ class PaperRegreTor(Scheme):
                 p.cp_res = np.where(np.isnan(X), p.cp_res, X * self.X_max)
             if self.mom_k is not None:
                 if self.pathmin:
-                    X = np.where(np.isnan(X), np.nan, np.clip(np.interp(np.nan_to_num(X) * self.X_max, self.w_s, self.w_rho), 0.02, 1.0))
+                    off = float(self.w_s[0]) if self.pc.get("pm_offset", False) else 0.0   # opt-in: add back the low-load floor w(0)
+                    X = np.where(np.isnan(X), np.nan, np.clip(np.interp(np.nan_to_num(X) * self.X_max + off, self.w_s, self.w_rho), 0.02, 1.0))
                 else:
                     X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
@@ -1268,7 +1269,7 @@ class PaperRegreTor(Scheme):
         pc = self.pc
         X = 2.0 * self.rr[v, u] + qu
         pred = 2.0 * self.rr_hat[v, u]
-        if e is not None:
+        if e is not None and not pc.get("pm_leg_only", False):      # opt-in: time only the member→u leg (extend echo)
             X = X + 2.0 * self.rr[u, e] + qe
             pred = pred + 2.0 * self.rr_hat[u, e]
         A = self.env.A

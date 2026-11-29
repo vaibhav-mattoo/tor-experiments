@@ -882,7 +882,8 @@ def tex_tables():
 def r3x_run(jobs):
     """DIAGNOSTIC, not pre-registered as a design option: does the literal inversion ρ̂ = w⁻¹(q̂) (q̂ measured above the path's
     minimum, while w includes the low-load floor w(0) ≈ 5.4 ms) flatten the signal? Same E = 6 h arm with ρ̂ = w⁻¹(q̂ + w(0))."""
-    arms = [("pathmin E = 6 h (spec: w⁻¹(q̂))", pathmin(6)), ("pathmin E = 6 h, w⁻¹(q̂ + w(0))", dict(pathmin(6), pm_offset=True))]
+    arms = [("pathmin E = 6 h (spec: w⁻¹(q̂))", pathmin(6)), ("pathmin E = 6 h, w⁻¹(q̂ + w(0))", dict(pathmin(6), pm_offset=True)),
+            ("pathmin E = 6 h, middle probes time only the member→u leg", dict(pathmin(6), pm_leg_only=True))]
     res = run([(("R3x", nm, t), r3_cfg(ov, t, sd)) for nm, ov in arms for t in ("σ=0.67", "drop") for sd in TUNE], jobs)
     rows = []
     for nm, _ in arms:
@@ -897,6 +898,56 @@ def r3x_run(jobs):
                               "The spec inverts the excess over the path minimum directly, ρ̂ = w⁻¹(q̂); but w(ρ) includes the low-load floor "
                               "w(0) ≈ 5.4 ms, so every relay whose excess over its minimum is below 5.4 ms reads ρ̂ = 0 → 0.02. This compares the "
                               "inversion with the floor added back.\n", md_table(df)])
+
+
+# ---------------------------------------------------------------------------------------------- supplementary: leg-only reading
+def sup_groups():
+    ov = dict(chosen_ov(), pm_leg_only=True)
+    g = []
+    for c in ("σ=0", "σ=0.67"):
+        g += [(("S1", c), ours(ov, c, sd, logs={"idle_log": True})) for sd in S10]
+    for c in ("switch", "drop"):
+        g += [(("S2", c), ours(ov, c, sd)) for sd in S10]
+    for nm, a in CAPS10:
+        g += [(("S4", nm), ours(ov, ("cap", a), sd, logs={"drift_log": True})) for sd in S10]
+    for nm, a in [x for x in GAMES if x[0].startswith(("favour probes", "baseline inflation", "none"))]:
+        g += [(("S7", nm), ours(ov, ("adv", a), sd)) for sd in S5]
+    return g
+
+
+def sup_run(jobs):
+    """SUPPLEMENTARY (after diagnostic R3x; not the pre-registered choice): the chosen arm with middle probes timing only the
+    member→u leg (pm_leg_only), on report seeds, headline items only."""
+    res = run(sup_groups(), jobs)
+    main = run([x for x in campaign_groups() if x[0][0] in ("F1", "F2", "F4", "F7") and x[0][1] in ("ours", "σ=0", "σ=0.67") or
+                (x[0][0] in ("F4", "F7"))], jobs)
+    rows = []
+    for lab, key_s, key_m, cond in (("static σ=0", ("S1", "σ=0"), ("F1", "ours", "σ=0"), "σ=0"), ("static σ=0.67", ("S1", "σ=0.67"), ("F1", "ours", "σ=0.67"), "σ=0.67"),
+                                    ("switching (aligned)", ("S2", "switch"), ("F2", "ours", "switch"), "switch"), ("drop", ("S2", "drop"), ("F2", "ours", "drop"), "drop")):
+        a, b = osum(res.get(key_s, []), cond), osum(main.get(key_m, []), cond)
+        r = {"condition": lab, "leg-only: joint / old (%)": f"{cell(a.get('excess_j'))} / {cell(a.get('excess'))}",
+             "spec (whole path): joint / old (%)": f"{cell(b.get('excess_j'))} / {cell(b.get('excess'))}"}
+        if cond == "drop":
+            r["recovery old (min) [seeds]: leg-only / spec"] = f"{a.get('rec_o')} / {b.get('rec_o')}"
+        if cond.startswith("σ"):
+            r["RTT > 25 s leg-only / spec (%)"] = f"{cell(a.get('overloaded h3-4'))} / {cell(b.get('overloaded h3-4'))}"
+        rows.append(r)
+    for nm, _ in CAPS10:
+        sl = slice(W6 + R1H, None)
+        rows.append({"condition": f"capture {nm}", "leg-only: joint / old (%)": f"share {cell(ms([F.share(o, sl) for o in res.get(('S4', nm), [])]))}",
+                     "spec (whole path): joint / old (%)": f"share {cell(ms([F.share(o, sl) for o in main.get(('F4', nm), [])]))}"})
+    for nm, _ in [x for x in GAMES if x[0].startswith(("favour probes", "baseline inflation", "none"))]:
+        sl = slice(2 * R1H, None) if nm.startswith("baseline inflation") else slice(W6, None)
+        rows.append({"condition": nm, "leg-only: joint / old (%)": f"middle {cell(ms([100 * np.nanmean(o['att_mid'][sl]) for o in res.get(('S7', nm), [])]))}",
+                     "spec (whole path): joint / old (%)": f"middle {cell(ms([100 * np.nanmean(o['att_mid'][sl]) for o in main.get(('F7', nm), [])]))}"})
+    df = pd.DataFrame(rows).fillna("")
+    save("tab_sup_leg_only", df)
+    report("SUPPLEMENTARY_LEG_ONLY", ["# SUPPLEMENTARY: middle probes time only the member→u leg (report seeds; not the pre-registered choice)\n",
+                                      "Diagnostic R3x (tuning seeds) found that the specified whole-path reading of a middle relay includes the fixed exit's "
+                                      "queue; after a capacity drop that exit backlog swamps the middle's signal and the reference never recovers. "
+                                      "Timing only the leg to the middle (an extend echo in tor) recovers in 15 min on tuning seeds. This reruns the "
+                                      "headline items on report seeds for comparison. Capture and gaming rows report attacker / accomplice shares.\n",
+                                      md_table(df)])
 
 
 # ---------------------------------------------------------------------------------------------- main
@@ -930,7 +981,7 @@ def main():
         set_state(rules=RULES)
         print(json.dumps(RULES, indent=1, ensure_ascii=False))
         return
-    {"R3": r3_run, "R4": r4_run, "R5": r5_run, "R6run": campaign_run, "R6report": campaign_report, "R3x": r3x_run}[a.item](a.jobs)
+    {"R3": r3_run, "R4": r4_run, "R5": r5_run, "R6run": campaign_run, "R6report": campaign_report, "R3x": r3x_run, "SUP": sup_run}[a.item](a.jobs)
 
 
 if __name__ == "__main__":
