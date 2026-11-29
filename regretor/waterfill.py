@@ -58,11 +58,13 @@ def cost(y, c):
     return float(np.sum(y * y / c))
 
 
-def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7, info=None):
+def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=1000, tol=1e-7, info=None):
     """Joint optimum: minimise F = Σ_u (a_u + xg_u + xm_u + xe_u)^2 / c_u with Σ xg = Σ xm = Σ xe = n, x ≥ 0,
     guard traffic only on Guard-flag relays, exit traffic only on exits, middle traffic anywhere (guard, middle and
     exit all optimised; a = background). Exact block-coordinate descent (water-fill one position given the other two),
-    warm-started from x0 = (xg, xm, xe). Returns (F*, (xg, xm, xe), relative change of F in the last sweep)."""
+    warm-started from x0 = (xg, xm, xe). Returns (F*, (xg, xm, xe), relative change of F in the last sweep).
+    The iteration cap was 60 until check C1 found one round (of 223,200 replayed) that ended at the cap with rel = 1.1e-7
+    (F* off by 4.4e-7 relative); it is now 1000, and every joint number was recomputed by replay (r5 C1b)."""
     c = np.asarray(c, float)
     a = np.asarray(a, float)
     g = np.asarray(guard_mask, bool)

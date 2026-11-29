@@ -97,8 +97,9 @@ def with_guard(ov, g):
     return dict(ov, guard_period=R1H, guard_warm=W6, **g)
 
 
-def final_ov():
-    """The final version after P1-P4 (each falls back as pre-registered)."""
+def final_ov(checks=True):
+    """The final version after P1-P4 (each falls back as pre-registered); with checks=True also any change adopted by the
+    final checks (C5 share floor, C6 eligibility). F3 and F7-F10 keep the pre-check version (checks=False)."""
     st = state()
     ov = dict(D6[1])
     ov = with_guard(ov, st.get("p1_guard", GUARD["current"]))
@@ -108,6 +109,10 @@ def final_ov():
         ov["ref_clip"] = True
     if st.get("p4_eta") is not None:
         ov["eta"] = float(st["p4_eta"])
+    if checks and st.get("c5_adopt"):
+        ov["share_floor"] = True
+    if checks and st.get("c6_adopt"):
+        ov["cp_eligible"] = True
     return ov
 
 
@@ -456,6 +461,7 @@ def ablations(ov):
 
 def f_groups(jobs, items):
     ov = final_ov()
+    ov0 = final_ov(checks=False)
     g = []
     if "F1" in items or "F5" in items or "F6" in items:
         for c in SIGS:
@@ -469,7 +475,7 @@ def f_groups(jobs, items):
         for b in list(OWN_BASE) + list(CONS_BASE):
             g += base_cfgs("F2b", b, ["switch", "drop"], SEEDS)
     if "F3" in items:
-        g += [(("F3", "ours", "long12"), ours(ov, "long12", sd, logs=REG)) for sd in SEEDS]
+        g += [(("F3", "ours", "long12"), ours(ov0, "long12", sd, logs=REG)) for sd in SEEDS]
         for b in ("flashflow", "peerflow"):
             g += ff_long("F3b", b, SEEDS)
     if "F4" in items:
@@ -478,27 +484,27 @@ def f_groups(jobs, items):
             g += [(("F4", nm), ours(ov, ("cap", a), sd, logs=logs)) for sd in SEEDS]
     if "F7" in items:
         for nm, a in GAMES:
-            g += [(("F7", nm), ours(ov, ("adv", a), sd, logs={"att_lat_log": True, "implied_log_from": W6})) for sd in SEEDS5]
+            g += [(("F7", nm), ours(ov0, ("adv", a), sd, logs={"att_lat_log": True, "implied_log_from": W6})) for sd in SEEDS5]
     if "F8" in items:
         for n in (5, 20):
             adv = {"adversary": {"kind": "mirageflow", "frac": 0.05, "cluster_n": n}}
-            g += [(("F8", "ours", n), ours(ov, ("adv", adv["adversary"]), sd)) for sd in SEEDS5]
+            g += [(("F8", "ours", n), ours(ov0, ("adv", adv["adversary"]), sd)) for sd in SEEDS5]
             for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
                 g += [(("F8", b, n), F.build(SC, E.base(R4H, latency=False), F.S067, adv, *extra, seed=sd, scheme=b)) for sd in SEEDS5]
     if "F9" in items:
-        for nm, a in ablations(ov):
+        for nm, a in ablations(ov0):
             if nm == "final":
                 continue
             g += [(("F9", nm, c), ours(a, c, sd, logs={"step_log": True})) for c in ("σ=0.67", "drop") for sd in SEEDS5]
-        nb = dict(ablations(ov))["− band (no step limit)"]
+        nb = dict(ablations(ov0))["− band (no step limit)"]
         g += [(("F9", "− band (no step limit)", "cap"), ours(nb, ("cap", {"byz_strategy": "extreme"}), sd, logs={"step_log": True})) for sd in SEEDS5]
-        g += [(("F9", "final", "cap"), ours(ov, ("cap", {"byz_strategy": "extreme"}), sd, logs={"step_log": True})) for sd in SEEDS5]
-        g += [(("F9", "final", c), ours(ov, c, sd, logs={"step_log": True})) for c in ("σ=0.67", "drop") for sd in SEEDS5]
+        g += [(("F9", "final", "cap"), ours(ov0, ("cap", {"byz_strategy": "extreme"}), sd, logs={"step_log": True})) for sd in SEEDS5]
+        g += [(("F9", "final", c), ours(ov0, c, sd, logs={"step_log": True})) for c in ("σ=0.67", "drop") for sd in SEEDS5]
     if "F10" in items:
         for n in (1500, 3000):
             scale, sov = O.scale_ov(n)
             for c in ("σ=0.67", "drop"):
-                g += [(("F10", n, "ours", c), ours(ov, c, sd, scale=scale, extra=(sov,))) for sd in SEEDS3]
+                g += [(("F10", n, "ours", c), ours(ov0, c, sd, scale=scale, extra=(sov,))) for sd in SEEDS3]
             for nm, cf in r3_d3_ff(n):
                 g.append((("F10", n, "flashflow", nm), cf))
     return g

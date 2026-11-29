@@ -199,6 +199,102 @@ def c1_run(jobs):
     report("C1_REPORT", lines)
 
 
+# ---------------------------------------------------------------------------------------------- C1b
+FIXD = os.path.join(r4.OUT, "checks", "fjoint_fixed")
+
+
+def env_hash(cfg):
+    import hashlib
+    return hashlib.sha1(env_key(cfg).encode()).hexdigest()[:20]
+
+
+def _replay_fixed(args):
+    """Replay one environment sequence with the fixed solver; store F*_joint; compare with the logged series."""
+    import pickle
+    from ..env import Env
+    from ..waterfill import joint_optimum
+    cfg, path = args
+    env = Env(cfg)
+    T = cfg["time"]["rounds"]
+    Fj = np.empty(T)
+    x0 = None
+    cap = 0
+    for t in range(T):
+        env.step(t)
+        env.directory(t)
+        info = {}
+        Fj[t], x0, _ = joint_optimum(env.c, env.bg, float(_msgs_n(env, cfg, t)), env.guard, env.exit, x0=x0, info=info)
+        cap += info["iters"] >= 1000
+    os.makedirs(FIXD, exist_ok=True)
+    np.save(os.path.join(FIXD, env_hash(cfg) + ".npy"), Fj)
+    old = None
+    if os.path.exists(path):
+        o = pickle.load(open(path, "rb"))
+        old = np.asarray(o.get("Fjoint"), float) if o.get("Fjoint") is not None else None
+    d = np.abs(Fj - old) / Fj if old is not None and len(old) == T else np.full(T, np.nan)
+    return dict(seed=cfg["seed"], capacity=cfg["capacity"]["process"], adversary=cfg["adversary"]["kind"], relays=cfg["network"].get("frac", "654"),
+                rounds=T, rounds_changed=int(np.nansum(d > 0)), max_rel_change=float(np.nanmax(d)) if np.isfinite(d).any() else np.nan,
+                at_new_cap=int(cap))
+
+
+def _qp_task2(args):
+    from ..env import Env
+    cfg, t = args
+    env = Env(cfg)
+    for s_ in range(t + 1):
+        env.step(s_)
+    n = _msgs_n(env, cfg, t)
+    Fj, Fq = qp_check(env.c.astype(float), env.bg.astype(float), float(n), env.guard, env.exit)
+    return dict(seed=cfg["seed"], round=t, capacity=cfg["capacity"]["process"], adversary=cfg["adversary"]["kind"],
+                relays=len(env.c), F_waterfill=Fj, F_cvxpy=Fq, rel_diff=abs(Fj - Fq) / Fq)
+
+
+def c1b_run(jobs):
+    """Fixed solver (cap 1000): recompute F*_joint for every environment sequence behind every F1–F10 run; 20 diverse QP snapshots."""
+    from multiprocessing import get_context
+    groups = r4.f_groups(jobs, ["F1", "F2", "F3", "F4", "F7", "F8", "F9", "F10"]) + c2_cfgs() + c3_cfgs() + c4_cfgs()
+    seen = {}
+    for _, c in groups:
+        if c["metrics"].get("joint_opt"):
+            seen.setdefault(env_key(c), c)
+    tasks = [(c, os.path.join(common.CACHE, common._key(c) + ".pkl")) for c in seen.values()]
+    tasks.sort(key=lambda x: -x[0]["time"]["rounds"] * (5 if x[0]["network"].get("frac") else 1))
+    with get_context("fork").Pool(jobs) as pool:
+        rp = pool.map(_replay_fixed, tasks, chunksize=1)
+    rdf = pd.DataFrame(rp)
+    save("tab_c1b_recompute", rdf)
+    # diverse snapshots: after switches / drops, attackers, both scaled networks
+    pool_cfgs = list(seen.values())
+    rng = np.random.default_rng(11)
+    picks = []
+    kinds = {}
+    for c in pool_cfgs:
+        kinds.setdefault((c["capacity"]["process"], c["adversary"]["kind"], str(c["network"].get("frac"))), []).append(c)
+    keys = sorted(kinds, key=str)
+    for i in range(20):
+        k = keys[i % len(keys)]
+        c = kinds[k][int(rng.integers(len(kinds[k])))]
+        T = c["time"]["rounds"]
+        lo = {"switch": T // 3, "step": int(c["capacity"].get("step_round", STEP)) + 1}.get(c["capacity"]["process"], 0)
+        picks.append((c, int(rng.integers(lo, T))))
+    with get_context("fork").Pool(min(jobs, 10)) as pool:
+        qp = pool.map(_qp_task2, picks)
+    qdf = pd.DataFrame(qp)
+    save("tab_c1b_qp", qdf)
+    ok = (qdf.rel_diff.max() <= 1e-6) and int(rdf.at_new_cap.sum()) == 0
+    r4.set_state(c1b_passed=bool(ok))
+    lines = ["# C1b: solver fixed (iteration cap 60 → 1000) and every joint number recomputed\n",
+             f"**{'PASS' if ok else 'FAIL'}.**\n",
+             f"- {len(rdf)} distinct environment sequences ({int(rdf.rounds.sum()):,} rounds) behind every F1–F10 and C2–C4 run with the joint "
+             f"metric replayed with the fixed solver; rounds whose F*_joint changed: {int(rdf.rounds_changed.sum())}; largest relative change "
+             f"{np.nanmax(rdf.max_rel_change):.2e}; rounds at the new cap: {int(rdf.at_new_cap.sum())}.",
+             "- The reports now take F*_joint from these recomputed series (excess_joint = F / F*_joint − 1, with F from each run's log).",
+             f"- 20 diverse snapshots (after switches and drops, attacker configurations, 654 / 1,500 / 3,000 relays) against cvxpy/CLARABEL: "
+             f"max relative difference {qdf.rel_diff.max():.2e}; {qdf.F_cvxpy.nunique()} distinct optima.\n",
+             md_table(qdf.round(10))]
+    report("C1b_REPORT", lines)
+
+
 # ---------------------------------------------------------------------------------------------- C2
 def c2_cfgs():
     out = []
@@ -313,6 +409,36 @@ def c3_run(jobs):
                          "Each relay is re-measured once per period at its own offset (true capacity × LN(0.056)); the latest measurements "
                          "are published every hour and guards re-drawn then. The F1/F2 FlashFlow arm re-measured every relay at once every 24 h.\n",
                          md_table(df)])
+
+
+def c3b_cfgs():
+    out = []
+    for per in FFP:
+        ff = {"flashflow": {"stagger": True, "period_h": per, "publish_h": 1.0}}
+        out += [(("C3b", per), F.build(SC, E.base(R4H, latency=False), F.STEPC, F.S067, {"metrics": {"joint_opt": True}}, ff, X.OWN,
+                                       seed=sd, scheme="flashflow")) for sd in SEEDS]
+    return out
+
+
+def c3b_run(jobs):
+    """C3 addendum: the 2-h drop runs end at the first hourly publication after the drop, so FlashFlow's recovery could not be
+    observed; the same drop over 4 h."""
+    res = r4.run(c3b_cfgs(), jobs)
+    rows = []
+    for per in FFP:
+        d = res.get(("C3b", per), [])
+        rows.append({"FlashFlow re-measurement": f"every {per:g} h, staggered (published hourly)",
+                     "30–60 min after drop, joint / old (%)": f"{cell(ms([100 * np.nanmean(o['excess_joint'][STEP + 180:STEP + 360]) for o in d]))} / "
+                                                             f"{cell(ms([100 * np.nanmean(o['excess'][STEP + 180:STEP + 360]) for o in d]))}",
+                     "2–3 h after drop, joint / old (%)": f"{cell(ms([100 * np.nanmean(o['excess_joint'][STEP + 720:STEP + 1080]) for o in d]))} / "
+                                                         f"{cell(ms([100 * np.nanmean(o['excess'][STEP + 720:STEP + 1080]) for o in d]))}",
+                     "recovery joint (min) [seeds]": rec_cell(d, STEP, "excess_joint"), "recovery old (min) [seeds]": rec_cell(d, STEP, "excess")})
+    df = pd.DataFrame(rows)
+    save("tab_c3b_flashflow_drop_4h", df)
+    with open(os.path.join(OUT, "C3_REPORT.md"), "a") as f:
+        f.write("\n## Addendum C3b: the drop over 4 h (10 seeds)\n\nThe 2-h drop runs end at the first hourly publication after the drop, so "
+                "recovery could not be observed there.\n\n" + md_table(df))
+    print(md_table(df))
 
 
 def c4_cfgs():
@@ -598,7 +724,7 @@ def main():
         r4.set_state(check_rules=RULES)
         print(json.dumps(RULES, indent=1, ensure_ascii=False))
         return
-    {"C1": c1_run, "C2": c2_run, "C3": c3_run, "C4": c4_run, "C5": c5_run, "C5fix": c5fix_run, "C6": c6_run, "C7": c7_run}[a.item](a.jobs)
+    {"C1": c1_run, "C1b": c1b_run, "C3b": c3b_run, "C2": c2_run, "C3": c3_run, "C4": c4_run, "C5": c5_run, "C5fix": c5fix_run, "C6": c6_run, "C7": c7_run}[a.item](a.jobs)
 
 
 if __name__ == "__main__":

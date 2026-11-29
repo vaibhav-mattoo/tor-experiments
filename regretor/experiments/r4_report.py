@@ -191,7 +191,7 @@ def f8(res):
 
 def f9(res):
     rows = []
-    for nm, _ in ablations(final_ov()):
+    for nm, _ in ablations(final_ov(checks=False)):
         s67 = osumm(res.get(("F9", nm, "σ=0.67"), []), "σ=0.67")
         sd = osumm(res.get(("F9", nm, "drop"), []), "drop")
         r = {"arm": nm, "static σ=0.67 joint / old (%)": f"{cell(s67.get('excess_j'))} / {cell(s67.get('excess'))}",
@@ -642,7 +642,7 @@ def figures(res, S):
     # 7 ablation
     fig, ax = new()
     rows = []
-    abl = ablations(final_ov())
+    abl = ablations(final_ov(checks=False))
     lbl = {"final": "final", "− band (no step limit)": "−band", "− median-of-means (k = 1)": "−MoM", "− geo-correction": "−geo",
            "− coverage fix": "−cover", "− log-utilisation (delay loss, η = 10)": "−logutil", "− committee-only probing (all relays probe)": "−committee"}
     for i, (nm, _) in enumerate(abl):
@@ -759,13 +759,22 @@ _red = F._reduce
 
 
 def reduce_f2(path):
-    """r3 reducer plus the full window log (regret sequences) and step maxima."""
+    """r3 reducer plus the full window log (regret sequences) and step maxima; F*_joint from the recomputed series (check
+    C1b, fixed solver) when one exists for the run's environment sequence."""
     import pickle
     r = _red(path)
     if "error" in r:
         return r
     with open(path, "rb") as f:
         o = pickle.load(f)
+    if "Fjoint" in o:
+        import hashlib
+        key = json.dumps({k: o["cfg"].get(k) for k in ("seed", "capacity", "clients", "adversary", "network", "time")}, sort_keys=True, default=str)
+        fx = os.path.join(r4.OUT, "checks", "fjoint_fixed", hashlib.sha1(key.encode()).hexdigest()[:20] + ".npy")
+        if os.path.exists(fx):
+            Fj = np.load(fx)
+            if len(Fj) == len(o["F"]):
+                r["excess_joint"] = (np.asarray(o["F"], float) / Fj - 1).astype(np.float32)
     wl = (o.get("scheme_stats") or {}).get("wlog") or []
     if wl and any("rg_mid" in w for w in wl):
         r["_wlog"] = [{k: w[k] for k in ("rg_mid", "rg_exit") if k in w} for w in wl]
