@@ -491,6 +491,8 @@ def plt_setup():
     return plt
 
 
+SHORT = {"ours": "Ours", "flashflow": "FlashFlow", "peerflow": "PeerFlow", "sbws": "sbws (5-day)", "car": "CAR", "predictor": "PredicTor",
+         "claps_cr": "CLAPS", "vanilla": "Tor weights"}
 COL = {"ours": "#0047AB", "flashflow": "#009E73", "peerflow": "#CC79A7", "sbws": "#E69F00", "car": "#D55E00", "predictor": "#56B4E9",
        "claps_cr": "#8C6D31", "vanilla": "#999999"}
 
@@ -560,7 +562,7 @@ def figures(res, S):
         ys = [S.get((k, c), {}).get("excess_j", (np.nan, np.nan)) for c in SIGS]
         if all(np.isnan(y[0]) for y in ys):
             continue
-        ax.plot(xs, [y[0] for y in ys], marker="o", ms=2, color=COL[k], label=NAMES[k].split(" (")[0], lw=1.4 if k == "ours" else 0.8)
+        ax.plot(xs, [y[0] for y in ys], marker="o", ms=2, color=COL[k], label=SHORT[k], lw=1.4 if k == "ours" else 0.8)
         rows += [{"scheme": NAMES[k], "sigma": x, "joint_excess_pct": y[0], "ci": y[1]} for x, y in zip(xs, ys)]
     ax.set_yscale("log"); ax.set_xlabel("consensus weight error σ"); ax.set_ylabel("excess, joint (%)")
     ax.legend(ncol=2, frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.2)
@@ -576,7 +578,7 @@ def figures(res, S):
         A = np.array([np.asarray(o["excess"][off:off + R2H], float) for o in os_])
         m = pd.Series(np.nanmean(A, 0)).rolling(6, min_periods=1).mean().values
         t = (np.arange(len(m)) - STEP) * 10 / 60
-        ax.plot(t, 100 * m, color=COL[k], label=NAMES[k].split(" (")[0], lw=1.4 if k == "ours" else 0.8)
+        ax.plot(t, 100 * m, color=COL[k], label=SHORT[k], lw=1.4 if k == "ours" else 0.8)
         rows += [{"scheme": NAMES[k], "min_after_drop": a, "excess_pct": 100 * b} for a, b in zip(t[::6], m[::6])]
     ax.axvline(0, color="k", lw=0.4, ls=":"); ax.set_yscale("log"); ax.set_xlabel("minutes after the drop"); ax.set_ylabel("excess (%)")
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.2)
@@ -591,7 +593,7 @@ def figures(res, S):
         A = np.array([np.asarray(o["excess_joint"][off:off + 12 * R1H], float) for o in os_])
         m = pd.Series(np.nanmean(A, 0)).rolling(36, min_periods=1).mean().values
         t = np.arange(len(m)) * 10 / 3600
-        ax.plot(t, 100 * m, color=COL[k], label=NAMES[k], lw=1.4 if k == "ours" else 0.8)
+        ax.plot(t, 100 * m, color=COL[k], label=SHORT[k], lw=1.4 if k == "ours" else 0.8)
         rows += [{"scheme": NAMES[k], "hours": a, "joint_excess_pct": 100 * b} for a, b in zip(t[::36], m[::36])]
     ax.set_xlabel("hours"); ax.set_ylabel("excess, joint (%)"); ax.set_yscale("log")
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.2)
@@ -632,7 +634,7 @@ def figures(res, S):
             v = ms([F.share(o, sl) for o in os_])
             vals.append(v)
             rows.append({"scheme": NAMES[k], "cluster_n": n, "share_pct": v[0], "ci": v[1]})
-        ax.bar(np.arange(2) + (j - 1) * 0.27, [v[0] for v in vals], width=0.25, color=COL[k], label=NAMES[k].split(" (")[0])
+        ax.bar(np.arange(2) + (j - 1) * 0.27, [v[0] for v in vals], width=0.25, color=COL[k], label=SHORT[k])
     ax.axhline(5.0, color="k", lw=0.5, ls="--"); ax.set_yscale("log")
     ax.set_xticks([0, 1]); ax.set_xticklabels(["n = 5", "n = 20"]); ax.set_ylabel("attacker share (%)")
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.0)
@@ -663,7 +665,7 @@ def figures(res, S):
             continue
         h = np.sum(hs, 0)
         cdf = np.cumsum(h) / h.sum()
-        ax.plot(LAT_EDGES[1:], cdf, color=COL[k], label=NAMES[k].split(" (")[0], lw=1.4 if k == "ours" else 0.8)
+        ax.plot(LAT_EDGES[1:], cdf, color=COL[k], label=SHORT[k], lw=1.4 if k == "ours" else 0.8)
         rows += [{"scheme": NAMES[k], "rtt_s": x, "cdf": y} for x, y in zip(LAT_EDGES[1:][::4], cdf[::4])]
     ax.set_xscale("log"); ax.set_xlim(0.05, 100); ax.set_xlabel("circuit RTT (s), σ = 0.67"); ax.set_ylabel("CDF")
     ax.legend(frameon=False, loc="lower right", handlelength=1.2)
