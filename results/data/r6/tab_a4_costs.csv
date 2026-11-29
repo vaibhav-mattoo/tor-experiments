@@ -1,0 +1,8 @@
+quantity,value
+probe share of carried traffic (%) (6 KB per relay crossed; R4 reports ×10),0.188
+"probes sent per member (KB/s), middle / exit position",304.0 / 308.0
+"probe traffic received per probed relay (KB/s), mean / max",9.52 / 135.2
+"agreement (interactive consistency, 100 members per position): KB/s per member / latency per 150-s period",41.2 / 4.9 s (unchanged; final2 A4)
+"real network: probe bytes / client bytes per (guard member, middle relay) pair per period, median (members by seats)",0.024
+"same, smallest seat-decile members",2.780
+"path-minimum state per member (24 h buckets × relays, float32 + int16)",0.3 MB
