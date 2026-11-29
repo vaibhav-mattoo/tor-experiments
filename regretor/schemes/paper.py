@@ -260,7 +260,7 @@ class PaperRegreTor(Scheme):
         self.share_floor = bool(pc.get("share_floor", False))  # C5b: π̄(u) ≥ e^{-θp} × its share when last well read
         self.cp_eligible = bool(pc.get("cp_eligible", False))  # C6: seats only for relays with client > probe circuits
         # ---- round-5 opt-in keys: path-minimum reading with the Shadow queue model's inverse, new attacks, logs
-        self.pathmin = pc.get("reading") == "pathmin"
+        self.pathmin = pc.get("reading") in ("pathmin", "anchored")      # anchored keeps the path-minimum probes (hot-relay rule)
         qc = self.cfg["queue"]
         self.w_rho = np.asarray(qc.get("w_rho", pc.get("w_rho", [0.0, 1.0])), float)
         self.w_s = np.asarray(qc.get("w_s", pc.get("w_s", [0.0, 1.0])), float)
@@ -318,6 +318,34 @@ class PaperRegreTor(Scheme):
             self.sp_slot = int(self.rng_sp.integers(0, self.sp_per))
             self.sp_s = getattr(env, "c", env.c0).copy()
             self.sp_N = 0.0
+        # ---- final-round opt-in (A6): capacity-anchored utilisation. Expected load ŷ from public data (guard weights ×
+        # client load + middle and exit references); capacity ĉ = s + ŷ from committee spare-capacity tests (each relay once
+        # per an_period at a random, unannounced, staggered time, under its normal load; error LN(an_err)); hot-relay rule:
+        # if the committee's median probe reading exceeds an_hot_q (= w(0.85) on the central curve), ĉ ← min(ĉ, ŷ/0.85) and
+        # the relay is retested an_retest rounds later. ρ̂ = ŷ/ĉ replaces the probe reading in the learner; the rest unchanged.
+        # MirageFlow: co-resident relays share one machine, a test sees the machine's spare capacity (sum over the cluster).
+        # favor_tests (adversary key): the relay prioritises test traffic, so its test reads its true capacity s = c.
+        self.anch = pc.get("reading") == "anchored"
+        if self.anch:
+            self.an_per = max(1, int(pc.get("an_period_rounds", int(round(86400.0 / env.delta)))))
+            self.rng_an = rng_for(self.cfg["seed"], "probe", 23)
+            self.an_off = self.rng_an.integers(0, self.an_per, env.n)
+            self.an_err = float(pc.get("an_err", 0.056))
+            self.an_hot = float(pc.get("an_hot_rho", 0.85))
+            self.an_hot_q = float(pc["an_hot_q"])
+            self.an_retest = int(pc.get("an_retest_rounds", 180))
+            self.an_c = None
+            self.an_due = np.full(env.n, -1, np.int64)
+            self.an_N = 0.0
+            self.an_ntests, self.an_nhot = 0, 0
+            adv_ = self.cfg["adversary"]
+            cn = adv_.get("cluster_n", 10) if adv_["kind"] == "mirageflow" else adv_.get("mirage_n")
+            self.an_grp = None
+            if cn:
+                ia = np.flatnonzero(env.A)
+                self.an_grp = np.full(env.n, -1, np.int64)
+                self.an_grp[ia] = np.arange(len(ia)) // max(1, int(cn))
+            self.an_favt = bool(adv_.get("favor_tests", False))
         # ---- round-6 opt-in: capacity cap from staggered committee speed tests (absent: old behaviour, bit for bit)
         self.cap_mode = pc.get("cap_mode")
         if self.cap_mode == "speedtest":
@@ -731,6 +759,8 @@ class PaperRegreTor(Scheme):
                     X = np.where(np.isnan(X), np.nan, np.clip(np.interp(v_, self.w_s, self.w_rho), 0.02, 1.0)[None, :])
                 elif self.spare_mode:
                     X = np.where(np.isnan(X), np.nan, np.clip(self._spare_rho(p), 0.02, 1.0)[None, :])
+                elif self.anch:
+                    X = np.where(np.isnan(X), np.nan, np.clip(self._anch_rho(p, X), 0.02, 1.0)[None, :])
                 elif self.pathmin and pc.get("logdelay", False):
                     # opt-in loss "logdelay": no inversion; the loss is ln((q̂ + q0)/(q̄ + q0)), q0 = w(0)
                     X = np.where(np.isnan(X), np.nan, np.nan_to_num(X) * self.X_max + float(self.w_s[0]))
@@ -740,7 +770,7 @@ class PaperRegreTor(Scheme):
                 else:
                     X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
-            if pc.get("logdelay", False) and pc.get("oracle_reading") is None and not self.spare_mode:
+            if pc.get("logdelay", False) and pc.get("oracle_reading") is None and not self.spare_mode and not self.anch:
                 rho = p.cp_rho
             else:
                 rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
@@ -857,6 +887,16 @@ class PaperRegreTor(Scheme):
             self.sp_s, self.sp_N = s_, float(m.N)
         if self.spare_mode and t % self.sp_per == self.sp_per - 1:
             self.sp_slot = int(self.rng_sp.integers(0, self.sp_per))
+        if self.anch:
+            self.an_N = float(m.N)
+            if self.an_c is None:
+                self.an_c = np.zeros(self.env.n)
+                self._anch_test(np.arange(self.env.n), obs)
+            else:
+                due = np.flatnonzero(((t - self.an_off) % self.an_per == 0) | (self.an_due == t))
+                if len(due):
+                    self._anch_test(due, obs)
+                    self.an_due[due] = -1
         if self.cap_mode == "speedtest" and t > 0 and self.cap_sync:
             if t == self.st_next:
                 self.st_hist.append(np.log(self._speedtest(np.arange(self.env.n))))
@@ -1319,6 +1359,9 @@ class PaperRegreTor(Scheme):
             ld["wg"] = self.env.wg.copy()
             ld["ref_mid"] = self._mid_ref_full()
             self.wlog[-1]["load_log"] = ld
+        if self.anch:
+            out["anch_tests"] = int(self.an_ntests)
+            out["anch_hot"] = int(self.an_nhot)
         return out
 
     def _group_pool(self, p, cnt):
@@ -1357,6 +1400,51 @@ class PaperRegreTor(Scheme):
         yh = self.sp_N * (g + mid + ex)
         rh = yh / np.maximum(self.sp_s + yh, 1e-300)
         return rh[p.su]
+
+    def _anch_yhat(self):
+        env = self.env
+        gw = self.gw if self.gw is not None else env.wg
+        g = gw / max(gw.sum(), 1e-300)
+        ex = np.zeros(env.n); ex[self.ex.su] = self.ex.ref
+        return self.an_N * (g + self._mid_ref_full() + ex)
+
+    def _anch_test(self, idx, obs):
+        """Spare-capacity test of relays idx under their current load: ĉ = s + ŷ."""
+        c = np.asarray(obs.c, float)
+        sp = np.maximum(c - obs.rho * c, 0.0)
+        s = sp[idx].copy()
+        cc = c[idx].copy()
+        if self.an_grp is not None:
+            g = self.an_grp[idx]
+            k = g >= 0
+            if k.any():
+                ga = self.an_grp >= 0
+                gs = np.bincount(self.an_grp[ga], weights=sp[ga])
+                gc = np.bincount(self.an_grp[ga], weights=c[ga])
+                s[k] = gs[g[k]]
+                cc[k] = gc[g[k]]
+        if self.an_favt:
+            s = np.where(self.env.A[idx], cc, s)
+        s = s * np.exp(self.rng_an.normal(0.0, self.an_err, len(idx)))
+        self.an_c[idx] = s + self._anch_yhat()[idx]
+        self.an_ntests += len(idx)
+
+    def _anch_rho(self, p, X):
+        """ρ̂ = ŷ/ĉ for the pool's successors, after the hot-relay rule on the committee's median probe reading."""
+        import warnings
+        q = np.where(np.isnan(X), np.nan, X * self.X_max)
+        rows = p.cp_seats > 0
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            med = np.nanmedian(q[rows], axis=0) if rows.any() else np.full(p.m, np.nan)
+        yh = self._anch_yhat()
+        hot = np.isfinite(med) & (med > self.an_hot_q)
+        if hot.any():
+            u = p.su[hot]
+            self.an_c[u] = np.minimum(self.an_c[u], yh[u] / self.an_hot)
+            self.an_due[u] = self._round + self.an_retest
+            self.an_nhot += int(hot.sum())
+        return yh[p.su] / np.maximum(self.an_c[p.su], 1e-300)
 
     def _speedtest(self, idx):
         env = self.env
