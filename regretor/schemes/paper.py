@@ -256,6 +256,9 @@ class PaperRegreTor(Scheme):
         self.step_log = bool(pc.get("step_log", False))
         self.regret_log = bool(pc.get("regret_log", False))
         self.geo_correct = bool(pc.get("geo_correct", True)) # False: the residual keeps the full propagation delay
+        self.readers_log = bool(pc.get("readers_log", False))  # per update: readers per relay and true queueing delay
+        self.share_floor = bool(pc.get("share_floor", False))  # C5b: π̄(u) ≥ e^{-θp} × its share when last well read
+        self.cp_eligible = bool(pc.get("cp_eligible", False))  # C6: seats only for relays with client > probe circuits
         # opt-in: averages for guard-weight candidates g1 (expected total load from public shares) and g2 (capacity
         # estimate = expected total load / committee ρ̂), accumulated from ref_avg_from on
         self.gavg = bool(pc.get("guard_avg_log", False))
@@ -593,6 +596,8 @@ class PaperRegreTor(Scheme):
         else:
             wts = self.mid.ref[self.mid.col_of[p.ch]]
         wts = wts / wts.sum()
+        if getattr(self, "cp_eligible", False):
+            wts = self._eligible(p, wts)
         p.cp_seats = np.bincount(self.rng_c.choice(p.C, size=int(pc["committee_size"]), p=wts), minlength=p.C)
         if getattr(self, "cover_r", None):
             self._cover_draw(p)
@@ -676,6 +681,15 @@ class PaperRegreTor(Scheme):
             new, full = self._committee(p, seats=p.cp_seats)
             if self.cover_r:
                 new = self._readers_median(p, prop, cnt, thp, rec)
+            if self.share_floor and self.cover_r:
+                thr_ = int(np.ceil(int(self.cover_r) / 2.0))
+                if not hasattr(p, "good_share"):
+                    p.good_share = p.ref.copy()
+                nr_ = getattr(p, "_nread", np.zeros(mm))
+                floor = np.exp(-thp) * p.good_share
+                new = np.maximum(new, floor)
+                new = new / new.sum()
+                p.good_share = np.where(nr_ >= thr_, new, p.good_share)
             if self.ref_clip:
                 new = kl_project_bounds(new[None, :], (np.exp(-thp) * p.ref)[None, :], (np.exp(thp) * p.ref)[None, :])[0]
             if self.step_log:
@@ -683,6 +697,9 @@ class PaperRegreTor(Scheme):
                 rec[f"step_{p.name}"] = (float(np.max(np.abs(np.log(new[okr] / p.ref[okr])))), float(np.max(np.abs(new - p.ref))))
             if self.regret_log:
                 rec[f"rg_{p.name}"] = (p.ref.astype(np.float32), self._true_loss(p).astype(np.float32))
+            if self.readers_log:
+                qd_ = p.qd_sum / max(p.nr, 1)
+                rec[f"rd_{p.name}"] = (getattr(p, "_nread", np.full(mm, -1)).astype(np.int16), qd_[p.su].astype(np.float32))
             if self.pos_log:
                 rec[f"psi_{p.name}"] = self._psi_pair(p, new)
             if self.implied_from is not None and self._round >= self.implied_from:
@@ -1215,6 +1232,30 @@ class PaperRegreTor(Scheme):
             env.c_guard[have] = sample_vector(self.gw, env.c_uguard[have])
         rec["gw_tv_cap"] = 0.5 * float(np.abs(self.gw - env.c * env.guard / (env.c * env.guard).sum()).sum())
 
+    def _eligible(self, p, wts):
+        """C6: seats only for choosers whose expected client circuits to a typical successor per period exceed their probe
+        circuits to it. Client circuits = N (circuits per round) × chooser's share at this position × rounds per period ×
+        s_typ, with s_typ = Σ π̄(u)² (the share of a successor drawn by the reference); probe circuits = k × q_eff(s_typ),
+        q_eff = q(s_typ) + (1 − q(s_typ)) r/100. Falls back to all choosers if none is eligible or N is unknown."""
+        pc = self.pc
+        gl = getattr(self.sim, "last_gl", None)
+        if gl is None:
+            return wts
+        N = float(gl.sum())
+        per = max(1, int(pc["ref_period"]))
+        s_typ = float(np.sum(p.ref ** 2))
+        q = min(1.0, max(float(pc.get("cp_budget", 1000)) * s_typ, pc["q_min"]))
+        if self.cover_r:
+            q = q + (1 - q) * int(self.cover_r) / float(pc["committee_size"])
+        probe = float(self.mom_k or 1) * q
+        client = N * wts * per * s_typ
+        ok = client >= probe
+        p.cp_elig_frac = float(ok.mean())
+        if not ok.any():
+            return wts
+        w2 = np.where(ok, wts, 0.0)
+        return w2 / w2.sum()
+
     def _cover_draw(self, p):
         """Coverage: assign every successor to r seated members (uniformly, public seed), and the reduced allocation q'
         so that Σ_u [q'(u) + (1 − q'(u)) r/S] ≈ Σ_u q(u) (S = seated members)."""
@@ -1261,6 +1302,7 @@ class PaperRegreTor(Scheme):
         k = np.argmax(cw >= tot / 2.0, axis=0)
         med = Ps[k, np.arange(p.m)]
         nread = R.sum(0)
+        p._nread = nread
         thr = int(np.ceil(int(self.cover_r) / 2.0))
         new = np.where((nread >= thr) & (tot > 0), med, p.ref)
         new = new / new.sum()

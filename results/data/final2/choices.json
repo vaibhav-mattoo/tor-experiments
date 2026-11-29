@@ -35,5 +35,14 @@
   "guard_rule": "avg_ref",
   "cover_r": 15,
   "ref_clip": true
+ },
+ "check_rules": {
+  "C1": "Pass if (i) max relative difference in F* between waterfill.joint_optimum and cvxpy (CLARABEL) on 20 snapshots \u2264 1e-6; (ii) 0 rounds with F*_joint > F*_conditional (tolerance 1e-9 relative) in all F1\u2013F3 runs; (iii) 0 rounds where the solver ended with rel > 1e-7 or at the 60-iteration cap, and the replayed F*_joint equals the logged one; (iv) a cold-started window matches the warm-started values within 1e-6. Otherwise fix the solver and recompute every joint number.",
+  "C2": "Aligned switching windows: every scheme switches at offsets 97 + 360 j from the start of its measurement phase; excess is measured from the first switch (offset 97) to the end of the run (2 switches in the 2-h runs, 12 in the 12-h runs).",
+  "C4": "Recovery = minutes after the drop until the 1-min excess stays within 1.5\u00d7 the mean over the 30 min before the drop; on both metrics.",
+  "C5_explain": "Underused relays explain the regret if, in at least 50 % of (seed, position, 1-h interval) cases in the static \u03c3 = 0.67 runs, the best relay in hindsight (all relays) has a mean reference share below 0.5 \u00d7 its water-filling optimal share (measurement-phase average).",
+  "C5_fix": "Only if C5_explain holds: test the share floor (\u03c0\u0304(u) \u2265 e^{-\u03b8_p} \u00d7 its share at the last update where \u2265 \u2308r/2\u2309 members read it). Adopt if, on tuning seeds, it lowers the interval regret (static \u03c3 = 0.67, middle, 1 h, comparator \u2265 0.01 % of capacity) AND the 12-h drift (hours 9\u201312 minus hours 3\u20136, old metric) without raising static \u03c3 = 0.67 or drop excess (old metric) by more than 0.2 pp.",
+  "C6": "Eligibility: seats only for choosers whose expected client circuits to a typical successor per period (N \u00d7 chooser share \u00d7 15 rounds \u00d7 \u03a3\u03c0\u0304\u00b2) are at least their probe circuits to it (k \u00d7 q_eff(\u03a3\u03c0\u0304\u00b2), q_eff including coverage r/100); fall back to all choosers if none is eligible. Adopt if, on tuning seeds, the smallest-seat-decile A3 probe:client ratio falls below 1 without raising static \u03c3 = 0.67 or drop excess (old metric) by more than 0.2 pp or extreme-capture (\u03b2 = 0.2) share by more than 0.5 pp.",
+  "C7": "Cold start: excess over the 6-h warm-up from consensus weights (F1 runs); time until the 5-min smoothed excess stays within 1 pp of the measurement-phase level."
  }
 }

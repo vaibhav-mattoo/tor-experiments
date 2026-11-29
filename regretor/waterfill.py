@@ -58,7 +58,7 @@ def cost(y, c):
     return float(np.sum(y * y / c))
 
 
-def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7):
+def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7, info=None):
     """Joint optimum: minimise F = Σ_u (a_u + xg_u + xm_u + xe_u)^2 / c_u with Σ xg = Σ xm = Σ xe = n, x ≥ 0,
     guard traffic only on Guard-flag relays, exit traffic only on exits, middle traffic anywhere (guard, middle and
     exit all optimised; a = background). Exact block-coordinate descent (water-fill one position given the other two),
@@ -73,7 +73,8 @@ def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7):
     else:
         xg, xm, xe = (np.array(v, float) for v in x0)
     F_old, rel = np.inf, np.inf
-    for _ in range(iters):
+    it = 0
+    for it in range(1, iters + 1):
         b = a + xm + xe
         L = fill_level(b[g], c[g], n); xg = np.zeros_like(c); xg[g] = np.maximum(0.0, L * c[g] - b[g])
         b = a + xg + xm
@@ -86,4 +87,6 @@ def joint_optimum(c, a, n, guard_mask, exit_mask, x0=None, iters=60, tol=1e-7):
         F_old = F
         if rel < tol:
             break
+    if info is not None:
+        info["iters"], info["rel"] = it, rel
     return F_old, (xg, xm, xe), rel

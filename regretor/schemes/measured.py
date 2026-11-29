@@ -148,6 +148,28 @@ class Sbws(CentralWeights):
 class FlashFlow(CentralWeights):
     variant = "flashflow"
 
+    def __init__(self, sim):
+        super().__init__(sim)
+        if self.pc.get("stagger", False):
+            # opt-in: each relay is re-measured once per period_h at its own offset (FlashFlow measures relays one at a
+            # time across the period); the latest measurements are published every publish_h hours (the consensus)
+            env = self.env
+            self.st_meas = np.asarray(self.w, float).copy()
+            self.st_off = rng_for(self.cfg["seed"], "scheme", 32).integers(0, self.period, env.n)
+            self.st_pub = max(1, int(round(float(self.pc.get("publish_h", 1.0)) * 3600 / env.delta)))
+
+    def observe(self, t, obs, m, mids, exits):
+        if not self.pc.get("stagger", False):
+            return super().observe(t, obs, m, mids, exits)
+        env = self.env
+        due = np.flatnonzero((t - self.st_off) % self.period == 0) if t > 0 else np.array([], np.int64)
+        if len(due):
+            noise = np.exp(self.r.normal(0.0, self.pc["err"], len(due)))
+            self.st_meas[due] = env.c[due] * noise * self.infl[due]
+        if (t + 1) % self.st_pub == 0:
+            self.w = self.st_meas.copy()
+            self._set(self.w)
+
     def _measure(self):
         env = self.env
         return getattr(env, "c", env.c0) * np.exp(self.r.normal(0.0, self.pc["err"], env.n)) * self.infl
