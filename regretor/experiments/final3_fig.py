@@ -19,6 +19,18 @@ SH = {"final": "Ours", "delay": "Ours (delay-only)", "flashflow": "FlashFlow 24 
       "sbws": "sbws (5-day)", "vanilla": "Tor weights"}
 
 
+def _logy(ax):
+    """Log y only when the axis has positive data (a figure with missing runs stays drawable)."""
+    vals = []
+    for ln in ax.get_lines():
+        vals += list(np.asarray(ln.get_ydata(), float))
+    for p_ in ax.patches:
+        vals.append(float(p_.get_height()))
+    v = np.asarray(vals, float)
+    if np.any(np.isfinite(v) & (v > 0)):
+        ax.set_yscale("log")
+
+
 def figures(res, S):
     os.makedirs(FIGD, exist_ok=True)
     RR.FIGD = FIGD
@@ -41,7 +53,7 @@ def figures(res, S):
         ax.plot(xs, [y[0] for y in ys], marker="o", ms=2, color=COL[k], label=SH[k], lw=1.4 if k == "final" else 0.8)
         rows += [{"scheme": SH[k], "sigma": x, "joint_pct": y[0], "ci95": y[1], "delay_pct": S.get((k, c), {}).get("excess_d", (np.nan,))[0]}
                  for x, y, c in zip(xs, ys, B.SIGS)]
-    ax.set_yscale("log"); ax.set_xlabel("consensus weight error σ"); ax.set_ylabel("excess, joint (%)")
+    _logy(ax); ax.set_xlabel("consensus weight error σ"); ax.set_ylabel("excess, joint (%)")
     legend_right(ax)
     issues["fig_efficiency"] = RR.savefig(fig, "fig_efficiency", pd.DataFrame(rows))
 
@@ -61,7 +73,7 @@ def figures(res, S):
         t = (np.arange(len(m)) - STEP) * 10 / 60
         ax.plot(t, 100 * m, color=COL[k], label=SH[k], lw=1.4 if k == "final" else 0.8)
         rows += [{"scheme": SH[k], "min_after_drop": a, "old_excess_pct": 100 * b, "joint_excess_pct": 100 * c_} for a, b, c_ in zip(t[::6], m[::6], mj[::6])]
-    ax.axvline(0, color="k", lw=0.4, ls=":"); ax.set_yscale("log"); ax.set_xlim(-30, 120)
+    ax.axvline(0, color="k", lw=0.4, ls=":"); _logy(ax); ax.set_xlim(-30, 120)
     ax.set_xlabel("minutes after the drop"); ax.set_ylabel("excess, old (%)")
     legend_right(ax)
     issues["fig_drop"] = RR.savefig(fig, "fig_drop", pd.DataFrame(rows))
@@ -76,7 +88,7 @@ def figures(res, S):
         ax.bar(i, v[0], yerr=v[1], color=COL["final"], width=0.6, error_kw={"lw": 0.5, "capsize": 1})
         rows.append({"attack": nm, "middle_share_pct": v[0], "ci95": v[1], "exit_share_pct": ve[0], "exit_ci95": ve[1]})
     fair = rows[-1]["middle_share_pct"] if rows else 5.0
-    ax.axhline(fair, color="k", lw=0.5, ls="--"); ax.axhline(2 * fair, color="k", lw=0.4, ls=":"); ax.set_yscale("log")
+    ax.axhline(fair, color="k", lw=0.5, ls="--"); ax.axhline(2 * fair, color="k", lw=0.4, ls=":"); _logy(ax)
     ax.set_xticks(range(len(gm))); ax.set_xticklabels([B.GSHORT[n] for n, _ in gm], fontsize=3.6, rotation=45, ha="right", rotation_mode="anchor")
     ax.set_ylabel("attacker middle\nshare (%)", fontsize=5)
     issues["fig_gaming"] = RR.savefig(fig, "fig_gaming", pd.DataFrame(rows))
@@ -120,7 +132,7 @@ def figures(res, S):
         rows += [{"scheme": SH[k], "minutes": a, "joint_pct": 100 * b} for a, b in zip(t[::6], m[::6])]
     for j in range(2):
         ax.axvline((C.FIRST + 360 * j) * 10 / 60, color="k", lw=0.4, ls=":")
-    ax.set_yscale("log"); ax.set_xlabel("minutes (capacity switches dotted)"); ax.set_ylabel("excess, joint (%)")
+    _logy(ax); ax.set_xlabel("minutes (capacity switches dotted)"); ax.set_ylabel("excess, joint (%)")
     legend_right(ax)
     issues["fig_switching"] = RR.savefig(fig, "fig_switching", pd.DataFrame(rows))
 
@@ -133,7 +145,7 @@ def figures(res, S):
         hm = [ms([100 * np.nanmean(o["excess_joint"][off + h * R1H:off + (h + 1) * R1H]) for o in os_])[0] for h in range(12)]
         ax.plot(np.arange(12) + 0.5, hm, marker="o", ms=1.8, color=COL[k], label=SH[k], lw=1.4 if k == "final" else 0.8)
         rows += [{"scheme": SH[k], "hour": h, "joint_pct": v} for h, v in enumerate(hm)]
-    ax.set_yscale("log"); ax.set_xlabel("hour of 12-h hourly switching"); ax.set_ylabel("excess, joint (%)")
+    _logy(ax); ax.set_xlabel("hour of 12-h hourly switching"); ax.set_ylabel("excess, joint (%)")
     legend_right(ax)
     issues["fig_long_runs"] = RR.savefig(fig, "fig_long_runs", pd.DataFrame(rows))
 
@@ -171,7 +183,7 @@ def figures(res, S):
         ax.bar(i - 0.18, a[0], width=0.34, color=COL["final"], label="static" if i == 0 else None)
         ax.bar(i + 0.18, b[0], width=0.34, color="#7fa3d6", label="after drop" if i == 0 else None)
         rows.append({"arm": nm, "static_joint": a[0], "static_ci95": a[1], "drop_joint": b[0], "drop_ci95": b[1]})
-    ax.set_yscale("log"); ax.set_xticks(range(len(ab))); ax.set_xticklabels(B.ABL_SHORT[:len(ab)], fontsize=4.4); ax.set_ylabel("excess, joint (%)")
+    _logy(ax); ax.set_xticks(range(len(ab))); ax.set_xticklabels(B.ABL_SHORT[:len(ab)], fontsize=4.4); ax.set_ylabel("excess, joint (%)")
     ax.legend(frameon=False, loc="upper left", ncol=2, handlelength=1.0)
     issues["fig_ablation"] = RR.savefig(fig, "fig_ablation", pd.DataFrame(rows))
 
@@ -200,7 +212,7 @@ def figures(res, S):
         t = np.arange(len(m)) * 10 / 3600
         ax.plot(t, m, color=col, lw=1.0, label=c)
         rows += [{"sigma": c, "hours": a, "joint_pct": b} for a, b in zip(t[::18], m[::18])]
-    ax.axvline(6, color="k", lw=0.4, ls=":"); ax.set_yscale("log"); ax.set_xlabel("hours from cold start (Tor weights)"); ax.set_ylabel("excess, joint (%)")
+    ax.axvline(6, color="k", lw=0.4, ls=":"); _logy(ax); ax.set_xlabel("hours from cold start (Tor weights)"); ax.set_ylabel("excess, joint (%)")
     ax.legend(frameon=False, loc="upper right", handlelength=1.2)
     issues["fig_coldstart"] = RR.savefig(fig, "fig_coldstart", pd.DataFrame(rows))
 
@@ -215,7 +227,7 @@ def figures(res, S):
         ax.bar(x - 0.18, a1["regret per update"].astype(float), width=0.34, color=COL["final"], label="regret / update")
         ax.bar(x + 0.18, a1["bound: KL + step + bias"].astype(float), width=0.34, color="#7fa3d6", label="lemma bound")
         ax.set_xticks(x); ax.set_xticklabels(lab, fontsize=3.0, rotation=60, ha="right", rotation_mode="anchor")
-        ax.set_yscale("log"); ax.set_ylabel("per update (middle)", fontsize=5)
+        _logy(ax); ax.set_ylabel("per update (middle)", fontsize=5)
         ax.legend(frameon=False, loc="upper left", ncol=2, handlelength=1.0, fontsize=4.5)
         rows = a1.to_dict("records")
     issues["fig_regret"] = RR.savefig(fig, "fig_regret", pd.DataFrame(rows))
@@ -261,7 +273,12 @@ def tex():
         p = os.path.join(OUT, name + ".csv")
         if not os.path.exists(p):
             continue
-        df = pd.read_csv(p).fillna("")
+        try:
+            df = pd.read_csv(p).fillna("")
+        except pd.errors.EmptyDataError:
+            continue
+        if df.empty:
+            continue
         cols = list(df.columns)
         rows = [[PT.tex(str(v)) for v in r] for r in df.values.tolist()]
         tabs.append(PT.tex_table(label, cap, [PT.tex(str(c)) for c in cols], rows, "l" * min(2, len(cols)) + "r" * max(0, len(cols) - 2)))
