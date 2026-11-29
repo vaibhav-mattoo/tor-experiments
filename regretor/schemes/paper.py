@@ -1439,12 +1439,31 @@ class PaperRegreTor(Scheme):
             med = np.nanmedian(q[rows], axis=0) if rows.any() else np.full(p.m, np.nan)
         yh = self._anch_yhat()
         hot = np.isfinite(med) & (med > self.an_hot_q)
+        md = self.pc.get("an_mdec")
         if hot.any():
             u = p.su[hot]
-            self.an_c[u] = np.minimum(self.an_c[u], yh[u] / self.an_hot)
-            self.an_due[u] = self._round + self.an_retest
+            if md:
+                # opt-in (A6b fix b): multiplicative decrease while hot, once per period per relay; the 30-min retest is
+                # scheduled only in the first hot period; ĉ rises only through a test
+                if not hasattr(self, "an_lasthot"):
+                    self.an_lasthot = np.full(self.env.n, -10 ** 9, np.int64)
+                rp = int(self.pc.get("ref_period", 15))
+                already = self.an_lasthot[u] == self._round
+                first = self.an_lasthot[u] < self._round - rp
+                dec = u[~already]
+                self.an_c[dec] = self.an_c[dec] * np.exp(-float(md))
+                self.an_due[u[first & ~already]] = self._round + self.an_retest
+                self.an_lasthot[u] = self._round
+            else:
+                self.an_c[u] = np.minimum(self.an_c[u], yh[u] / self.an_hot)
+                self.an_due[u] = self._round + self.an_retest
             self.an_nhot += int(hot.sum())
-        return yh[p.su] / np.maximum(self.an_c[p.su], 1e-300)
+        rh = yh[p.su] / np.maximum(self.an_c[p.su], 1e-300)
+        if self.pc.get("an_gate"):
+            # opt-in (A6b fix a): for a hot relay this period, ρ̂ = max(ŷ/ĉ, w⁻¹(committee median reading))
+            inv = np.clip(np.interp(np.nan_to_num(med), self.w_s, self.w_rho), 0.02, 1.0)
+            rh = np.where(hot, np.maximum(rh, inv), rh)
+        return rh
 
     def _speedtest(self, idx):
         env = self.env

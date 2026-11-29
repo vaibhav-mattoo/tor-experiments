@@ -191,7 +191,20 @@ def tcfg(ov, t, sd, curve="central", logs=None):
     raise ValueError(t)
 
 
-osum, bsum = R8.osum, R8.bsum
+def osum(os_, cond):
+    r = R8.osum(os_, cond)
+    if cond == "drop" and os_:
+        r["rec_o"] = rec_both(os_, W6 + STEP, "excess")
+        r["rec_j"] = rec_both(os_, W6 + STEP, "excess_joint")
+    return r
+
+
+def bsum(os_, cond):
+    r = R8.bsum(os_, cond)
+    if cond == "drop" and os_:
+        r["rec_o"] = rec_both(os_, STEP, "excess")
+        r["rec_j"] = rec_both(os_, STEP, "excess_joint")
+    return r
 
 
 # ---------------------------------------------------------------------------------------------- rules
@@ -247,7 +260,19 @@ RULES = {
           "a = 0.95, extreme capture β = 0.2; plus passive for the fair share. Adopt iff static σ = 0.67 joint excess ≤ FlashFlow (24 h) + "
           "0.3 pp AND aligned switching joint ≤ the A4 choice + 1 pp AND recovery (old metric) in all seeds AND every attack ≤ 2.5× fair "
           "share (attacks: middle and exit shares each ≤ 2.5× passive; extreme capture: accomplices' share ≤ 2.5× their capacity share).",
-    "select": "FINAL = the A6 version if adopted; otherwise the A4 choice plus the A5 cap if adopted; otherwise the A4 choice. DELAY-ONLY = the "
+    "A6b": "Added 2026-11-29 AFTER the pilot showed A6's recovery failure (designed in response to it; user instruction), before any A6/A6b "
+           "Phase-A run. A6b = A6 with two fixes, each also run alone: (a) gate: if the committee's median probe reading exceeds w(0.85), "
+           "ρ̂ = max(ŷ/ĉ, w⁻¹(q̂)) for that relay in that period, otherwise ρ̂ = ŷ/ĉ (key an_gate); (b) multiplicative decrease: while a relay "
+           "is hot, ĉ ← ĉ·e^{−0.25} each period (replacing ĉ ← ŷ/0.85); ĉ rises only through a test; the 30-min retest is scheduled after "
+           "the first hot period (key an_mdec = 0.25). Arms: A6+a, A6+b, A6+a+b; same tests and tuning seeds as A6; same adopt rule as A6 "
+           "(with R-abs recovery). Among passing arms, the one with the lowest static σ = 0.67 joint excess.",
+    "R_abs": "User-approved deviation made after the pilot (2026-11-29): recovery is reported under both R-rel (registered: smoothed excess "
+             "stays within 1.5× the 30-min pre-drop mean) and R-abs (within max(1.5× pre-drop, pre-drop + 2 pp)) for every scheme on both "
+             "metrics. The adopt rules of A6 and A6b use R-abs (old metric, all seeds), applied equally to every scheme; R-rel is reported "
+             "alongside. A1–A5 rules are unchanged.",
+    "select": "(Updated after the pilot, user instruction: A6b added as a candidate ahead of A6.) FINAL = the adopted A6b arm if any; else the "
+              "A6 version if adopted; else the A4 choice plus the A5 cap if adopted; else the A4 choice. DELAY-ONLY = the A4 choice. "
+              "Previously registered text: FINAL = the A6 version if adopted; otherwise the A4 choice plus the A5 cap if adopted; otherwise the A4 choice. DELAY-ONLY = the "
               "A4 choice (no cap, no anchoring); run alongside FINAL in F1, F2 and F9.",
     "B": "Phase B (central curve): baselines FlashFlow (24 h, all at once), FlashFlow (hourly, staggered), PeerFlow, Tor (sbws, 5-day), Tor "
          "fixed weights; central baselines use their own guards (static) and guards fixed in the measurement phase (switching, drop); "
@@ -383,6 +408,72 @@ def pilot(jobs):
     set_state(pilot_best=str(best["version"]), pilot_greens={r["version"]: greens(r) for r in rows})
 
 
+def rec_abs(ex, step, pre_win=180, k=6, rel=1.5, add=0.02):
+    """R-abs: minutes after the drop until the smoothed excess stays within max(1.5 × pre-drop, pre-drop + 2 pp)."""
+    pre = float(np.nanmean(ex[step - pre_win:step]))
+    s = F.smooth(np.asarray(ex[step:], float), k)
+    ok = s <= max(rel * pre, pre + add)
+    for i in range(len(ok)):
+        if ok[i:].all():
+            return i * k * 10 / 60
+    return np.nan
+
+
+def rec_both(os_, step, fld):
+    """'R-rel x [n/m]; R-abs y [n/m]'."""
+    out = []
+    for fn in (lambda e: C.recovery(e, step), lambda e: rec_abs(e, step)):
+        rr = [fn(np.asarray(o[fld], float)) for o in os_]
+        v = [x for x in rr if not np.isnan(x)]
+        out.append(f"{cell(ms(v)) if v else '–'} [{len(v)}/{len(rr)}]")
+    return f"R-rel {out[0]}; R-abs {out[1]}"
+
+
+def drop_windows(os_, step):
+    r = {}
+    for fld, met in (("excess", "old"), ("excess_joint", "joint")):
+        n = min(len(o[fld]) for o in os_)
+        for nm, a, b in (("pre-drop (30 min before)", -180, 0), ("30–60 min", 180, 360), ("60–90 min", 360, 540)):
+            hi = min(step + b, n)
+            lab = nm if step + b <= n else f"60–{(hi - step) * 10 // 60} min (run ends)"
+            r[f"{met}: {lab}"] = cell(ms([100 * float(np.nanmean(np.asarray(o[fld], float)[step + a:hi])) for o in os_]))
+        r[f"{met}: recovery"] = rec_both(os_, step, fld)
+    return r
+
+
+def pilot_drop(jobs):
+    """Intervention item 1: absolute drop excess of every pilot version, from the pilot runs (cached; no new runs)."""
+    V = PILOT_VERSIONS()
+    g = [(("P0", nm, "drop"), tcfg(ov, "drop", sd)) for nm, ov in V for sd in TUNE]
+    g += [(("P0b", k, "drop"), base_std(k, "drop", sd)) for k in PB for sd in TUNE]
+    import glob as _g
+    for _, c in g:
+        k_ = common._key(c) + ".pkl"
+        assert os.path.exists(os.path.join(common.CACHE, k_)) or any(os.path.exists(os.path.join(d, k_)) for d in r4.OLD_CACHES), "missing pilot run"
+    res = run(g, jobs)
+    rows = []
+    for nm, _ in V:
+        rows.append({"version": nm, **drop_windows(res.get(("P0", nm, "drop"), []), W6 + STEP)})
+    for k in PB:
+        rows.append({"version": P.NAMES[k], **drop_windows(res.get(("P0b", k, "drop"), []), STEP)})
+    df = pd.DataFrame(rows).fillna("")
+    save("tab_pilot_drop", df)
+    a6 = [r_ for r_ in rows if r_["version"].startswith("A6")][0]
+    num = lambda v: float(str(v).split(" ")[0])
+    cmp = []
+    for r_ in rows[:4]:
+        for met in ("old", "joint"):
+            k30 = f"{met}: 30–60 min"
+            cmp.append(f"- vs {r_['version']}, {met} 30–60 min: A6 {num(a6[k30]):.2f} % vs {num(r_[k30]):.2f} % → A6 "
+                       f"{'LOWER' if num(a6[k30]) < num(r_[k30]) else 'HIGHER'} in absolute terms")
+    txt = ["# Pilot drop excess in absolute terms (intervention item 1; pilot runs, tuning seeds 1000–1002, no new runs)\n",
+           "Ours: drop at 6 h 37 min; its runs end 83 min after the drop, so the second window is 60–83 min. Baselines: 4-h runs. "
+           "Recovery: R-rel = registered rule (smoothed excess stays within 1.5× the 30-min pre-drop mean); R-abs = within "
+           "max(1.5× pre-drop, pre-drop + 2 pp).\n", md_table(df), "\nA6 vs the delay-only versions (absolute excess, 30–60 min):\n", "\n".join(cmp)]
+    report("PILOT_DROP", txt)
+    open(os.path.join(OUT, "PILOT_REPORT.md"), "a").write("\n\n## Intervention item 1: drop excess in absolute terms\n\n" + "\n".join(txt[1:]) + "\n")
+
+
 # ---------------------------------------------------------------------------------------------- Phase A
 def a1(jobs):
     R8.r1(jobs)
@@ -482,75 +573,115 @@ def a6_traffic():
     return pd.DataFrame(rows)
 
 
+def a6b_arms(b4):
+    a = anch_ov(b4)
+    return [("A6+a (gate)", dict(a, an_gate=True)), ("A6+b (multiplicative decrease)", dict(a, an_mdec=0.25)),
+            ("A6+a+b", dict(a, an_gate=True, an_mdec=0.25))]
+
+
+def a6_eval(arms, tag, rule_key):
+    """Run the A6 test set for each arm; adopt rule of A6 with recovery under R-abs (user-approved), R-rel reported alongside."""
+    b4 = a4_ov()
+    g = []
+    for nm, ov in arms:
+        g += [((tag, nm, t), tcfg(ov, t, sd)) for t in A6_TESTS for sd in TUNE]
+    g += [(("A6ff", c), base_std("flashflow", c, sd)) for c in ("σ=0", "σ=0.67") for sd in TUNE]
+    g += [(("A6b4", t), tcfg(b4, t, sd)) for t in ("σ=0", "σ=0.67", "switch", "drop", "long12") for sd in TUNE]
+    res = run(g, 11)
+    ff = {c: bsum(res.get(("A6ff", c), []), c) for c in ("σ=0", "σ=0.67")}
+    sw4 = osum(res.get(("A6b4", "switch"), []), "switch")["excess_j"][0]
+    rows, att, M = [], [], {}
+    allv = [(nm, (lambda t, nm=nm: res.get((tag, nm, t), []))) for nm, _ in arms] + [("A4 choice (delay-only)", lambda t: res.get(("A6b4", t), []))]
+    for who, G in allv:
+        for t, lab in (("σ=0", "static σ=0"), ("σ=0.67", "static σ=0.67")):
+            s = osum(G(t), t)
+            rows.append({"version": who, "test": lab, "joint (%)": cell(s.get("excess_j")), "RTT > 25 s (%)": cell(s.get("overloaded h3-4"), 3),
+                         "delay (%)": cell(s.get("excess_d")), "old (%)": cell(s.get("excess")), "FlashFlow 24 h joint (%)": cell(ff[t].get("excess_j"))})
+        sw = osum(G("switch"), "switch")
+        rows.append({"version": who, "test": "aligned switching", "joint (%)": cell(sw.get("excess_j")), "delay (%)": cell(sw.get("excess_d")),
+                     "old (%)": cell(sw.get("excess"))})
+        d = G("drop")
+        if d:
+            dw = drop_windows(d, W6 + STEP)
+            rows.append({"version": who, "test": "drop", "joint (%)": f"30–60 {dw['joint: 30–60 min']}; pre {dw['joint: pre-drop (30 min before)']}",
+                         "old (%)": f"30–60 {dw['old: 30–60 min']}; pre {dw['old: pre-drop (30 min before)']}",
+                         "recovery old": dw["old: recovery"], "recovery joint": dw["joint: recovery"]})
+        lo = G("long12")
+        if lo:
+            blk = lambda h, f: cell(ms([100 * np.nanmean(o[f][W6 + h * R1H:W6 + (h + 3) * R1H]) for o in lo]))
+            rows.append({"version": who, "test": "12-h switching", "joint (%)": f"h0–3 {blk(0, 'excess_joint')}; h9–12 {blk(9, 'excess_joint')}",
+                         "old (%)": f"h0–3 {blk(0, 'excess')}; h9–12 {blk(9, 'excess')}"})
+        if who.startswith("A4"):
+            continue
+        pm, pe = att_shares(G("passive"))
+        ok_att = True
+        for t, lab in (("favp0.99", "favour probes a=0.99"), ("favtest", "favour tests"), ("mirage", "MirageFlow n=20"),
+                       ("combo", "MirageFlow + favour probes a=0.95")):
+            am, ae = att_shares(G(t))
+            ok = am[0] <= 2.5 * pm[0] and ae[0] <= 2.5 * pe[0]
+            ok_att &= bool(ok)
+            att.append({"version": who, "attack": lab, "middle (%)": cell(am), "exit (%)": cell(ae),
+                        "ratio to passive mid / exit": f"{am[0] / pm[0]:.2f} / {ae[0] / pe[0]:.2f}", "≤ 2.5×": "yes" if ok else "NO"})
+        ex = G("extreme")
+        capsh = F.cap_of(ex) if ex else np.nan
+        exs = ms([F.share(o, slice(W6 + R1H, None)) for o in ex])
+        ok = exs[0] <= 2.5 * capsh
+        ok_att &= bool(ok)
+        att.append({"version": who, "attack": "extreme capture β=0.2", "middle (%)": f"accomplices' share {cell(exs)}",
+                    "ratio to passive mid / exit": f"{exs[0] / capsh:.2f} (vs capacity {capsh:.2f} %)", "≤ 2.5×": "yes" if ok else "NO"})
+        att.append({"version": who, "attack": "passive (fair share)", "middle (%)": cell(pm), "exit (%)": cell(pe)})
+        s67 = osum(G("σ=0.67"), "σ=0.67")["excess_j"][0]
+        sw6 = osum(G("switch"), "switch")["excess_j"][0]
+        ra = [rec_abs(np.asarray(o["excess"], float), W6 + STEP) for o in G("drop")]
+        rr = recs(G("drop"), W6 + STEP)
+        c = dict(static=bool(s67 <= ff["σ=0.67"]["excess_j"][0] + 0.3), switching=bool(sw6 <= sw4 + 1.0),
+                 recovery_abs=bool(len(ra) > 0 and all(np.isfinite(ra))), attacks=bool(ok_att))
+        M[who] = dict(j=s67, sw=sw6, cond=c, rec_rel=bool(len(rr) > 0 and all(np.isfinite(rr))),
+                      txt=f"static {s67:.2f} vs FlashFlow {ff['σ=0.67']['excess_j'][0]:.2f} + 0.3; switching {sw6:.2f} vs A4 {sw4:.2f} + 1")
+    df, adf = pd.DataFrame(rows).fillna(""), pd.DataFrame(att).fillna("")
+    return df, adf, M, res
+
+
 def a6(jobs):
     b4 = a4_ov()
     ov = anch_ov(b4)
-    seeds = lambda t: TUNE
-    g = [(("A6", t), tcfg(ov, t, sd)) for t in A6_TESTS for sd in seeds(t)]
-    g += [(("A6ff", c), base_std("flashflow", c, sd)) for c in ("σ=0", "σ=0.67") for sd in TUNE]
-    g += [(("A6b4", t), tcfg(b4, t, sd)) for t in ("σ=0", "σ=0.67", "switch", "drop", "long12") for sd in TUNE]
-    res = run(g, jobs)
-    G = lambda t: res.get(("A6", t), [])
-    pm, pe = att_shares(G("passive"))
-    ff = {c: bsum(res.get(("A6ff", c), []), c) for c in ("σ=0", "σ=0.67")}
-    rows = []
-    for t, lab in (("σ=0", "static σ=0"), ("σ=0.67", "static σ=0.67")):
-        for who, os_ in (("A6 anchored", G(t)), ("A4 choice", res.get(("A6b4", t), []))):
-            s = osum(os_, t)
-            rows.append({"test": lab, "version": who, "joint (%)": cell(s.get("excess_j")), "RTT > 25 s (%)": cell(s.get("overloaded h3-4"), 3),
-                         "delay (%)": cell(s.get("excess_d")), "old (%)": cell(s.get("excess")), "FlashFlow 24 h joint (%)": cell(ff[t].get("excess_j"))})
-    for who, key in (("A6 anchored", "A6"), ("A4 choice", "A6b4")):
-        sw = osum(res.get((key, "switch"), []), "switch")
-        d = res.get((key, "drop"), [])
-        sd_ = osum(d, "drop")
-        rows.append({"test": "aligned switching", "version": who, "joint (%)": cell(sw.get("excess_j")), "delay (%)": cell(sw.get("excess_d")),
-                     "old (%)": cell(sw.get("excess"))})
-        rows.append({"test": "drop (30–60 min)", "version": who, "joint (%)": cell(sd_.get("excess_j")), "old (%)": cell(sd_.get("excess")),
-                     "delay (%)": cell(sd_.get("excess_d")), "recovery joint / old (min) [seeds]": f"{sd_.get('rec_j', '')} / {sd_.get('rec_o', '')}"})
-        lo = res.get((key, "long12"), [])
-        if lo:
-            blk = lambda h, f: cell(ms([100 * np.nanmean(o[f][W6 + h * R1H:W6 + (h + 3) * R1H]) for o in lo]))
-            rows.append({"test": "12-h switching", "version": who, "joint (%)": f"h0–3 {blk(0, 'excess_joint')}; h9–12 {blk(9, 'excess_joint')}",
-                         "old (%)": f"h0–3 {blk(0, 'excess')}; h9–12 {blk(9, 'excess')}"})
-    att = []
-    for t, lab in (("favp0.99", "favour probes a=0.99"), ("favtest", "favour tests"), ("mirage", "MirageFlow n=20"),
-                   ("combo", "MirageFlow + favour probes a=0.95")):
-        am, ae = att_shares(G(t))
-        att.append({"attack": lab, "middle (%)": cell(am), "exit (%)": cell(ae), "ratio to passive mid / exit": f"{am[0] / pm[0]:.2f} / {ae[0] / pe[0]:.2f}",
-                    "≤ 2.5×": "yes" if am[0] <= 2.5 * pm[0] and ae[0] <= 2.5 * pe[0] else "NO"})
-    ex = G("extreme")
-    capsh = F.cap_of(ex) if ex else np.nan
-    exs = ms([F.share(o, slice(W6 + R1H, None)) for o in ex])
-    att.append({"attack": "extreme capture β=0.2", "middle (%)": f"accomplices' share {cell(exs)}", "exit (%)": "",
-                "ratio to passive mid / exit": f"{exs[0] / capsh:.2f} (vs capacity {capsh:.2f} %)", "≤ 2.5×": "yes" if exs[0] <= 2.5 * capsh else "NO"})
-    att.append({"attack": "passive (fair share)", "middle (%)": cell(pm), "exit (%)": cell(pe)})
-    tests_per_relay_day = [o.get("anch_tests", np.nan) for o in G("σ=0.67")]
-    df, adf, tr = pd.DataFrame(rows).fillna(""), pd.DataFrame(att).fillna(""), a6_traffic()
+    df, adf, M, res = a6_eval([("A6 anchored", ov)], "A6", "A6")
+    tr = a6_traffic()
     save("tab_a6_anchored", df); save("tab_a6_attacks", adf); save("tab_a6_test_traffic", tr)
-    s67 = osum(G("σ=0.67"), "σ=0.67")["excess_j"][0]
-    sw6 = osum(G("switch"), "switch")["excess_j"][0]
-    sw4 = osum(res.get(("A6b4", "switch"), []), "switch")["excess_j"][0]
-    rr = recs(G("drop"), W6 + STEP)
-    c1 = s67 <= ff["σ=0.67"]["excess_j"][0] + 0.3
-    c2 = sw6 <= sw4 + 1.0
-    c3 = len(rr) > 0 and all(np.isfinite(rr))
-    c4 = all(r_["≤ 2.5×"] == "yes" for r_ in att if r_.get("≤ 2.5×"))
-    adopt = bool(c1 and c2 and c3 and c4)
-    set_state(a6_adopt=adopt, a6_spec=ov, a6_conditions=dict(static=bool(c1), switching=bool(c2), recovery=bool(c3), attacks=bool(c4)))
-    nt = [x for x in tests_per_relay_day if x is not None and np.isfinite(x)]
+    m = M["A6 anchored"]
+    adopt = all(m["cond"].values())
+    set_state(a6_adopt=adopt, a6_spec=ov, a6_conditions=m["cond"], a6_recovery_rel=m["rec_rel"])
+    nt = [o.get("anch_tests", np.nan) for o in res.get(("A6", "A6 anchored", "σ=0.67"), [])]
+    nt = [x for x in nt if x is not None and np.isfinite(x)]
     report("A6_REPORT", ["# A6: capacity-anchored utilisation (tuning seeds; central curve)\n", f"Rule (pre-registered): {RULES['A6']}\n",
-                         f"Version: `{ov}`\n", md_table(df), "\n## Attacks\n", md_table(adf),
+                         f"Deviation (user-approved after the pilot): {RULES['R_abs']}\n", f"Version: `{ov}`\n", md_table(df), "\n## Attacks\n", md_table(adf),
                          "\n## Test traffic on the real network (analytic; 15 circuits × 1.1 MB/s, 30 s, once per relay per day, +5 % hot retests)\n",
-                         md_table(tr), f"\nSimulated tests per run (σ = 0.67, 8 h incl. warm-up; initial test of every relay + staggered + hot retests): "
-                         f"{np.mean(nt):.0f} per run.\n" if nt else "",
-                         f"\nConditions: static ≤ FlashFlow + 0.3 pp: {'yes' if c1 else 'NO'} ({s67:.2f} vs {ff['σ=0.67']['excess_j'][0]:.2f} + 0.3); "
-                         f"switching ≤ A4 + 1 pp: {'yes' if c2 else 'NO'} ({sw6:.2f} vs {sw4:.2f} + 1); recovery all seeds: {'yes' if c3 else 'NO'}; "
-                         f"attacks ≤ 2.5×: {'yes' if c4 else 'NO'}.\n", f"**Decision: {'ADOPT A6' if adopt else 'A6 not adopted'}.**\n"])
+                         md_table(tr), (f"\nSimulated tests per run (σ = 0.67): {np.mean(nt):.0f}.\n" if nt else ""),
+                         f"\nConditions ({m['txt']}): {m['cond']}; recovery under the registered R-rel: {m['rec_rel']}.\n",
+                         f"**Decision: {'ADOPT A6' if adopt else 'A6 not adopted'}.**\n"])
+
+
+def a6b(jobs):
+    b4 = a4_ov()
+    arms = a6b_arms(b4)
+    df, adf, M, res = a6_eval(arms, "A6b", "A6b")
+    save("tab_a6b_anchored", df); save("tab_a6b_attacks", adf)
+    ok = [nm for nm, _ in arms if all(M[nm]["cond"].values())]
+    choice = min(ok, key=lambda n: M[n]["j"]) if ok else None
+    set_state(a6b_adopt=choice, a6b_spec=dict(arms)[choice] if choice else None,
+              a6b_conditions={nm: M[nm]["cond"] for nm, _ in arms}, a6b_recovery_rel={nm: M[nm]["rec_rel"] for nm, _ in arms})
+    report("A6B_REPORT", ["# A6b: A6 with the gate (a) and/or multiplicative decrease (b) (tuning seeds; central curve)\n",
+                          f"Rule (pre-registered after the pilot): {RULES['A6b']}\n", f"Deviation (user-approved after the pilot): {RULES['R_abs']}\n",
+                          md_table(df), "\n## Attacks\n", md_table(adf), "\n## Conditions\n",
+                          "\n".join(f"- {nm}: {M[nm]['cond']} ({M[nm]['txt']}); recovery under R-rel: {M[nm]['rec_rel']}" for nm, _ in arms),
+                          f"\n\n**Decision: {('adopt ' + choice) if choice else 'no A6b arm passes'}.**\n"])
 
 
 # ---------------------------------------------------------------------------------------------- selection
 def final_ov():
     st = state()
+    if st.get("a6b_adopt"):
+        return dict(st["a6b_spec"])
     if st.get("a6_adopt"):
         return dict(st["a6_spec"])
     ov = a4_ov()
@@ -563,19 +694,33 @@ def delay_only_ov():
     return a4_ov()
 
 
+def final_label():
+    st = state()
+    if st.get("a6b_adopt"):
+        return st["a6b_adopt"]
+    if st.get("a6_adopt"):
+        return "A6 anchored"
+    return "A4 + A5 cap" if st.get("a5_adopt") else str(st.get("r4_choice", ""))
+
+
 def select(jobs=None):
     st = state()
-    if st.get("a6_adopt"):
-        why = "A6 (capacity-anchored utilisation) adopted: " + str(st.get("a6_conditions"))
+    if st.get("a6b_adopt"):
+        why = f"A6b arm adopted: {st['a6b_adopt']} — {st.get('a6b_conditions', {}).get(st['a6b_adopt'])}"
+    elif st.get("a6_adopt"):
+        why = f"no A6b arm passes ({st.get('a6b_conditions')}); A6 adopted: {st.get('a6_conditions')}"
     elif st.get("a5_adopt"):
-        why = f"A6 not adopted ({st.get('a6_conditions')}); A5 cap adopted: {st['a5_adopt']}"
+        why = f"A6b ({st.get('a6b_conditions')}) and A6 ({st.get('a6_conditions')}) not adopted; A5 cap adopted: {st['a5_adopt']}"
     else:
-        why = f"A6 not adopted ({st.get('a6_conditions')}); A5: no cap ({st.get('a5_conditions')}); FINAL = the A4 choice ({st.get('r4_choice')})"
+        why = (f"A6b ({st.get('a6b_conditions')}) and A6 ({st.get('a6_conditions')}) not adopted; A5: no cap ({st.get('a5_conditions')}); "
+               f"FINAL = the A4 choice ({st.get('r4_choice')})")
     fo, do = final_ov(), delay_only_ov()
-    set_state(final=fo, final_why=why, delay_only=do, final_is_delay_only=(fo == do))
+    set_state(final=fo, final_why=why, final_label=final_label(), delay_only=do, final_is_delay_only=(fo == do))
     msg = ["# SELECTION (before Phase B)\n", f"Rule: {RULES['select']}\n", f"- A4 choice: {st.get('r4_choice')} (eligible: {st.get('r4_eligible')})",
-           f"- A5: {st.get('a5_adopt') or 'no cap'} — conditions {st.get('a5_conditions')}", f"- A6: {'adopted' if st.get('a6_adopt') else 'not adopted'} — {st.get('a6_conditions')}",
-           f"\n**FINAL** = `{fo}`\n\nReason: {why}\n", f"**DELAY-ONLY** = `{do}`" + (" (identical to FINAL; run once)" if fo == do else "")]
+           f"- A5: {st.get('a5_adopt') or 'no cap'} — conditions {st.get('a5_conditions')}",
+           f"- A6: {'adopted' if st.get('a6_adopt') else 'not adopted'} — {st.get('a6_conditions')} (R-rel recovery: {st.get('a6_recovery_rel')})",
+           f"- A6b: {st.get('a6b_adopt') or 'no arm adopted'} — {st.get('a6b_conditions')} (R-rel recovery: {st.get('a6b_recovery_rel')})",
+           f"\n**FINAL** ({final_label()}) = `{fo}`\n\nReason: {why}\n", f"**DELAY-ONLY** = `{do}`" + (" (identical to FINAL; run once)" if fo == do else "")]
     open(os.path.join(OUT, "SELECTION.md"), "w").write("\n".join(msg) + "\n")
     print("\n".join(msg), flush=True)
 
@@ -589,7 +734,7 @@ def checkpoint2(jobs):
     g += [(("P0b", k, c), base_std(k, c, sd)) for k in ("flashflow", "ff1h") for c in ("σ=0.67", "switch", "drop") for sd in TUNE]
     res = run(g, jobs)
     R = {t: res.get(("CK2", t), []) for t in tests}
-    r = target_row("FINAL: " + ("A6 anchored" if st.get("a6_adopt") else ("A4 + A5 cap" if st.get("a5_adopt") else st.get("r4_choice", ""))), R,
+    r = target_row("FINAL: " + final_label(), R,
                    {c: res.get(("P0b", "flashflow", c), []) for c in ("σ=0.67",)}, {c: res.get(("P0b", "ff1h", c), []) for c in ("switch",)}, fo)
     df = pd.DataFrame([r]).fillna("")
     df["greens"] = [greens(r)]
@@ -620,7 +765,7 @@ def reduce_f3(path):
 F._reduce = reduce_f3
 
 
-ITEMS = {"rules": rules, "curves": build_curves, "D0": d0, "pilot": pilot, "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5, "A6": a6,
+ITEMS = {"pilot_drop": pilot_drop, "rules": rules, "curves": build_curves, "D0": d0, "pilot": pilot, "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5, "A6": a6, "A6b": a6b,
          "select": select, "CK2": checkpoint2}
 
 
