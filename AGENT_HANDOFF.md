@@ -1,5 +1,117 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
+## ROUND 5 (2026-11-28 night): recalibrated to real tor (Shadow), path-minimum reading
+
+All results are in `results/data/r5/`:
+- `CAMPAIGN_REPORT.md`: every table, plus the R3–R5, diagnostic and supplementary reports.
+- `DESIGN.md`, `PAPER_OUTLINE.md`.
+- `paper_tables.tex`: 78 macros, 17 tables.
+- `w_fit.json`, `choices.json`.
+
+Figures are in `results/figures/r5/`: 9 figures plus `fig_queue_model`, overlap check clean.
+
+**Process.** Every rule was pre-registered in `choices.json` before its run. Commits were made per item and pushed to `paper-eval-v2`; `main.tex` is untouched. Estimate 3.2 h, under the 4.5-h cap, so **no seeds or items were cut**. CAR, PredicTor and CLAPS were dropped as instructed.
+
+### The chosen reading and why
+
+- **R3 (tuning seeds):** neither pathmin arm met all five pre-registered conditions. Both failed (i), within 1 pp of FlashFlow (3.28 / 3.36 % vs 1.39 %), and (ii), recovery in every seed (0/3).
+- Both passed capture (iii), cold start (iv) and baseline inflation (v).
+- **The fallback chose E = 6 h** (3/5 conditions, lower joint excess).
+- **The coordinate cap is essential:** without it, static joint excess is 370 %.
+
+**Diagnostics (tuning seeds; not pre-registered, not adopted):**
+- Inverting with the low-load floor added back, w⁻¹(q̂ + w(0)), helps statically (3.28 → 2.91 %) but not recovery.
+- **Timing only the member → middle leg fixes recovery:** 15 min, 3/3 seeds.
+- Supplementary on report seeds: recovery 10/10 in 14.8 min; 30–60 min old metric 1.6 % vs 16.6 %; static 3.14 vs 3.53 %.
+- The whole-path reading of a middle includes the fixed exit's queue, which swamps the middle's signal after a drop.
+- **Recommendation: adopt the leg-only timing.** It needs your decision, because it was not the pre-registered choice.
+
+### Headline table
+
+Report seeds (F1, F2: 10).
+- "Joint" = excess over the optimum with guard, middle and exit loads all optimised.
+- Guards are fixed in the measurement phase in F2.
+- Baseline excess numbers are reused from cache (check R1: identical under the new queue model); their latency comes from reruns.
+
+| Metric | **Ours (spec, E = 6 h)** | **Ours, leg-only (suppl.)** | FlashFlow 24 h | FlashFlow hourly | PeerFlow | Tor (sbws, 5-day) | Tor (fixed weights) |
+|---|---|---|---|---|---|---|---|
+| Static σ = 0 / 0.67, joint (%) | 3.32 / 3.53 | 3.14 / 3.14 | 1.43 / 1.43 | 1.40 / 1.40 | **1.10** / 4.37 | 7.16 / 33.2 | 2.88 / 58.4 |
+| RTT > 25 s, σ = 0.67 (%) | **0.00** | 0.00 | 0.12 | 0.07 | 0.19 | 64.4 | 81.0 |
+| p90 RTT, σ = 0.67 (s) | 0.311 | – | **0.302** | 0.302 | 0.309 | 59.5 | 60.3 |
+| Aligned switching, joint / old (%) | 8.6 / 6.8 | **8.1 / 6.3** | 23.8 / 21.6 | 20.7 / 18.5 | 67.3 / 50.0 | 82.5 / 63.5 | 88.7 / 68.0 |
+| 30–60 min after drop, joint / old (%) | 27.2 / 16.6 | **11.3 / 1.6** | 62.1 / 47.6 | 48.9 / 35.5 | 91.3 / 58.6 | 62.5 / 34.8 | 76.7 / 46.1 |
+| Recovery, old metric (min) [seeds] | never [0/10] | **14.8 [10/10]** | never | never ¹ | 35 [10/10] ² | 23 [10/10] ² | 23 [10/10] ² |
+| 12 h from first switch, joint (%) (5 seeds) | **15.1** | – | 47.6 | – | 53.5 | – | – |
+| Capture, extreme β = 0.2 (%; cap. 9.94) | 10.1 | 10.3 | n/a | n/a | n/a | n/a | n/a |
+| MirageFlow n = 20 (%; cap. 4.9) | **4.6** | – | 50.5 | – | – | 46.2 | – |
+
+Notes:
+1. With guards fixed. With hourly re-draws it recovers in 143 min (R5).
+2. Their first hourly weight update; they return to within 1.5× an already high pre-drop level.
+
+### What changed versus the frozen campaign
+
+- **Queue model:** w(ρ) fitted to Shadow (5.4 / 11.1 / 13.5 / 47.2 ms at ρ = 0.13 / 0.48 / 0.75 / 1.0) instead of 10 ms/(1 − ρ). The request's summary bands (8–10 ms, 30–35 ms) do not match the file's pooled rows; the fit uses the file.
+- **Ours' static efficiency fell** from 1.42 % to 3.3–3.5 % joint. The flatter real-tor curve gives a weaker load signal. With the coordinate reading it also falls, to 2.95 % (tuning).
+- **The reading** is a per-path running minimum with a coordinate cap.
+- **Recovery:**
+  - lost with the specified whole-path reading;
+  - restored by leg-only timing (supplementary).
+- **Theory:**
+  - Theorem 6.4 is violated (10/10 seeds at β = 0.2).
+  - The drift lemma is violated at every step, in every run, including honest runs and with the floor term.
+  - The regret lemma bound holds but is dominated by the bias term (about 2.6 per update at the middle position).
+  - The implied-loss bias is about 0.44, against 0.04 in the frozen campaign.
+- **Guard fairness (R5):**
+  - With fixed guards no scheme recovers on the joint metric after a drop.
+  - Hourly re-draws help only schemes whose weights move within the run: FlashFlow hourly recovers in 143 min.
+  - Ours does not recover either way under the specified reading.
+
+### Favour-probes and baseline-inflation results (F7, 5 seeds; attacker capacity 4.9 %)
+
+- **Favour probes, a = 0.8:** middle 4.8 %, exit 6.3 %. Roughly fair share.
+- **Favour probes, a = 0.95: middle 39.9 %, exit 46.1 %, joint excess 580 %.**
+  - Shadow measures probe recognisability at AUC 0.97–0.98, so this is the realistic regime.
+  - **This breaks the design.**
+- **Baseline inflation (+150 ms for the first 2 h):** 3.8 % middle over hours 2–8, at or below fair share.
+- **Leg-only:**
+  - inflation 2.9 %;
+  - favour probes 6.0 % (a = 0.8) and 40.6 % (a = 0.95).
+
+### Every remaining weakness
+
+1. **Probe recognition:** a ≥ 0.95 captures about 40 % of traffic. Probes must become indistinguishable from client circuits, or readings must come from client traffic.
+2. **Static efficiency** is about 1.7–2.1 pp worse than FlashFlow, and PeerFlow is better at low σ.
+3. **No recovery** with the specified reading; this needs the leg-only change.
+4. **Theorem 6.4 and the drift lemma fail** with this reading's noise.
+5. **The 12-h drift** remains: 7.3 → 11.4 % old metric.
+6. **Probe size matters:** ×10 raises static excess 3.3 → 7.1 % (R4).
+7. **The simulator disagrees with Shadow** on the coordinate residual. In F9 the coordinate reading does better in the simulator (3.00 %, recovers), so the switch to the path minimum rests on Shadow alone.
+8. **Small committee members identifiable by probe volume** (A4: ratio 2.8 for the smallest decile).
+9. **p90 RTT** is 9.7 ms worse than FlashFlow (p = 0.004).
+
+### Reading spec for the Shadow prompt (as run; leg-only recommended)
+
+```
+reading = "pathmin"
+for each probe of successor u by member v (k = 8 slots per (v, u) per 150-s period, lifetime timing U(60, 600) s):
+  path   = v → u → e for guard members, with e fixed per (v, u) (drawn once from the exit reference); v → u for exit-position members
+  X      = measured round trip of the echo on that path
+           RECOMMENDED (supplementary): for guard members, time only v → u (extend echo), i.e. exclude the exit leg
+  pred   = coordinate-predicted RTT of the same path
+  b      = min( running minimum of v's earlier readings on this path over the last E = 6 h (hourly buckets; kept across terms),
+                pred × e^0.6 )
+  if the path has < 8 earlier readings in the window: no reading
+  q̂      = max(0, X − b); a failed probe reads X_max = 1.5 s and does not update the minimum
+  update the path minimum with X (successful probes only)
+per member and successor, at the end of the period:
+  q̄ = mean of the q̂ that arrived during the member's term (median-of-means)
+  ρ̂ = clip( w⁻¹(q̄), 0.02, 1 )   with w(ρ) the Shadow fit: ρ = 0, 0.126, 0.475, 0.749, 1.0 → 5.41, 5.41, 11.07, 13.52, 47.15 ms
+  loss L(u) = ln(ρ̂(u)/ρ̄), ρ̄ reference-weighted; proposal π̄·exp(−L), η = 1, KL-projected into e^{±0.25} π̄
+everything else as in §7 of shadow/DELTA_AGENT_PROMPT_4.md (committee, coverage r = 15, readers-only median,
+validity rule, share floor, guard rule)
+```
+
 ## FINAL CHECKS C1–C7 (2026-11-28, 19:40): campaign frozen
 
 Reports are in `results/data/final2/checks/` (`C1_REPORT.md` … `C7_REPORT.md`, `C1b_REPORT.md`, `C5_FIX_REPORT.md`). Each rule was pre-registered in `choices.json` (`check_rules`) before its run. `CAMPAIGN_REPORT.md`, `paper_tables.tex` (83 macros, 15 tables), the figures (overlap check clean, plus `fig_coldstart`), `DESIGN.md`, `PAPER_OUTLINE.md` and Shadow §7 are all regenerated.

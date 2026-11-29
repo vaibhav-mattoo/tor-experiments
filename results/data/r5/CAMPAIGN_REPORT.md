@@ -227,3 +227,92 @@ Favour probes: the attacker recognises probe circuits with true-positive rate a 
 | 0.67 | joint | 55.55 | 3.53 | 2.09 | 0 |
 | 0.67 | old | 47.63 | 3.45 | 2.09 | 0 |
 
+
+
+---
+
+## R3: reading decision (tuning seeds 1000–1002; Shadow queue model)
+
+Rule (pre-registered): Main arms pathmin E = 6 h and E = 24 h (Shadow queue model, tuning seeds). Choose the main arm with the lower static σ = 0.67 joint excess among those that (i) are within 1 pp of FlashFlow (own guards; cached, excess unchanged), (ii) recover (old metric, 30-min pre-drop window) in all seeds, (iii) have extreme-capture share (β = 0.2) ≤ 9.94 + 1.5 %, (iv) have no relay stuck idle-looking more than 1 h after cold start (an hour h ≥ 2 from the start of the run in which a relay's true mean utilisation is ≥ 0.9 and the committee's median ρ̂ of it is < 0.3; 0 such relay-hours in all seeds), and (v) under baseline inflation (+150 ms for the first 2 h) keep the attacker's mean middle/exit share over hours 2–8 ≤ 2× its capacity share. If neither passes, the one meeting more conditions (ties: lower joint excess).
+
+FlashFlow (own guards) static σ = 0.67 joint excess: 1.39 % (cached; unchanged under the new queue model).
+
+Conditions (i)–(v): pathmin E = 6 h: ['no', 'no', 'yes', 'yes', 'yes']; pathmin E = 24 h: ['no', 'no', 'yes', 'yes', 'yes']
+
+**Choice: pathmin E = 6 h** — neither passes all five; the one meeting more (3/5; ties by joint excess).
+
+| arm | static σ=0.67 joint (%) | p90 RTT (s) | RTT > 25 s (%) | static old (%) | stuck idle-looking relay-hours (h ≥ 2), per seed | relays overloaded in hour 1, per seed | drop 30–60 joint / old (%) | recovery old (min) [seeds] | extreme capture β=0.2 (%) | baseline inflation: attacker share h2–8 / capacity (%) | favour probes a=0.8: middle / exit share (%) | favour probes a=0.8: joint excess (%) | favour probes a=0.95: middle / exit share (%) | favour probes a=0.95: joint excess (%) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pathmin E = 6 h | 3.28 ± 1.14 | 0.307 ± 0.016 | 0.00 ± 0.00 | 3.24 ± 0.97 | [0, 0, 0] | [49, 41, 51] | 24.97 ± 4.30 / 14.06 ± 3.70 | – [0/3] | 10.61 ± 1.59 | 3.26 ± 0.13 / 5.20 | 5.01 ± 0.83 / 6.20 ± 0.56 | 3.41 ± 1.31 | 39.58 ± 22.05 / 43.06 ± 27.63 | 562.47 ± 269.20 |
+| pathmin E = 24 h | 3.36 ± 0.80 | 0.315 ± 0.000 | 0.00 ± 0.00 | 3.32 ± 0.64 | [0, 0, 0] | [49, 41, 51] | 27.28 ± 3.63 / 16.17 ± 2.89 | – [0/3] | 10.70 ± 1.52 | 3.54 ± 0.08 / 5.20 | 5.70 ± 0.70 / 6.34 ± 0.65 | 3.62 ± 1.05 | 40.66 ± 22.91 / 43.55 ± 27.84 | 588.30 ± 269.95 |
+| coordinate reading | 2.95 ± 0.56 | 0.297 ± 0.015 | 0.00 ± 0.00 | 2.93 ± 0.49 | [0, 0, 0] | [29, 24, 24] |  |  |  |  |  |  |  |  |
+| pathmin E = 24 h, no cap | 370.14 ± 179.89 | 59.471 ± 0.000 | 78.56 ± 2.18 | 207.65 ± 82.30 | [383, 309, 280] | [67, 57, 50] |  |  |  |  |  |  |  |  |
+
+
+
+---
+
+## R3 diagnostic (tuning seeds; NOT a design change, not pre-registered)
+
+The spec inverts the excess over the path minimum directly, ρ̂ = w⁻¹(q̂); but w(ρ) includes the low-load floor w(0) ≈ 5.4 ms, so every relay whose excess over its minimum is below 5.4 ms reads ρ̂ = 0 → 0.02. This compares the inversion with the floor added back.
+
+| arm | static σ=0.67 joint / old (%) | drop 30–60 old (%) | recovery old (min) [seeds] |
+|---|---|---|---|
+| pathmin E = 6 h (spec: w⁻¹(q̂)) | 3.28 ± 1.14 / 3.24 ± 0.97 | 14.06 ± 3.70 | – [0/3] |
+| pathmin E = 6 h, w⁻¹(q̂ + w(0)) | 2.91 ± 1.12 / 2.86 ± 0.91 | 16.24 ± 6.64 | – [0/3] |
+| pathmin E = 6 h, middle probes time only the member→u leg | 3.10 ± 0.18 / 3.09 ± 0.14 | 1.62 ± 0.01 | 15.00 ± 0.00 [3/3] |
+
+
+
+---
+
+## R4: probe-size sensitivity (chosen arm, static σ = 0.67, tuning seeds)
+
+Rule: Report only (chosen arm, static σ = 0.67, tuning seeds): probe size ×1 and ×10.
+
+| arm | probe_size | static σ=0.67 joint (%) | old (%) | probe share of simulated traffic (%) |
+|---|---|---|---|---|
+| probe size ×1 | 0.003399604743083004 | 3.28 ± 1.14 | 3.24 ± 0.97 | 0.220 ± 0.023 |
+| probe size ×10 | 0.03399604743083004 | 7.10 ± 0.63 | 7.08 ± 0.54 | 2.181 ± 0.157 |
+
+
+
+---
+
+## R5: guard fairness (drop, 5 report seeds; Ours: measurement phase after the 6-h warm-up; baselines: 4-h runs)
+
+Rule: Report only (drop, 5 report seeds): guards fixed in the measurement phase for every scheme vs every scheme re-drawing all clients' guards hourly from its own guard weights.
+
+| scheme | guards in the measurement phase | 30–60 min after drop, joint / old (%) | recovery joint (min) [seeds] | recovery old (min) [seeds] |
+|---|---|---|---|---|
+| Ours | fixed | 26.94 ± 3.02 / 16.44 ± 2.92 | – [0/5] | – [0/5] |
+| Ours | re-drawn hourly | 26.60 ± 3.25 / 16.58 ± 3.04 | – [0/5] | – [0/5] |
+| FlashFlow (24 h, all at once) | fixed | 62.51 ± 1.69 / 47.90 ± 0.85 | – [0/5] | – [0/5] |
+| FlashFlow (24 h, all at once) | re-drawn hourly | 62.51 ± 1.69 / 47.90 ± 0.85 | – [0/5] | – [0/5] |
+| FlashFlow (hourly, staggered) | fixed | 48.78 ± 2.38 / 35.41 ± 2.48 | – [0/5] | – [0/5] |
+| FlashFlow (hourly, staggered) | re-drawn hourly | 48.78 ± 2.38 / 35.41 ± 2.48 | 143.00 ± 0.00 [5/5] | 143.00 ± 0.00 [5/5] |
+| PeerFlow | fixed | 94.64 ± 19.25 / 58.83 ± 2.86 | 23.00 ± 0.00 [2/5] | 47.00 ± 66.63 [5/5] |
+| PeerFlow | re-drawn hourly | 94.64 ± 19.25 / 58.83 ± 2.86 | 53.00 ± 55.12 [4/5] | 47.00 ± 66.63 [5/5] |
+
+
+
+---
+
+## SUPPLEMENTARY: middle probes time only the member→u leg (report seeds; not the pre-registered choice)
+
+Diagnostic R3x (tuning seeds) found that the specified whole-path reading of a middle relay includes the fixed exit's queue; after a capacity drop that exit backlog swamps the middle's signal and the reference never recovers. Timing only the leg to the middle (an extend echo in tor) recovers in 15 min on tuning seeds. This reruns the headline items on report seeds for comparison. Capture and gaming rows report attacker / accomplice shares.
+
+| condition | leg-only: joint / old (%) | spec (whole path): joint / old (%) | RTT > 25 s leg-only / spec (%) | recovery old (min) [seeds]: leg-only / spec |
+|---|---|---|---|---|
+| static σ=0 | 3.14 ± 0.03 / 3.14 ± 0.03 | 3.32 ± 0.03 / 3.32 ± 0.03 | 0.00 ± 0.00 / 0.00 ± 0.00 |  |
+| static σ=0.67 | 3.14 ± 0.04 / 3.13 ± 0.04 | 3.53 ± 0.20 / 3.45 ± 0.16 | 0.00 ± 0.00 / 0.00 ± 0.00 |  |
+| switching (aligned) | 8.14 ± 0.76 / 6.29 ± 0.39 | 8.64 ± 0.83 / 6.80 ± 0.56 |  |  |
+| drop | 11.28 ± 0.27 / 1.62 ± 0.01 | 27.22 ± 1.53 / 16.58 ± 1.54 |  | 14.80 ± 0.56 [10/10] / – [0/10] |
+| capture honest | share 10.04 ± 0.21 | share 9.92 ± 0.21 |  |  |
+| capture persistent | share 10.16 ± 0.31 | share 10.01 ± 0.34 |  |  |
+| capture extreme β=0.2 | share 10.28 ± 0.29 | share 10.13 ± 0.55 |  |  |
+| baseline inflation +150 ms (first 2 h) | middle 2.93 ± 0.15 | middle 3.77 ± 0.37 |  |  |
+| favour probes a=0.8 | middle 6.04 ± 0.30 | middle 4.79 ± 0.52 |  |  |
+| favour probes a=0.95 | middle 40.55 ± 6.00 | middle 39.85 ± 9.84 |  |  |
+| none (fair share) | middle 4.84 ± 0.54 | middle 4.80 ± 0.66 |  |  |
+

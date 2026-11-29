@@ -786,7 +786,7 @@ def figures(res, S):
         ax.bar(j, v[0], yerr=v[1], color=COL[k], width=0.6, error_kw={"lw": 0.5, "capsize": 1})
         rows.append({"scheme": lab, "share_pct": v[0], "ci": v[1]})
     ax.axhline(4.92, color="k", lw=0.5, ls="--"); ax.set_xticks(range(3)); ax.set_xticklabels(["Ours", "FlashFlow 24 h", "sbws (5-day)"])
-    ax.set_ylabel("attacker share, n = 20 (%)")
+    ax.set_ylabel("attacker share (%)")
     issues["fig_mirageflow"] = RR.savefig(fig, "fig_mirageflow", pd.DataFrame(rows))
     fig, ax = new(); rows = []
     ab = ablations(chosen_ov())
