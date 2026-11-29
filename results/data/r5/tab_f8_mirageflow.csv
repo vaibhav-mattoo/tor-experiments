@@ -1,0 +1,4 @@
+scheme,"attacker share, n = 20 (%)"
+Ours,4.63 ± 0.35
+"FlashFlow (24 h), own guards",50.52 ± 1.56
+"Tor (sbws, 5-day), own guards",46.16 ± 7.20

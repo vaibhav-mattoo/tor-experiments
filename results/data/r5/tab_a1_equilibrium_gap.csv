@@ -1,0 +1,6 @@
+run,equilibrium gap after warm-up (% of |Ψ*|),utilisation spread (CV)
+static σ=0.67,0.891,0.186
+static σ=0,0.854,0.189
+switching (12 h),3.211,0.378
+drop,4.143,0.555
+extreme capture β=0.2,1.115,0.213

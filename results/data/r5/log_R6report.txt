@@ -1,0 +1,5 @@
+running 0 / 530 configs
+/home/vaibhav/optimal-locaware-loadbalancing/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:431: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  return hypotest_fun_in(*args, **kwds)
+overlap check: {'fig_efficiency': 0, 'fig_drop': 0, 'fig_long': 0, 'fig_capture': 0, 'fig_gaming': 0, 'fig_mirageflow': 1, 'fig_ablation': 0, 'fig_rtt_cdf': 0, 'fig_coldstart': 0}
+wrote /home/vaibhav/optimal-locaware-loadbalancing/results/data/r5/paper_tables.tex: 78 macros, 17 tables
