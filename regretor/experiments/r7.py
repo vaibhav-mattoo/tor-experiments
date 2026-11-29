@@ -69,9 +69,12 @@ def run(groups, jobs):
 
 
 # ---------------------------------------------------------------------------------------------- versions
+_R5_CHOSEN = P.chosen_ov
+
+
 def spec_ov():
     """The round-5 chosen version (pathmin E = 6 h, whole-path timing)."""
-    return P.chosen_ov()
+    return _R5_CHOSEN()
 
 
 def leg_ov():
