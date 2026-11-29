@@ -1,4 +1,4 @@
-# Final design of Ours (frozen 2026-11-28)
+# Final design of Ours (frozen 2026-11-28, after checks C1–C7)
 
 This is the design the final simulation campaign evaluates (`results/data/final2/`).
 
@@ -91,6 +91,12 @@ The design has three parts.
   - dishonest members whenever they were scheduled for it.
 - A relay read by fewer than ⌈r/2⌉ members keeps its previous share. The vector is then renormalised and clipped by the validity rule.
 
+**Share floor (added by check C5).**
+- No relay's share falls below e^{−θ_p} times its share at the last update in which at least ⌈r/2⌉ members read it.
+- The vector is then renormalised.
+- This keeps relays that the readers stop reading from being starved.
+- It breaks the per-step drift lemma as stated (F4: step violations in 2/10 seeds at β = 0.2 and 10/10 at β = 0.3). The lemma's envelope needs the floor term max(π̄^t, e^{θ} d^t, e^{−θ}·last well-read share).
+
 **Agreement.**
 - The members of each position agree on the vector of proposals by interactive consistency: each member reliably broadcasts its proposal, and every honest member takes the median locally. Costs are in A4.
 
@@ -100,6 +106,8 @@ The design has three parts.
 | aggregate | seat-weighted median | N3b (the trimmed mean failed capture on report seeds) |
 | coverage r | 15 | P2 (pre-registered fallback: neither r met both conditions; 15 had the lower hours 9–12 excess) |
 | readers threshold | ⌈r/2⌉ = 8 | design (P2) |
+| share floor | e^{−θ_p} × last well-read share | check C5 (adopted: interval regret 0.196 → 0.167, 12-h drift 2.87 → 2.81 pp, no cost on static or drop) |
+| committee eligibility | not used | check C6 (rejected: the smallest-decile probe:client ratio fell 19 → 5.1, not below 1) |
 
 ## What this removes, adds or changes in `main.tex`
 

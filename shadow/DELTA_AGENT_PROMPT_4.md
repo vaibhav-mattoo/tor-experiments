@@ -379,6 +379,7 @@ The simulator campaign is frozen. Simulator reference:
   - dishonest members count as readers of every relay they were scheduled for.
 - If fewer than ⌈r/2⌉ members read a relay, keep its previous share. Then renormalise.
 - Then clip every entry to within e^{±0.25} of the previous reference, via KL projection (`_readers_median`, `ref_clip` in `_cp_step`).
+- **Share floor (added by the final checks):** no relay's share falls below e^{−0.25} × its share at the last update in which ≥ ⌈r/2⌉ members read it; then renormalise (`share_floor` in `_cp_step`).
 
 **Guards.**
 - Guard weight = the running average of the middle reference, restricted to Guard-flag relays.

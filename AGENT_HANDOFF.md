@@ -1,6 +1,75 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
-## FINAL SIMULATION ROUND (2026-11-28 evening): campaign complete, simulator results frozen
+## FINAL CHECKS C1–C7 (2026-11-28, 19:40): campaign frozen
+
+Reports are in `results/data/final2/checks/` (`C1_REPORT.md` … `C7_REPORT.md`, `C1b_REPORT.md`, `C5_FIX_REPORT.md`). Each rule was pre-registered in `choices.json` (`check_rules`) before its run. `CAMPAIGN_REPORT.md`, `paper_tables.tex` (83 macros, 15 tables), the figures (overlap check clean, plus `fig_coldstart`), `DESIGN.md`, `PAPER_OUTLINE.md` and Shadow §7 are all regenerated.
+
+### Which checks passed
+
+| Check | Result |
+|---|---|
+| **C1** joint optimum | **Failed once, then fixed.** cvxpy agrees to 4e-13. F*_joint ≤ F*_conditional in all 828,000 rounds. One round in 223,200 ended at the 60-iteration cap (F* off by 4.4e-7). Cap raised to 1000. **C1b: PASS.** All 681,120 rounds behind the reported runs recomputed: 3 changed, none at the new cap. Caveat: the snapshots have only 6 distinct optima, because seeds share capacities on the scaled network. |
+| **C2** switching alignment | **Fixed.** The baselines' first switch was 1 h later than Ours', so their windows included 46 unswitched minutes; this favoured the baselines. All schemes now switch at 97 + 360 j from the start of their measurement phase. |
+| **C3** FlashFlow sensitivity | **Done.** Staggered per-relay re-measurement every 1 / 4 / 24 h. Hourly: static 1.40 %, switching 20.1 %, full recovery after a drop in 83 min (C3b, 4-h runs). 4 h and 24 h: no recovery within 4 h. |
+| **C4** recovery | **Done.** Both metrics, 30-min pre-drop window. The slower recovery than round 3 (47 vs 23 min) comes from the guard emulation (+14 min) and coverage (+10 min); the validity rule adds nothing. |
+| **C5** regret diagnosis | **Underused relays explain the regret**: the best relay in hindsight is below half its optimal share in 50 % of intervals, although about 25 members read it. The lemma bound holds: middle 0.25 ≤ 0.54, exit 0.12 ≤ 0.40. Delay regret is 14 / 11 ms per circuit. **Share floor ADOPTED:** regret 0.196 → 0.167; the drift change 2.87 → 2.81 pp is within noise; no cost. |
+| **C6** committee eligibility | **REJECTED.** The smallest-decile probe:client ratio fell 19 → 5.1, not below 1 (excess slightly better). |
+| **C7** cold start | **Done.** From consensus weights, within 1 pp of the final level after 2.2 h (σ = 0) and 3.1 h (σ = 0.67) (`fig_coldstart`). |
+
+### What changed
+
+1. **The design gained the share floor (C5).** F1, F2, F4 and A1 were rerun with it on report seeds. F3 and F7–F10 keep the pre-check version, as specified.
+2. **Joint numbers come from the fixed solver** (C1b).
+3. **Switching is measured on aligned windows** (C2), and recovery uses the 30-min definition on both metrics (C4).
+4. **New contradiction: the share floor breaks the per-step drift lemma as stated.** F4 shows step violations in 2/10 seeds at β = 0.2 and 10/10 at β = 0.3, with the cumulative ratio up to 1.65. Capture shares and Theorem 6.4 (0/10) are unchanged. The lemma must be restated with the floor term.
+
+### Final headline table
+
+Report seeds 3000–3009 (12 h: 10 seeds).
+- "Joint" = excess over the optimum with guard, middle and exit loads all optimised; "old" = over the optimum given each scheme's guard load.
+- FlashFlow and PeerFlow use their own guards; Tor fixed weights uses consensus guards.
+
+| Metric | **Ours** | FlashFlow (24 h, all at once) | FlashFlow (hourly, staggered; C3) | PeerFlow | Tor (fixed weights) |
+|---|---|---|---|---|---|
+| Static σ = 0, joint (%) | 1.39 ± 0.01 | 1.43 ± 0.02 | – | **1.10 ± 0.01** | 2.88 |
+| Static σ = 0.67, joint (%) | 1.42 ± 0.01 | 1.43 ± 0.02 | **1.40 ± 0.02** | 4.37 ± 0.30 | 58.4 |
+| RTT > 25 s, σ = 0.67 (%) | **0.00** | 0.12 | 0.07 | 0.19 | 81.0 |
+| p90 RTT, σ = 0.67 (s) | **0.36** | 0.39 | – | 0.42 | 62.9 |
+| Hourly switching (aligned), joint / old (%) | **5.5 / 3.7** | 23.8 / 21.6 | 20.1 / 18.2 | 58.7 / 49.0 | 88.7 / 68.0 |
+| 30–60 min after the drop, joint / old (%) | **12.0 / 2.4** | 62.1 / 47.6 | 46.6 / 36.0 | 77.4 / 59.7 | 76.7 / 46.1 |
+| Recovery, joint / old (min) [seeds] | never / 46.6 [10/10] | never / never | **83 / 83 [10/10]** ¹ | 30 [8/10] / 23 [9/10] ² | 23 / 23 ² |
+| 12 h, first switch to end, joint / old (%) | **10.5 / 5.6** | 47.7 / 40.8 | – | 53.2 / 45.2 | – |
+| MirageFlow n = 20, attacker share (%; cap. 4.9) | **4.9** | 50.5 | – | – | – |
+| Probe / measurement load, real network | 0.19 % | scanner | scanner | reports | scanner |
+
+Notes:
+1. Measured in 4-h drop runs (C3b).
+2. Their hourly weight update; they recover to 1.5× an already high pre-drop level.
+
+**Ours only:**
+- Capture by β = 0.2 dishonest choosers: 10.4 (persistent) / 11.2 (bait-and-switch) / 10.7 % (extreme), against 9.94 % capacity. At β = 0.3: 11.1 %, honest-majority failures in 0.43 % of updates.
+- Favour-new held to f = 0.8; geo spoof 1.26× fair share.
+- Guard guessing equals Tor's.
+- Agreement about 41 KB/s per member.
+
+### Remaining weaknesses
+
+- **Geo spoofing:** 1.26× fair share.
+- **12-h drift:** 3.8 → 6.8 % old metric under hourly switching.
+- **No recovery on the joint metric after a drop:** guards stay on relays that lost capacity until rotation. FlashFlow with hourly staggered re-measurement *does* recover fully (83 min).
+- **Recovery takes 47 min on the old metric.**
+- **The guard rule depends on rotation.**
+- **Small committee members are identifiable by probe volume:** real-network ratio 2.8 for the smallest decile; eligibility rejected.
+- **The drift lemma must be restated for the share floor.**
+- **Strict no-regret is not shown;** the lemma bound holds empirically.
+- **PeerFlow is better statically at σ ≤ 0.25.**
+- **Model limits:** simulator abstraction; idealised baselines; analytic agreement cost; probe indistinguishability untested (Shadow).
+
+### The campaign is complete and frozen
+
+Phase 1, Phase 2 and the checks C1–C7 are done. Next: Shadow (`shadow/DELTA_AGENT_PROMPT_4.md` §7, which now includes the share floor) and writing.
+
+## FINAL SIMULATION ROUND (2026-11-28 evening; superseded where the checks above changed numbers)
 
 Everything is in `results/data/final2/` and `results/figures/final2/`:
 - `FINAL_VERSION.md`: exact options.

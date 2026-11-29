@@ -2,5 +2,5 @@ run,gap after warm-up (% of |Ψ*|),utilisation spread (CV),gap before drop / at 
 static σ=0.67,0.092,0.091,,
 static σ=0,0.089,0.090,,
 hourly switching (12 h),1.646,0.308,,
-drop,1.379,0.400,0.091 / 0.168,75.0
-extreme capture β=0.2 (6 h),0.345,0.147,,
+drop,1.376,0.400,0.091 / 0.167,75.0
+extreme capture β=0.2 (6 h),0.344,0.147,,

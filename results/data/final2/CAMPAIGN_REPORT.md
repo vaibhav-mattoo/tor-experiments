@@ -1,6 +1,8 @@
-# Final campaign (Phase 2)
+# Final campaign (Phase 2, after checks C1–C7)
 
-Final version: `ours_c1` + `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 1.0, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True}`
+Final version: `ours_c1` + `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 1.0, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True}`
+
+F1, F2, F4 and A1 (static, drop, capture) use this version, including the share floor adopted by check C5. F3 (12 h), F7 (gaming), F8 (MirageFlow), F9 (ablation) and F10 (scaling) use the version before the checks (identical except share_floor), as the checks specified. Joint excess uses F*_joint recomputed with the fixed solver (check C1b). Checks: results/data/final2/checks/.
 
 
 ## F1 Efficiency vs σ (10 seeds)
@@ -13,10 +15,10 @@ Ours: measurement hours 6–8 after the 6-h guard warm-up; baselines: hours 3–
 | Ours | own (learned) | σ=0.25 | 1.41 ± 0.01 | 0.36 ± 0.00 | 0.00 ± 0.00 | 0.0 ± 0.0 | 1.41 ± 0.01 |  |
 | Ours | own (learned) | σ=0.5 | 1.42 ± 0.01 | 0.36 ± 0.00 | 0.00 ± 0.00 | 0.0 ± 0.0 | 1.41 ± 0.01 |  |
 | Ours | own (learned) | σ=0.67 | 1.42 ± 0.01 | 0.36 ± 0.00 | 0.00 ± 0.00 | 0.0 ± 0.0 | 1.41 ± 0.01 |  |
-| FlashFlow | own | σ=0 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.04 pp, p = 0.015 |
-| FlashFlow | own | σ=0.25 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.02 pp, p = 0.112 |
-| FlashFlow | own | σ=0.5 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.01 pp, p = 0.186 |
-| FlashFlow | own | σ=0.67 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.01 pp, p = 0.241 |
+| FlashFlow | own | σ=0 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.04 pp, p = 0.014 |
+| FlashFlow | own | σ=0.25 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.02 pp, p = 0.094 |
+| FlashFlow | own | σ=0.5 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.01 pp, p = 0.179 |
+| FlashFlow | own | σ=0.67 | 1.43 ± 0.02 | 0.39 ± 0.00 | 0.12 ± 0.11 | 11.8 ± 1.8 | 1.43 ± 0.02 | -0.01 pp, p = 0.230 |
 | PeerFlow | own | σ=0 | 1.10 ± 0.01 | 0.38 ± 0.00 | 0.05 ± 0.07 | 6.1 ± 1.1 | 1.10 ± 0.01 | +0.29 pp, p = 0.000 |
 | PeerFlow | own | σ=0.25 | 1.18 ± 0.03 | 0.38 ± 0.00 | 0.03 ± 0.06 | 6.6 ± 1.8 | 1.18 ± 0.03 | +0.23 pp, p = 0.000 |
 | PeerFlow | own | σ=0.5 | 2.44 ± 0.17 | 0.39 ± 0.00 | 0.05 ± 0.07 | 8.7 ± 1.9 | 2.44 ± 0.17 | -1.02 pp, p = 0.000 |
@@ -25,7 +27,7 @@ Ours: measurement hours 6–8 after the 6-h guard warm-up; baselines: hours 3–
 | Tor (sbws, 5-day averaging) | own | σ=0.25 | 18.12 ± 1.98 | 41.05 ± 8.55 | 45.75 ± 2.25 | 27.6 ± 2.9 | 16.93 ± 1.52 | -16.71 pp, p = 0.000 |
 | Tor (sbws, 5-day averaging) | own | σ=0.5 | 28.47 ± 2.31 | 61.60 ± 0.00 | 58.73 ± 1.20 | 36.6 ± 2.3 | 26.00 ± 1.78 | -27.05 pp, p = 0.000 |
 | Tor (sbws, 5-day averaging) | own | σ=0.67 | 33.19 ± 2.68 | 61.60 ± 0.00 | 64.49 ± 2.36 | 41.9 ± 2.5 | 29.95 ± 1.90 | -31.77 pp, p = 0.000 |
-| CAR | consensus | σ=0 | 4.18 ± 2.08 | 0.62 ± 0.34 | 0.05 ± 0.11 | 31.9 ± 47.9 | 4.17 ± 2.08 | -2.78 pp, p = 0.014 |
+| CAR | consensus | σ=0 | 4.18 ± 2.08 | 0.62 ± 0.34 | 0.05 ± 0.11 | 31.9 ± 47.9 | 4.17 ± 2.08 | -2.79 pp, p = 0.014 |
 | CAR | consensus | σ=0.25 | 9.34 ± 0.99 | 1.68 ± 0.32 | 0.49 ± 0.40 | 99.0 ± 38.6 | 9.19 ± 0.99 | -7.93 pp, p = 0.000 |
 | CAR | consensus | σ=0.5 | 16.41 ± 7.77 | 30.87 ± 9.83 | 18.88 ± 13.77 | 120.0 ± 16.6 | 14.21 ± 7.70 | -15.00 pp, p = 0.002 |
 | CAR | consensus | σ=0.67 | 44.91 ± 20.45 | 47.04 ± 10.98 | 50.95 ± 19.53 | 156.8 ± 29.8 | 37.65 ± 19.71 | -43.49 pp, p = 0.001 |
@@ -38,45 +40,45 @@ Ours: measurement hours 6–8 after the 6-h guard warm-up; baselines: hours 3–
 | CLAPS | consensus | σ=0.5 | 32.06 ± 2.55 | 61.60 ± 0.00 | 69.95 ± 2.28 | 139.3 ± 7.6 | 25.51 ± 2.30 | -30.64 pp, p = 0.000 |
 | CLAPS | consensus | σ=0.67 | 60.27 ± 5.90 | 62.49 ± 1.12 | 80.81 ± 1.62 | 147.2 ± 7.9 | 45.44 ± 5.20 | -58.86 pp, p = 0.000 |
 | Tor (fixed weights) | consensus | σ=0 | 2.88 ± 0.11 | 0.78 ± 0.19 | 2.46 ± 0.81 | 26.2 ± 2.4 | 2.87 ± 0.11 | -1.48 pp, p = 0.000 |
-| Tor (fixed weights) | consensus | σ=0.25 | 9.18 ± 0.49 | 31.57 ± 0.00 | 32.85 ± 2.87 | 91.7 ± 4.2 | 9.02 ± 0.46 | -7.76 pp, p = 0.000 |
+| Tor (fixed weights) | consensus | σ=0.25 | 9.18 ± 0.49 | 31.57 ± 0.00 | 32.85 ± 2.87 | 91.7 ± 4.2 | 9.02 ± 0.46 | -7.77 pp, p = 0.000 |
 | Tor (fixed weights) | consensus | σ=0.5 | 31.07 ± 2.26 | 61.60 ± 0.00 | 69.54 ± 2.29 | 141.2 ± 5.8 | 28.57 ± 1.96 | -29.65 pp, p = 0.000 |
 | Tor (fixed weights) | consensus | σ=0.67 | 58.38 ± 5.37 | 62.94 ± 1.35 | 81.04 ± 1.75 | 149.6 ± 5.8 | 50.32 ± 4.30 | -56.97 pp, p = 0.000 |
 
 
 ## F2 Hourly switching and capacity drop (10 seeds)
 
-Switching: from 30 min; drop: 30–60 min after the drop (a quarter of the capacity falls to one fifth). Ours: offset by the 6-h warm-up. Recovery: minutes until the 1-min old-metric excess stays within 1.5× the pre-drop level.
+Switching (aligned, check C2): every scheme's capacities switch at 97 + 360 j rounds from the start of its measurement phase; excess from the first switch to the end of the 2-h phase (2 switches). Drop: 30–60 min after the drop (a quarter of the capacity falls to one fifth). Ours: measurement phase after the 6-h warm-up. Recovery (check C4): minutes until the 1-min excess stays within 1.5× its mean over the 30 min before the drop, on each metric.
 
-| scheme | guards | condition | excess, joint (%) | p90 RTT, late (s) | RTT > 25 s, late (%) | overloaded relays / seed | excess, old metric (%) | recovery (min) [seeds] | Ours − scheme, joint |
+| scheme | guards | condition | excess, joint (%) | p90 RTT, late (s) | RTT > 25 s, late (%) | overloaded relays / seed | excess, old metric (%) | Ours − scheme, joint | recovery joint / old (min) [seeds] |
 |---|---|---|---|---|---|---|---|---|---|
-| Ours | own (learned) | switch | 5.00 ± 0.68 | 8.10 ± 9.39 | 8.05 ± 1.62 | 23.3 ± 2.6 | 3.16 ± 0.32 |  |  |
-| Ours | own (learned) | drop | 11.93 ± 0.21 | 31.57 ± 0.00 | 26.56 ± 0.31 | 103.2 ± 9.9 | 2.36 ± 0.01 | 46.80 ± 0.81 [10/10] |  |
-| FlashFlow | own | switch | 9.21 ± 0.66 | 27.20 ± 6.91 | 11.41 ± 1.11 | 69.1 ± 6.2 | 8.55 ± 0.64 |  | -4.21 pp, p = 0.000 |
-| FlashFlow | own | drop | 62.10 ± 0.89 | 61.60 ± 0.00 | 57.69 ± 0.31 | 173.7 ± 7.0 | 47.56 ± 0.48 | – [0/10] | -50.16 pp, p = 0.000 |
-| PeerFlow | own | switch | 33.61 ± 2.31 | 61.60 ± 0.00 | 41.26 ± 1.79 | 177.0 ± 10.4 | 30.16 ± 1.85 |  | -28.60 pp, p = 0.000 |
-| PeerFlow | own | drop | 77.36 ± 3.19 | 61.60 ± 0.00 | 58.07 ± 0.91 | 195.5 ± 7.7 | 59.65 ± 1.84 | 23.00 ± 0.00 [9/10] | -65.42 pp, p = 0.000 |
-| Tor (sbws, 5-day averaging) | own | switch | 78.08 ± 4.19 | 93.95 ± 0.00 | 86.13 ± 0.86 | 188.3 ± 8.7 | 66.23 ± 3.81 |  | -73.07 pp, p = 0.000 |
-| Tor (sbws, 5-day averaging) | own | drop | 77.98 ± 2.23 | 93.95 ± 0.00 | 97.34 ± 0.41 | 96.9 ± 5.3 | 67.35 ± 1.91 | 23.00 ± 0.00 [6/10] | -66.05 pp, p = 0.000 |
-| CAR | consensus | switch | 42.66 ± 14.22 | 46.83 ± 10.83 | 45.37 ± 15.73 | 165.4 ± 31.8 | 32.59 ± 14.07 |  | -37.66 pp, p = 0.000 |
-| CAR | consensus | drop | 71.31 ± 17.76 | 67.93 ± 3.90 | 82.72 ± 5.67 | 293.7 ± 6.6 | 41.83 ± 15.58 | 32.60 ± 25.97 [5/10] | -59.37 pp, p = 0.000 |
-| PredicTor | consensus | switch | 52.42 ± 5.09 | 61.60 ± 0.00 | 73.89 ± 1.97 | 206.5 ± 8.4 | 41.52 ± 3.45 |  | -47.42 pp, p = 0.000 |
-| PredicTor | consensus | drop | 56.56 ± 6.70 | 93.63 ± 0.73 | 89.01 ± 1.04 | 297.3 ± 9.4 | 29.35 ± 2.05 | 23.00 ± 0.00 [10/10] | -44.62 pp, p = 0.000 |
-| CLAPS | consensus | switch | 73.15 ± 7.94 | 63.39 ± 1.50 | 81.81 ± 1.56 | 173.8 ± 10.6 | 52.90 ± 4.93 |  | -68.15 pp, p = 0.000 |
-| CLAPS | consensus | drop | 81.09 ± 5.38 | 93.95 ± 0.00 | 91.61 ± 0.55 | 244.7 ± 12.1 | 40.79 ± 4.02 | 23.00 ± 0.00 [10/10] | -69.16 pp, p = 0.000 |
-| Tor (fixed weights) | consensus | switch | 72.74 ± 9.02 | 64.62 ± 3.24 | 81.45 ± 1.66 | 173.6 ± 8.2 | 60.07 ± 6.52 |  | -67.74 pp, p = 0.000 |
-| Tor (fixed weights) | consensus | drop | 76.70 ± 6.82 | 93.95 ± 0.00 | 91.52 ± 0.64 | 249.8 ± 9.9 | 46.11 ± 4.48 | 23.00 ± 0.00 [10/10] | -64.77 pp, p = 0.000 |
+| Ours | own (learned) | switch | 5.52 ± 0.77 | 7.94 ± 9.35 | 8.02 ± 1.69 | 22.8 ± 2.3 | 3.73 ± 0.34 |  |  |
+| Ours | own (learned) | drop | 11.95 ± 0.20 | 31.57 ± 0.00 | 26.57 ± 0.30 | 102.4 ± 10.2 | 2.35 ± 0.02 |  | – [0/10] / 46.60 ± 1.08 [10/10] |
+| FlashFlow | own | switch | 23.80 ± 1.75 | 31.57 ± 0.00 | 31.88 ± 1.91 | 129.4 ± 5.5 | 21.61 ± 1.74 | -18.29 pp, p = 0.000 |  |
+| FlashFlow | own | drop | 62.10 ± 0.89 | 61.60 ± 0.00 | 57.69 ± 0.31 | 173.7 ± 7.0 | 47.56 ± 0.48 | -50.14 pp, p = 0.000 | – [0/10] / – [0/10] |
+| PeerFlow | own | switch | 58.65 ± 3.79 | 61.60 ± 0.00 | 58.85 ± 1.50 | 208.1 ± 4.9 | 49.01 ± 2.37 | -53.13 pp, p = 0.000 |  |
+| PeerFlow | own | drop | 77.36 ± 3.19 | 61.60 ± 0.00 | 58.07 ± 0.91 | 195.5 ± 7.7 | 59.65 ± 1.84 | -65.40 pp, p = 0.000 | 30.25 ± 17.14 [8/10] / 23.00 ± 0.00 [9/10] |
+| Tor (sbws, 5-day averaging) | own | switch | 98.80 ± 7.01 | 93.01 ± 2.13 | 85.30 ± 0.58 | 194.0 ± 10.0 | 79.92 ± 4.40 | -93.29 pp, p = 0.000 |  |
+| Tor (sbws, 5-day averaging) | own | drop | 77.98 ± 2.23 | 93.95 ± 0.00 | 97.34 ± 0.41 | 96.9 ± 5.3 | 67.35 ± 1.91 | -66.03 pp, p = 0.000 | 23.00 ± 0.00 [6/10] / 23.00 ± 0.00 [6/10] |
+| CAR | consensus | switch | 44.66 ± 17.87 | 38.48 ± 8.72 | 34.55 ± 13.01 | 130.9 ± 28.5 | 29.11 ± 16.86 | -39.14 pp, p = 0.001 |  |
+| CAR | consensus | drop | 71.31 ± 17.76 | 67.93 ± 3.90 | 82.72 ± 5.67 | 293.7 ± 6.6 | 41.83 ± 15.58 | -59.36 pp, p = 0.000 | 67.00 [1/10] / 23.00 ± 0.00 [3/10] |
+| PredicTor | consensus | switch | 73.73 ± 7.00 | 61.60 ± 0.00 | 75.43 ± 1.95 | 216.2 ± 8.1 | 54.89 ± 2.42 | -68.22 pp, p = 0.000 |  |
+| PredicTor | consensus | drop | 56.56 ± 6.70 | 93.63 ± 0.73 | 89.01 ± 1.04 | 297.3 ± 9.4 | 29.35 ± 2.05 | -44.61 pp, p = 0.000 | 23.00 ± 0.00 [10/10] / 23.00 ± 0.00 [10/10] |
+| CLAPS | consensus | switch | 92.02 ± 11.13 | 62.72 ± 1.36 | 80.57 ± 1.63 | 191.1 ± 7.3 | 58.07 ± 5.18 | -86.51 pp, p = 0.000 |  |
+| CLAPS | consensus | drop | 81.09 ± 5.38 | 93.95 ± 0.00 | 91.61 ± 0.55 | 244.7 ± 12.1 | 40.79 ± 4.02 | -69.14 pp, p = 0.000 | 23.00 ± 0.00 [7/10] / 23.00 ± 0.00 [10/10] |
+| Tor (fixed weights) | consensus | switch | 88.74 ± 10.18 | 62.26 ± 0.76 | 80.14 ± 1.84 | 189.4 ± 7.5 | 68.03 ± 5.05 | -83.22 pp, p = 0.000 |  |
+| Tor (fixed weights) | consensus | drop | 76.70 ± 6.82 | 93.95 ± 0.00 | 91.52 ± 0.64 | 249.8 ± 9.9 | 46.11 ± 4.48 | -64.75 pp, p = 0.000 | 23.00 ± 0.00 [8/10] / 23.00 ± 0.00 [10/10] |
 
 
-## F3 12-h hourly switching (10 seeds; Ours: hours after the warm-up)
+## F3 12-h hourly switching (10 seeds; aligned schedule, check C2: switches at 97 + 360 j from the start of each measurement phase; Ours: hours after the warm-up; Ours' 12-h runs use the pre-check version)
 
-| scheme | guards | metric | 0–3 h (%) | 3–6 h (%) | 6–9 h (%) | 9–12 h (%) |
-|---|---|---|---|---|---|---|
-| Ours | own (learned) | joint | 5.78 ± 0.64 | 9.60 ± 0.62 | 11.93 ± 1.04 | 13.70 ± 1.36 |
-| Ours | own (learned) | old metric | 3.76 ± 0.24 | 5.14 ± 0.34 | 6.32 ± 0.48 | 6.75 ± 0.34 |
-| FlashFlow | own | joint | 13.53 ± 1.11 | 42.16 ± 3.37 | 53.71 ± 2.91 | 56.74 ± 2.72 |
-| FlashFlow | own | old metric | 12.30 ± 0.97 | 36.43 ± 2.75 | 45.20 ± 2.12 | 47.38 ± 1.70 |
-| PeerFlow | own | joint | 36.64 ± 2.23 | 44.03 ± 3.34 | 53.52 ± 3.12 | 56.02 ± 2.39 |
-| PeerFlow | own | old metric | 32.63 ± 1.77 | 38.07 ± 2.69 | 45.17 ± 2.26 | 47.06 ± 1.52 |
+| scheme | guards | metric | first switch to end (%) | 0–3 h (%) | 3–6 h (%) | 6–9 h (%) | 9–12 h (%) |
+|---|---|---|---|---|---|---|---|
+| Ours | own (learned) | joint | 10.46 ± 0.73 | 5.78 ± 0.64 | 9.60 ± 0.62 | 11.93 ± 1.04 | 13.70 ± 1.36 |
+| Ours | own (learned) | old metric | 5.59 ± 0.15 | 3.76 ± 0.24 | 5.14 ± 0.34 | 6.32 ± 0.48 | 6.75 ± 0.34 |
+| FlashFlow | own | joint | 47.69 ± 2.04 | 26.13 ± 1.47 | 47.46 ± 2.84 | 55.33 ± 3.52 | 57.69 ± 3.30 |
+| FlashFlow | own | old metric | 40.78 ± 1.38 | 23.48 ± 1.48 | 40.74 ± 2.19 | 46.75 ± 2.02 | 48.60 ± 2.37 |
+| PeerFlow | own | joint | 53.16 ± 1.73 | 52.87 ± 2.07 | 48.71 ± 2.69 | 54.62 ± 3.08 | 56.71 ± 2.94 |
+| PeerFlow | own | old metric | 45.23 ± 1.19 | 45.03 ± 1.47 | 41.76 ± 1.97 | 46.36 ± 1.80 | 48.04 ± 2.24 |
 
 
 ## F4 Capture by dishonest choosers (10 seeds; 6 h after the warm-up; share over hours 1–6; accomplices' capacity ≈ 9.94 %)
@@ -85,18 +87,18 @@ Switching: from 30 min; drop: 30–60 min after the drop (a quarter of the capac
 
 | strategy | accomplices' share (%) | excess, joint (%) | excess, old (%) | honest-majority failures (% of updates) | drift-lemma step violations (seeds) | max cumulative ratio | Thm 6.4 violated | lemma-corrected bound violated |
 |---|---|---|---|---|---|---|---|---|
-| honest | 9.95 ± 0.13 | 1.41 ± 0.01 | 1.41 ± 0.01 | 0.00 | 0/10 | 0.95 |  |  |
-| persistent | 10.40 ± 0.15 | 1.37 ± 0.02 | 1.35 ± 0.01 | 0.03 | 0/10 | 1.00 | 0/10 | 0/10 |
-| bait-and-switch | 11.14 ± 0.17 | 1.79 ± 0.06 | 1.78 ± 0.06 | 0.00 | 0/10 | 0.95 | 0/10 | 0/10 |
-| extreme β=0.2 (unprojected) | 10.74 ± 0.20 | 1.88 ± 0.08 | 1.86 ± 0.08 | 0.03 | 0/10 | 1.00 | 0/10 | 0/10 |
-| extreme β=0.3 (unprojected) | 11.17 ± 0.26 | 2.86 ± 0.24 | 2.84 ± 0.23 | 0.36 | 0/10 | 1.28 | 0/10 | 0/10 |
+| honest | 9.97 ± 0.13 | 1.41 ± 0.01 | 1.40 ± 0.01 | 0.00 | 0/10 | 0.95 |  |  |
+| persistent | 10.40 ± 0.15 | 1.37 ± 0.02 | 1.35 ± 0.01 | 0.02 | 0/10 | 1.00 | 0/10 | 0/10 |
+| bait-and-switch | 11.15 ± 0.17 | 1.79 ± 0.06 | 1.78 ± 0.06 | 0.00 | 0/10 | 0.95 | 0/10 | 0/10 |
+| extreme β=0.2 (unprojected) | 10.71 ± 0.18 | 1.88 ± 0.07 | 1.86 ± 0.07 | 0.02 | 2/10 | 1.00 | 0/10 | 0/10 |
+| extreme β=0.3 (unprojected) | 11.08 ± 0.29 | 2.91 ± 0.25 | 2.88 ± 0.25 | 0.43 | 10/10 | 1.65 | 0/10 | 0/10 |
 
 
 ## F5 RTT tail vs FlashFlow (own guards for both; paired t-tests over 10 seeds)
 
 | σ | p50 Ours / FlashFlow (s) | p50 diff | p90 Ours / FlashFlow (s) | p90 diff | RTT > 25 s Ours / FlashFlow (%) | RTT > 25 s diff |
 |---|---|---|---|---|---|---|
-| 0 | 0.254 ± 0.002 / 0.255 ± 0.000 | -1 ms, p = 0.343 | 0.362 ± 0.000 / 0.386 ± 0.004 | -24 ms, p = 0.000 | 0.00 ± 0.00 / 0.12 ± 0.11 | -0.12 pp, p = 0.039 |
+| 0 | 0.254 ± 0.002 / 0.255 ± 0.000 | -1 ms, p = 0.343 | 0.362 ± 0.000 / 0.386 ± 0.004 | -24 ms, p = 0.000 | 0.00 ± 0.00 / 0.12 ± 0.11 | -0.12 pp, p = 0.037 |
 | 0.67 | 0.255 ± 0.000 / 0.255 ± 0.000 | +0 ms, p = 1.000 | 0.362 ± 0.000 / 0.386 ± 0.004 | -24 ms, p = 0.000 | 0.00 ± 0.00 / 0.12 ± 0.11 | -0.12 pp, p = 0.037 |
 
 
@@ -165,22 +167,22 @@ Interval regret of each position's reference against the best fixed relay in hin
 
 | run | position | interval | intervals | per-update regret vs best relay | vs best relay with ≥ 0.01 % of capacity | 1,000 sampled clients |
 |---|---|---|---|---|---|---|
-| static σ=0.67 | middle | 1 h | 20 | 0.679 (max 1.368) | 0.224 (max 0.359) | 0.679 |
-| static σ=0.67 | exit | 1 h | 20 | 0.127 (max 0.195) | 0.127 (max 0.195) | 0.127 |
-| static σ=0 | middle | 1 h | 20 | 0.654 (max 0.985) | 0.209 (max 0.497) | 0.654 |
-| static σ=0 | exit | 1 h | 20 | 0.136 (max 0.263) | 0.136 (max 0.263) | 0.136 |
+| static σ=0.67 | middle | 1 h | 20 | 0.611 (max 0.985) | 0.216 (max 0.395) | 0.611 |
+| static σ=0.67 | exit | 1 h | 20 | 0.125 (max 0.223) | 0.121 (max 0.156) | 0.125 |
+| static σ=0 | middle | 1 h | 20 | 0.715 (max 1.117) | 0.209 (max 0.304) | 0.715 |
+| static σ=0 | exit | 1 h | 20 | 0.141 (max 0.304) | 0.141 (max 0.304) | 0.141 |
 | hourly switching (12 h) | middle | 1 h | 120 | 1.423 (max 3.430) | 1.293 (max 3.430) | 1.423 |
 | hourly switching (12 h) | middle | 3 h | 40 | 1.207 (max 3.365) | 1.036 (max 3.365) |  |
 | hourly switching (12 h) | middle | 12 h | 10 | 1.039 (max 1.557) | 0.767 (max 1.557) |  |
 | hourly switching (12 h) | exit | 1 h | 120 | 0.758 (max 3.430) | 0.743 (max 3.430) | 0.758 |
 | hourly switching (12 h) | exit | 3 h | 40 | 0.608 (max 3.371) | 0.601 (max 3.371) |  |
 | hourly switching (12 h) | exit | 12 h | 10 | 0.491 (max 1.583) | 0.491 (max 1.583) |  |
-| drop | middle | 1 h | 20 | 0.513 (max 1.169) | 0.155 (max 0.389) | 0.513 |
-| drop | exit | 1 h | 20 | 0.070 (max 0.157) | 0.070 (max 0.157) | 0.071 |
-| extreme capture β=0.2 (6 h) | middle | 1 h | 60 | 2.476 (max 3.559) | 2.462 (max 3.559) | 2.476 |
-| extreme capture β=0.2 (6 h) | middle | 3 h | 20 | 2.454 (max 3.487) | 2.454 (max 3.487) |  |
-| extreme capture β=0.2 (6 h) | exit | 1 h | 60 | 1.102 (max 2.309) | 1.102 (max 2.309) | 1.102 |
-| extreme capture β=0.2 (6 h) | exit | 3 h | 20 | 1.099 (max 2.217) | 1.099 (max 2.217) |  |
+| drop | middle | 1 h | 20 | 0.491 (max 1.033) | 0.159 (max 0.413) | 0.491 |
+| drop | exit | 1 h | 20 | 0.066 (max 0.123) | 0.066 (max 0.123) | 0.066 |
+| extreme capture β=0.2 (6 h) | middle | 1 h | 60 | 2.469 (max 3.557) | 2.431 (max 3.557) | 2.469 |
+| extreme capture β=0.2 (6 h) | middle | 3 h | 20 | 2.441 (max 3.470) | 2.414 (max 3.470) |  |
+| extreme capture β=0.2 (6 h) | exit | 1 h | 60 | 1.199 (max 3.156) | 1.199 (max 3.156) | 1.199 |
+| extreme capture β=0.2 (6 h) | exit | 3 h | 20 | 1.199 (max 3.077) | 1.199 (max 3.077) |  |
 
 
 ## A1 Equilibrium gap Ψ − Ψ* (Ψ = Σ c(ρ ln ρ − ρ); Ψ* at the water-filling optimum given guard load) and utilisation spread
@@ -190,16 +192,16 @@ Interval regret of each position's reference against the best fixed relay in hin
 | static σ=0.67 | 0.092 | 0.091 |  |  |
 | static σ=0 | 0.089 | 0.090 |  |  |
 | hourly switching (12 h) | 1.646 | 0.308 |  |  |
-| drop | 1.379 | 0.400 | 0.091 / 0.168 | 75.0 |
-| extreme capture β=0.2 (6 h) | 0.345 | 0.147 |  |  |
+| drop | 1.376 | 0.400 | 0.091 / 0.167 | 75.0 |
+| extreme capture β=0.2 (6 h) | 0.344 | 0.147 |  |  |
 
 
 ## A2 Implied-loss bias (Ours; negative = attacker's relays treated as better than they are)
 
 | run | position | mean |Eℓ̃ − ℓ| | share-weighted | max | vs band-clipped ℓ (mean) | attacked relays: mean (Eℓ̃ − ℓ) |
 |---|---|---|---|---|---|---|
-| static σ=0.67 | mid | 0.037 ± 0.001 | 0.019 ± 0.001 | 0.612 ± 0.185 | 0.034 ± 0.001 | – |
-| static σ=0.67 | exit | 0.022 ± 0.001 | 0.014 ± 0.001 | 0.172 ± 0.020 | 0.022 ± 0.001 | – |
+| static σ=0.67 | mid | 0.037 ± 0.001 | 0.019 ± 0.001 | 0.525 ± 0.145 | 0.034 ± 0.001 | – |
+| static σ=0.67 | exit | 0.021 ± 0.001 | 0.014 ± 0.001 | 0.162 ± 0.008 | 0.021 ± 0.001 | – |
 | drop φ=0.2 | mid | 0.107 ± 0.018 | 0.042 ± 0.002 | 3.584 ± 0.235 | 0.045 ± 0.005 | 1.142 ± 0.240 |
 | drop φ=0.2 | exit | 0.115 ± 0.030 | 0.030 ± 0.004 | 2.913 ± 0.605 | 0.031 ± 0.004 | 1.875 ± 0.417 |
 | drop φ=0.5 | mid | 0.205 ± 0.055 | 0.016 ± 0.001 | 3.795 ± 0.001 | 0.051 ± 0.007 | 2.944 ± 0.409 |
@@ -216,8 +218,8 @@ Interval regret of each position's reference against the best fixed relay in hin
 | geo spoof +50 ms | exit | 0.031 ± 0.002 | 0.026 ± 0.001 | 0.226 ± 0.044 | 0.030 ± 0.002 | -0.199 ± 0.005 |
 | none (fair share) | mid | 0.037 ± 0.003 | 0.019 ± 0.002 | 0.623 ± 0.341 | 0.034 ± 0.003 | -0.007 ± 0.012 |
 | none (fair share) | exit | 0.022 ± 0.002 | 0.014 ± 0.001 | 0.171 ± 0.049 | 0.022 ± 0.002 | 0.001 ± 0.011 |
-| extreme capture β=0.2 | mid | 0.092 ± 0.008 | 0.053 ± 0.003 | 2.406 ± 0.451 | 0.066 ± 0.003 | -0.098 ± 0.011 |
-| extreme capture β=0.2 | exit | 0.062 ± 0.006 | 0.042 ± 0.004 | 1.095 ± 0.417 | 0.055 ± 0.004 | -0.092 ± 0.010 |
+| extreme capture β=0.2 | mid | 0.091 ± 0.008 | 0.053 ± 0.003 | 2.320 ± 0.505 | 0.066 ± 0.003 | -0.098 ± 0.011 |
+| extreme capture β=0.2 | exit | 0.062 ± 0.007 | 0.042 ± 0.004 | 1.198 ± 0.561 | 0.055 ± 0.004 | -0.092 ± 0.010 |
 
 
 ## A3 Probe-volume detectability (simulator, σ = 0.67): probe circuits / client circuits per (committee member, relay) pair per 2.5-min period, median over relays
@@ -226,8 +228,8 @@ Probe circuits = k·q(u) with k = 8; client circuits = the member's carried circ
 
 | pair | probe/client circuits per pair per period (median over members) | smallest seat-decile members |
 |---|---|---|
-| guard → middle | 4.699 | 200.0 |
-| middle → exit | 1.89 | 25.78 |
+| guard → middle | 4.638 | 177.778 |
+| middle → exit | 1.861 | 25.803 |
 
 
 ## A4 Analytic real-network costs (2026-10-02 consensus)

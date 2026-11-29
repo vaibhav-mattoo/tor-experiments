@@ -67,16 +67,47 @@ def f1(res):
     return S
 
 
+def aligned_switch(os_, off):
+    """C2: from the first switch (offset 97 from the start of the measurement phase) to the end of the 2-h phase."""
+    from . import r5
+    w = slice(off + r5.FIRST, off + R2H)
+    r = {"excess_j": ms([100 * float(np.nanmean(o["excess_joint"][w])) for o in os_]),
+         "excess": ms([100 * float(np.nanmean(o["excess"][w])) for o in os_]),
+         "_seeds_j": {o["cfg"]["seed"]: 100 * float(np.nanmean(o["excess_joint"][w])) for o in os_}}
+    if os_ and "over_frac_late" in os_[0]:
+        r["over_relays"] = ms([float(np.sum(o["over_frac_late"] >= 0.25)) for o in os_])
+    if os_ and os_[0].get("lat_hist_late") is not None:
+        r.update(r3.rtt_summary(os_))
+    return r
+
+
 def f2(res, S):
-    for c in ("switch", "drop"):
-        S[("ours", c)] = osumm(res.get(("F2", "ours", c), []), c)
-        for b in list(OWN_BASE) + list(CONS_BASE):
-            S[(b, c)] = bsumm(res.get(("F2b", b, c), []), c)
+    """Switching on aligned windows (C2: every scheme switches at 97 + 360 j from the start of its measurement phase; baselines
+    from the C2 reruns); recovery after the drop on both metrics with a 30-min pre-drop window (C4)."""
+    from . import r5
+    c2 = r4.run(r5.c2_cfgs(), 11)
+    S[("ours", "switch")] = aligned_switch(res.get(("F2", "ours", "switch"), []), W6)
+    for b in list(OWN_BASE) + list(CONS_BASE):
+        S[(b, "switch")] = aligned_switch(c2.get(("C2", b, "switch"), []), 0)
+    S[("ours", "drop")] = osumm(res.get(("F2", "ours", "drop"), []), "drop")
+    for b in list(OWN_BASE) + list(CONS_BASE):
+        S[(b, "drop")] = bsumm(res.get(("F2b", b, "drop"), []), "drop")
+    for k in ["ours"] + list(OWN_BASE) + list(CONS_BASE):
+        os_ = res.get(("F2", "ours", "drop") if k == "ours" else ("F2b", k, "drop"), [])
+        st = W6 + STEP if k == "ours" else STEP
+        S[(k, "drop")]["rec_j"] = r5.rec_cell(os_, st, "excess_joint")
+        S[(k, "drop")]["rec_o"] = r5.rec_cell(os_, st, "excess")
     df = eff_rows(S, ["switch", "drop"])
+    if "recovery (min) [seeds]" in df.columns:
+        df = df.drop(columns=["recovery (min) [seeds]"])
+    df["recovery joint / old (min) [seeds]"] = [f"{S[(next(k for k in ORDER if NAMES[k] == r.scheme), 'drop')].get('rec_j', '')} / "
+                                                f"{S[(next(k for k in ORDER if NAMES[k] == r.scheme), 'drop')].get('rec_o', '')}" if r.condition == "drop" else ""
+                                                for _, r in df.iterrows()]
     r4.save("tab_f2_dynamics", df)
-    add("F2 Hourly switching and capacity drop (10 seeds)", df, "Switching: from 30 min; drop: 30–60 min after the drop (a quarter of the "
-        "capacity falls to one fifth). Ours: offset by the 6-h warm-up. Recovery: minutes until the 1-min old-metric excess stays within 1.5× "
-        "the pre-drop level.")
+    add("F2 Hourly switching and capacity drop (10 seeds)", df, "Switching (aligned, check C2): every scheme's capacities switch at 97 + 360 j "
+        "rounds from the start of its measurement phase; excess from the first switch to the end of the 2-h phase (2 switches). Drop: 30–60 min "
+        "after the drop (a quarter of the capacity falls to one fifth). Ours: measurement phase after the 6-h warm-up. Recovery (check C4): "
+        "minutes until the 1-min excess stays within 1.5× its mean over the 30 min before the drop, on each metric.")
 
 
 def f5(S):
@@ -110,17 +141,21 @@ def f6(res):
 # ---------------------------------------------------------------------------------------------- F3, F4
 def f3(res):
     rows = []
-    for k, key in (("ours", ("F3", "ours", "long12")), ("flashflow", ("F3b", "flashflow", "long12")), ("peerflow", ("F3b", "peerflow", "long12"))):
-        os_ = res.get(key, [])
+    from . import r5
+    c2 = r4.run(r5.c2_cfgs(), 11)
+    for k, key in (("ours", ("F3", "ours", "long12")), ("flashflow", ("C2", "flashflow", "long12")), ("peerflow", ("C2", "peerflow", "long12"))):
+        os_ = res.get(key, []) if k == "ours" else c2.get(key, [])
         off = W6 if k == "ours" else 0
         for met, fld in (("joint", "excess_joint"), ("old metric", "excess")):
-            r = {"scheme": NAMES[k], "guards": GUARDS[k], "metric": met}
+            r = {"scheme": NAMES[k], "guards": GUARDS[k], "metric": met,
+                 "first switch to end (%)": cell(ms([100 * np.nanmean(o[fld][off + r5.FIRST:off + 12 * R1H]) for o in os_]))}
             for h in (0, 3, 6, 9):
                 r[f"{h}–{h + 3} h (%)"] = cell(ms([100 * np.nanmean(o[fld][off + h * R1H:off + (h + 3) * R1H]) for o in os_]))
             rows.append(r)
     df = pd.DataFrame(rows)
     r4.save("tab_f3_12h", df)
-    add("F3 12-h hourly switching (10 seeds; Ours: hours after the warm-up)", df)
+    add("F3 12-h hourly switching (10 seeds; aligned schedule, check C2: switches at 97 + 360 j from the start of each measurement phase; "
+        "Ours: hours after the warm-up; Ours' 12-h runs use the pre-check version)", df)
 
 
 def f4(res):
@@ -586,8 +621,10 @@ def figures(res, S):
     # 3 12-h runs
     fig, ax = new()
     rows = []
-    for k, key, off in (("ours", ("F3", "ours", "long12"), W6), ("flashflow", ("F3b", "flashflow", "long12"), 0), ("peerflow", ("F3b", "peerflow", "long12"), 0)):
-        os_ = res.get(key, [])
+    from . import r5
+    c2 = r4.run(r5.c2_cfgs(), 11)
+    for k, key, off in (("ours", ("F3", "ours", "long12"), W6), ("flashflow", ("C2", "flashflow", "long12"), 0), ("peerflow", ("C2", "peerflow", "long12"), 0)):
+        os_ = res.get(key, []) if k == "ours" else c2.get(key, [])
         if not os_:
             continue
         A = np.array([np.asarray(o["excess_joint"][off:off + 12 * R1H], float) for o in os_])
@@ -796,7 +833,11 @@ def main():
     a = ap.parse_args()
     items = ["F1", "F2", "F3", "F4", "F7", "F8", "F9", "F10"]
     res = r4.run(r4.f_groups(a.jobs, items), a.jobs)
-    MD.append(f"# Final campaign (Phase 2)\n\nFinal version: `{r4.SCO}` + `{final_ov()}`\n")
+    MD.append(f"# Final campaign (Phase 2, after checks C1–C7)\n\nFinal version: `{r4.SCO}` + `{final_ov()}`\n\n"
+              "F1, F2, F4 and A1 (static, drop, capture) use this version, including the share floor adopted by check C5. F3 (12 h), F7 "
+              "(gaming), F8 (MirageFlow), F9 (ablation) and F10 (scaling) use the version before the checks (identical except "
+              "share_floor), as the checks specified. Joint excess uses F*_joint recomputed with the fixed solver (check C1b). Checks: "
+              "results/data/final2/checks/.\n")
     S = f1(res)
     f2(res, S)
     f3(res)

@@ -1,17 +1,17 @@
 run,position,interval,intervals,per-update regret vs best relay,vs best relay with ≥ 0.01 % of capacity,"1,000 sampled clients"
-static σ=0.67,middle,1 h,20,0.679 (max 1.368),0.224 (max 0.359),0.679
-static σ=0.67,exit,1 h,20,0.127 (max 0.195),0.127 (max 0.195),0.127
-static σ=0,middle,1 h,20,0.654 (max 0.985),0.209 (max 0.497),0.654
-static σ=0,exit,1 h,20,0.136 (max 0.263),0.136 (max 0.263),0.136
+static σ=0.67,middle,1 h,20,0.611 (max 0.985),0.216 (max 0.395),0.611
+static σ=0.67,exit,1 h,20,0.125 (max 0.223),0.121 (max 0.156),0.125
+static σ=0,middle,1 h,20,0.715 (max 1.117),0.209 (max 0.304),0.715
+static σ=0,exit,1 h,20,0.141 (max 0.304),0.141 (max 0.304),0.141
 hourly switching (12 h),middle,1 h,120,1.423 (max 3.430),1.293 (max 3.430),1.423
 hourly switching (12 h),middle,3 h,40,1.207 (max 3.365),1.036 (max 3.365),
 hourly switching (12 h),middle,12 h,10,1.039 (max 1.557),0.767 (max 1.557),
 hourly switching (12 h),exit,1 h,120,0.758 (max 3.430),0.743 (max 3.430),0.758
 hourly switching (12 h),exit,3 h,40,0.608 (max 3.371),0.601 (max 3.371),
 hourly switching (12 h),exit,12 h,10,0.491 (max 1.583),0.491 (max 1.583),
-drop,middle,1 h,20,0.513 (max 1.169),0.155 (max 0.389),0.513
-drop,exit,1 h,20,0.070 (max 0.157),0.070 (max 0.157),0.071
-extreme capture β=0.2 (6 h),middle,1 h,60,2.476 (max 3.559),2.462 (max 3.559),2.476
-extreme capture β=0.2 (6 h),middle,3 h,20,2.454 (max 3.487),2.454 (max 3.487),
-extreme capture β=0.2 (6 h),exit,1 h,60,1.102 (max 2.309),1.102 (max 2.309),1.102
-extreme capture β=0.2 (6 h),exit,3 h,20,1.099 (max 2.217),1.099 (max 2.217),
+drop,middle,1 h,20,0.491 (max 1.033),0.159 (max 0.413),0.491
+drop,exit,1 h,20,0.066 (max 0.123),0.066 (max 0.123),0.066
+extreme capture β=0.2 (6 h),middle,1 h,60,2.469 (max 3.557),2.431 (max 3.557),2.469
+extreme capture β=0.2 (6 h),middle,3 h,20,2.441 (max 3.470),2.414 (max 3.470),
+extreme capture β=0.2 (6 h),exit,1 h,60,1.199 (max 3.156),1.199 (max 3.156),1.199
+extreme capture β=0.2 (6 h),exit,3 h,20,1.199 (max 3.077),1.199 (max 3.077),
