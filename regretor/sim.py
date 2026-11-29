@@ -49,6 +49,9 @@ class Sim:
         self.base_s = qc["base_ms"] / 1000.0
         self.rho_cap = qc["rho_cap"]
         self.limit = qc["backlog_limit_rounds"]
+        self.qmodel = None
+        if qc.get("model") == "shadow":
+            self.qmodel = (np.asarray(qc["w_rho"], float), np.asarray(qc["w_s"], float))
         lc = cfg["latency"]
         self.infl, self.hop_ms = lc["inflation"], lc["per_hop_ms"]
         self.extra_load = np.zeros(self.env.n)
@@ -150,7 +153,12 @@ class Sim:
             q_new -= drops
             rho = y / c
             rho_read = (self.q + y) / c
-            qdelay = queue_delay_s(rho, self.q, c, self.base_s, env.delta, self.rho_cap)
+            if self.qmodel is None:
+                qdelay = queue_delay_s(rho, self.q, c, self.base_s, env.delta, self.rho_cap)
+            else:
+                # opt-in queue_model "shadow": a monotone piecewise-linear w(ρ) fitted to real tor (Shadow) below saturation,
+                # plus the same wait for the carried backlog above it
+                qdelay = np.interp(np.minimum(rho, 1.0), self.qmodel[0], self.qmodel[1]) + self.q / c * env.delta
             N = m.N
             F = social_cost(y, c)
             xm_s, xe_s, Fs, _ = optimum(c, gl + env.bg, N, N, env.exit)

@@ -1,0 +1,17 @@
+{
+ "cached": "/home/vaibhav/optimal-locaware-loadbalancing/results/cache_final2/6e75f6caae658392dc2c.pkl",
+ "identical (load/excess series)": {
+  "F": true,
+  "Fstar": true,
+  "Fjoint": true,
+  "excess": true,
+  "excess_joint": true,
+  "rho_max": true,
+  "backlog": true
+ },
+ "identical (latency series)": {
+  "lat_hist": false,
+  "lat_hist_late": false,
+  "lat_mean": false
+ }
+}

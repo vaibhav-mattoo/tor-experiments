@@ -259,6 +259,15 @@ class PaperRegreTor(Scheme):
         self.readers_log = bool(pc.get("readers_log", False))  # per update: readers per relay and true queueing delay
         self.share_floor = bool(pc.get("share_floor", False))  # C5b: π̄(u) ≥ e^{-θp} × its share when last well read
         self.cp_eligible = bool(pc.get("cp_eligible", False))  # C6: seats only for relays with client > probe circuits
+        # ---- round-5 opt-in keys: path-minimum reading with the Shadow queue model's inverse, new attacks, logs
+        self.pathmin = pc.get("reading") == "pathmin"
+        qc = self.cfg["queue"]
+        self.w_rho = np.asarray(qc.get("w_rho", pc.get("w_rho", [0.0, 1.0])), float)
+        self.w_s = np.asarray(qc.get("w_s", pc.get("w_s", [0.0, 1.0])), float)
+        self.idle_log = bool(pc.get("idle_log", False))
+        if self.idle_log:
+            self._il_rho = np.zeros(env.n)
+            self._il_n = 0
         # opt-in: averages for guard-weight candidates g1 (expected total load from public shares) and g2 (capacity
         # estimate = expected total load / committee ρ̂), accumulated from ref_avg_from on
         self.gavg = bool(pc.get("guard_avg_log", False))
@@ -288,6 +297,16 @@ class PaperRegreTor(Scheme):
                 p.cp_arrived = [0, 0]                      # readings used / probes sent (late readings are lost)
                 self._cp_draw(p)
         self._al = np.zeros(4)                  # Σ qd at A hops, # A hops, Σ qd all hops, # hops (users, mid+exit)
+        if self.pathmin:
+            # per (member, successor) path: hourly buckets of the minimum raw reading and the reading count, kept for
+            # pm_E hours; the exit of a guard member's probe through u is fixed per (member, u) so the path is stable
+            self.pm_H = max(1, int(round(float(pc.get("pm_E", 24)))))
+            self.pm_R = int(round(3600.0 / env.delta))
+            self.pm_hour, self.pm_bucket = 0, 0
+            for p in self.pools:
+                p.pm_min = np.full((self.pm_H, p.C, p.m), np.inf, np.float32)
+                p.pm_cnt = np.zeros((self.pm_H, p.C, p.m), np.int16)
+            self.mid.pm_exit = np.full((self.mid.C, self.mid.m), -1, np.int64)
 
     def guards_for(self, country, u):
         if self.gw is not None:
@@ -431,6 +450,11 @@ class PaperRegreTor(Scheme):
             if p is self.mid:
                 # the probe follows u's own committed list to an exit
                 e = self.ex.sample(self.ex.row_of[u], self.rng_p.random(len(u)))
+                if self.pathmin:
+                    fx = p.pm_exit[r, c]
+                    new_ = fx < 0
+                    p.pm_exit[r[new_], c[new_]] = e[new_]
+                    e = np.where(new_, e, fx)
                 np.add.at(load, e, 1.0)
             n += len(r)
             if self.timing == "lifetime" and len(r):
@@ -469,6 +493,18 @@ class PaperRegreTor(Scheme):
                 return np.where(A[x], np.where(skip, 0.0, qd[x] / (1.0 - f)), qd[x])
             qu = qa(u)
             qe = qa(e) if e is not None else None
+        elif self.adv_kind == "favor_probes":
+            # opt-in: the attacker recognises probe circuits with true-positive rate tpr (and client circuits with
+            # false-positive rate fpr) and serves recognised circuits ahead of its queue; the others wait qd/(1-fpr)
+            # (work conservation; client traffic dominates)
+            adv = self.cfg["adversary"]
+            tpr, fpr = float(adv.get("tpr", 0.8)), float(adv.get("fpr", 0.1))
+            A = self.env.A
+            def qa(x):
+                skip = self.rng_fav.random(len(x)) < tpr
+                return np.where(A[x], np.where(skip, 0.0, qd[x] / (1.0 - fpr)), qd[x])
+            qu = qa(u)
+            qe = qa(e) if e is not None else None
         elif self.pc.get("readings") == "self_report":
             # opt-in reference arm: the same learner fed each relay's self-reported queueing delay instead of a probe;
             # honest relays report the truth, an internal-buffer attacker the delay at its claimed utilisation
@@ -486,6 +522,17 @@ class PaperRegreTor(Scheme):
                 qd = np.where(self.env.A, 0.0, qd)
             qu = qd[u]
             qe = qd[e] if e is not None else None
+        if self.adv_kind == "inflate_baseline":
+            # opt-in: the attacker adds D ms to everything through its relays until round 'until', then stops
+            adv = self.cfg["adversary"]
+            if self._round < int(adv.get("until", 720)):
+                D = float(adv.get("D_ms", 50.0)) / 1000.0
+                A = self.env.A
+                qu = qu + D * A[u]
+                if qe is not None:
+                    qe = qe + D * A[e]
+        if self.pathmin:
+            return self._pathmin(p, v, u, e, qu, qe, r, c)
         if self.loss_kind in ("util", "logutil"):
             return self._util_readings(p, v, u, e, qu, qe)
         X = 2.0 * self.rr[v, u] + qu
@@ -626,7 +673,10 @@ class PaperRegreTor(Scheme):
                     p.cp_res = np.full((C, mm), np.nan)
                 p.cp_res = np.where(np.isnan(X), p.cp_res, X * self.X_max)
             if self.mom_k is not None:
-                X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
+                if self.pathmin:
+                    X = np.where(np.isnan(X), np.nan, np.clip(np.interp(np.nan_to_num(X) * self.X_max, self.w_s, self.w_rho), 0.02, 1.0))
+                else:
+                    X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
             rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
             rbar = np.nansum(rho * p.ref[None, :], 1, keepdims=True) / np.maximum(
@@ -687,6 +737,7 @@ class PaperRegreTor(Scheme):
                     p.good_share = p.ref.copy()
                 nr_ = getattr(p, "_nread", np.zeros(mm))
                 floor = np.exp(-thp) * p.good_share
+                p._floor = floor
                 new = np.maximum(new, floor)
                 new = new / new.sum()
                 p.good_share = np.where(nr_ >= thr_, new, p.good_share)
@@ -713,6 +764,8 @@ class PaperRegreTor(Scheme):
                 rec[f"drift_{p.name}"] = dict(cols=p.drift_cols, nA=p.drift_nA, pibar=p.ref[p.drift_cols].copy(),
                                               pinext=new[p.drift_cols].copy(), d=dl["d"], theta=thp,
                                               hon_seats=dl["hon_seats"], maj_fail=dl["maj_fail"])
+                if getattr(p, "_floor", None) is not None:
+                    rec[f"drift_{p.name}"]["floor"] = p._floor[p.drift_cols].copy()
                 self._drift = None
             p.ref = new
             p.note_ref()
@@ -733,6 +786,17 @@ class PaperRegreTor(Scheme):
             p.rho_sum += obs.rho
             p.nr += 1
         self._round = t
+        if self.pathmin:
+            h = t // self.pm_R
+            if h != self.pm_hour:
+                self.pm_hour = h
+                self.pm_bucket = b = h % self.pm_H
+                for p in self.pools:
+                    p.pm_min[b] = np.inf
+                    p.pm_cnt[b] = 0
+        if self.idle_log:
+            self._il_rho += obs.rho
+            self._il_n += 1
         if self.load_from is not None and t >= self.load_from:
             L = self._ld
             L["gl"] += self.sim.last_gl
@@ -774,6 +838,9 @@ class PaperRegreTor(Scheme):
                 if not len(r):
                     continue
                 X = self._readings(p, p.ch[r], u, e, qd, r, c)
+                if self.pathmin:
+                    ok = np.isfinite(X)
+                    X, r, c = X[ok], r[ok], c[ok]
                 keys = r * p.m + c
                 if pc.get("estimator", "iw") == "baseline":
                     p.lsum[keys] += X          # raw reading; the estimate is formed at window end
@@ -1094,6 +1161,17 @@ class PaperRegreTor(Scheme):
             p._reset()
         if self.guard_rule is not None:
             self._guard_step(t, rec)
+        if self.idle_log and (t + 1) % int(round(3600.0 / env.delta)) == 0:
+            R = getattr(self.mid, "cp_rho", None)
+            med = np.full(env.n, np.nan)
+            if R is not None:
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    med[self.mid.su] = np.nanmedian(R, axis=0)
+            rec["idle_h"] = ((self._il_rho / max(self._il_n, 1)).astype(np.float32), med.astype(np.float32))
+            self._il_rho[:] = 0.0
+            self._il_n = 0
         if self.pos_log:
             rec.update(self._pos_rec())
         if self.gavg and t >= self.ref_avg_from:
@@ -1180,6 +1258,41 @@ class PaperRegreTor(Scheme):
             pooled = np.divide(GS, GN, out=np.full((G, mm), np.nan), where=GN > 0) / self.X_max
             out[ok] = pooled[g[ok]]
         return out
+
+    # ---------------------------------------------------------------- round-5 reading (opt-in)
+    def _pathmin(self, p, v, u, e, qu, qe, r, c):
+        """Path-minimum reading: X = the probe's full round trip; b = min(the member's running minimum on this path over the
+        last pm_E hours, predicted RTT × e^{pm_cap_log}) (no cap with pm_cap False); q̂ = max(0, X − b); paths with fewer
+        than pm_min_n earlier readings give no reading (NaN). Returns q̂ × X_max (the median-of-means path averages it and
+        maps it through w⁻¹). Failed probes read X_max and do not update the minimum."""
+        pc = self.pc
+        X = 2.0 * self.rr[v, u] + qu
+        pred = 2.0 * self.rr_hat[v, u]
+        if e is not None:
+            X = X + 2.0 * self.rr[u, e] + qe
+            pred = pred + 2.0 * self.rr_hat[u, e]
+        A = self.env.A
+        kind, adv = self.adv_kind, self.cfg["adversary"]
+        fail = np.zeros(len(u), bool)
+        if kind == "drop_fraction":
+            phi = adv.get("phi", 0.05)
+            fail = A[u] & (self.rng_p.random(len(u)) < phi)
+            if e is not None:
+                fail |= A[e] & (self.rng_p.random(len(u)) < phi)
+        elif kind == "selective_dos":
+            last = e if e is not None else u
+            fail = A[last] & ~A[v]
+        mn = p.pm_min[:, r, c].min(0).astype(float)
+        n = p.pm_cnt[:, r, c].sum(0)
+        b = mn if not pc.get("pm_cap", True) else np.minimum(mn, pred * np.exp(float(pc.get("pm_cap_log", 0.6))))
+        qh = np.maximum(0.0, X - b)
+        valid = n >= int(pc.get("pm_min_n", 8))
+        out = np.where(fail, self.X_max, np.where(valid, qh, np.nan))
+        okm = ~fail
+        if okm.any():
+            np.minimum.at(p.pm_min[self.pm_bucket], (r[okm], c[okm]), X[okm].astype(np.float32))
+            np.add.at(p.pm_cnt[self.pm_bucket], (r[okm], c[okm]), 1)
+        return out * self.X_max
 
     # ---------------------------------------------------------------- final-round mechanisms (opt-in)
     @staticmethod

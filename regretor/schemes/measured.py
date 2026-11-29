@@ -81,10 +81,11 @@ class CentralWeights(Scheme):
         except (ValueError, UnboundLocalError):  # the CLAPS file leaves Wgg unset in one degenerate case
             self.n_bww_fallback = getattr(self, "n_bww_fallback", 0) + 1
             self.wg_own, self.wm, self.we, _ = position_weights(w, env.guard, env.exit, getattr(self, "bww", env.bww))
-        if self.cfg.get("baseline_guards") == "own":
+        if self.cfg.get("baseline_guards") == "own" and self.cfg.get("baseline_guard_redraw", "update") == "update":
             # opt-in: guards are drawn from the scheme's own guard weights, as if the scheme were deployed. Each
             # client keeps its random number, so a weight update moves only the clients near a CDF boundary.
             # Guards are re-drawn at every weight update (steady state of a deployment; generous in dynamics).
+            # (baseline_guard_redraw: "never" = drawn once, fixed; "hourly" = re-drawn every hour, see observe)
             have = np.flatnonzero(env.c_guard >= 0)
             if len(have):
                 env.c_guard[have] = sample_vector(self.wg_own, env.c_uguard[have])
@@ -98,7 +99,16 @@ class CentralWeights(Scheme):
         u = self.rng.random((2, m.N))
         return sample_vector(self.wm, u[0]), sample_vector(self.we, u[1])
 
+    def _hourly_redraw(self, t):
+        if self.cfg.get("baseline_guards") == "own" and self.cfg.get("baseline_guard_redraw") == "hourly" and \
+                (t + 1) % int(round(3600.0 / self.env.delta)) == 0:
+            env = self.env
+            have = np.flatnonzero(env.c_guard >= 0)
+            if len(have):
+                env.c_guard[have] = sample_vector(self.wg_own, env.c_uguard[have])
+
     def observe(self, t, obs, m, mids, exits):
+        self._hourly_redraw(t)
         y = obs.rho * obs.c
         self.y_sum += y
         self.rho_sum += obs.rho
@@ -161,6 +171,7 @@ class FlashFlow(CentralWeights):
     def observe(self, t, obs, m, mids, exits):
         if not self.pc.get("stagger", False):
             return super().observe(t, obs, m, mids, exits)
+        self._hourly_redraw(t)
         env = self.env
         due = np.flatnonzero((t - self.st_off) % self.period == 0) if t > 0 else np.array([], np.int64)
         if len(due):
