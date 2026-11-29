@@ -22,5 +22,26 @@
  "q2_fair": {
   "mid": 4.844479560852051,
   "exit": 4.970827579498291
+ },
+ "q3_adopt": null,
+ "q3_conditions": {
+  "cap θ=0.25": [
+   true,
+   true,
+   true,
+   false
+  ],
+  "cap θ=0.7": [
+   false,
+   true,
+   true,
+   false
+  ],
+  "cap θ=0.25, initial reference = measured capacity": [
+   true,
+   true,
+   true,
+   false
+  ]
  }
 }

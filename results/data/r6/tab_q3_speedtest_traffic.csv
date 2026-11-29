@@ -1,0 +1,7 @@
+quantity,value
+relays tested per day,9357
+"test length per relay (s), once per 24 h",30
+"speed-test bytes per day, whole network (TB)",4.74
+share of relay-carried bytes per day (50 % utilisation) (%),0.069
+mean concurrent tests (relays under test at any time),3.25
+largest relay: test rate (MB/s) for 30 s,140.1
