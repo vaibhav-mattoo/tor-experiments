@@ -8,5 +8,6 @@
   "R5": "Synchronised speed test (cap_sync: every relay tested in the same random slot of each test period; no MirageFlow inflation; no lever beyond true capacity) on R4's version, tuning seeds. Variants θcap ∈ {0.7, 1.0} × tests (i) daily (30-s test, error LN(0.056), cap from the latest test) and (ii) every 2.5-min period (0.15-s test per relay so real-network test traffic ≤ 0.2 %, error LN(0.056·√(30/0.15)) = LN(0.79), cap from exp(mean log) of the last 24 tests = 1 h). Adopt the variant with the lowest static joint excess among those with: favour probes a = 0.99 (false alarm 0.1) middle and exit shares each ≤ 2.5× the passive share in that position; the combined attack (MirageFlow n = 20 + favour probes a = 0.95) likewise ≤ 2.5×; MirageFlow n = 20 middle and exit shares each ≤ 2× passive; aligned switching joint ≤ no cap + 1.5 pp; recovery (old metric) in all seeds. If none: no cap.",
   "R6": "EXPLORATORY, not adopted regardless of outcome (tuning seeds): spare-capacity reading (reading = 'spare') vs R4's version: static, aligned switching, drop, favour probes a = 0.99, MirageFlow n = 20.",
   "R7": "Final campaign of R4's version (+ R5's cap if adopted), central curve for every item, report seeds 3000–3009 (F7/F8 5 seeds, F9 3 seeds). Sensitivity: F1 σ = 0.67, aligned switching and drop for Ours and FlashFlow (24 h) under the isotonic, low- and high-slope curves on report seeds 3000–3004 (cut from 10 to 5 to meet the time budget)."
- }
+ },
+ "d0": "ALL IDENTICAL (6 round-6 configs + the round-3 set)"
 }
