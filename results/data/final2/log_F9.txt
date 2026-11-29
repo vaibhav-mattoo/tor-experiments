@@ -1,0 +1,6 @@
+running 80 / 80 configs
+  done 20/80  4.4 min
+  done 40/80  7.4 min
+  done 60/80  11.0 min
+  done 80/80  18.0 min
+F9: 80 runs reduced
