@@ -47,5 +47,6 @@
  },
  "c1_passed": false,
  "c5_frac_under": 0.5,
- "c5_explain": true
+ "c5_explain": true,
+ "c5_adopt": true
 }
