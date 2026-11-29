@@ -1,0 +1,5 @@
+running 50 / 50 configs
+  done 20/50  5.2 min
+  done 40/50  9.9 min
+  done 50/50  11.4 min
+F4: 50 runs reduced
