@@ -37,6 +37,11 @@ SHADOW_W = os.path.join(os.path.dirname(common.__file__), "..", "..", "shadow", 
 SHADOW_W = os.path.normpath(SHADOW_W)
 
 
+def shadow_q():
+    w = json.load(open(SHADOW_W))
+    return {"queue": {"model": "shadow", "w_rho": w.get("w_rho", w.get("util")), "w_s": w.get("w_s", w.get("q_s"))}}
+
+
 def save(name, df):
     os.makedirs(OUT, exist_ok=True)
     df.to_csv(os.path.join(OUT, name + ".csv"), index=False)
@@ -111,6 +116,11 @@ RULES = {
     "Q0": "w(ρ) source: use shadow/results/w_fit.json (Shadow's isotonic fit, 0.1 steps) exactly, for the queue model and w⁻¹. "
           "Report the change of the headline vs the r5 fit (one static σ = 0.67 and one drop run, tuning seeds). If the file is "
           "absent, Q1–Q4 use the r5 fit (results/data/r5/w_fit.json) and Q0 is reported as blocked.",
+    "Q0b": "(Added 2026-11-29, before Q0 ran; shadow/results/w_fit.json arrived after Q1–Q3.) Q0 runs after Q4 on the FINAL version "
+           "(Q1 + Q3 decisions), tuning seeds 1000–1002: static σ = 0.67 (hours 6–8) and drop (30–60 min after), r5 fit vs Shadow's fit "
+           "(w_rho = util, w_s = q_s). If the mean static excess or the mean drop excess moves by more than 0.2 pp on either metric (joint or "
+           "old), F1 and F2 of the final version are rerun with Shadow's fit on report seeds (Ours, and the baselines' latency reruns, since "
+           "baseline excess does not depend on w) and those numbers replace Q4's F1/F2; otherwise Q4's numbers stand and the difference is noted.",
     "Q1": "Report seeds 3010–3019, static σ = 0.67 and drop, leg-only (pm_leg_only) vs the spec version (whole path). Adopt leg-only if "
           "it recovers (old metric; 1-min excess within 1.5× its mean over the 30 min before the drop, staying there) in ≥ 9/10 seeds "
           "AND its static joint excess (hours 6–8) ≤ the spec version's + 0.2 pp. Otherwise keep the spec version.",
@@ -191,26 +201,34 @@ def q0(jobs):
                              "(isotonic over those bands). Nothing finer can be derived without the per-cell data, so no fit was invented. "
                              "Q1–Q4 use the r5 fit. When the file exists: `python -m regretor.experiments.r7 --item Q0`.\n"])
         return
-    w = json.load(open(SHADOW_W))
-    Qn = {"queue": {"model": "shadow", "w_rho": w["w_rho"], "w_s": w["w_s"]}}
-    ov = leg_ov()
+    Qn = shadow_q()
+    ov = final_ov() if "q3_adopt" in state() else leg_ov()
     g = []
     for c in ("σ=0.67", "drop"):
         g += [(("Q0", "r5 fit", c), ours(ov, c, sd)) for sd in TUNE]
         g += [(("Q0", "Shadow fit", c), r4.ours(ov, c, sd, scale=r4.SC, extra=(Qn,))) for sd in TUNE]
     res = run(g, jobs)
-    rows = []
+    rows, V = [], {}
     for nm in ("r5 fit", "Shadow fit"):
         s = osumm(res.get(("Q0", nm, "σ=0.67"), []), "σ=0.67")
         d = res.get(("Q0", nm, "drop"), [])
-        rows.append({"w(ρ)": nm, "static σ=0.67 joint / old (%)": f"{cell(s.get('excess_j'))} / {cell(s.get('excess'))}",
+        dw = slice(W6 + STEP + 180, W6 + STEP + 360)
+        V[nm] = [s["excess_j"][0], s["excess"][0], float(np.mean([100 * np.nanmean(o["excess_joint"][dw]) for o in d])),
+                 float(np.mean([100 * np.nanmean(o["excess"][dw]) for o in d]))]
+        rows.append({"w(ρ)": nm, "drop 30–60 min joint (%)": cell(ms([100 * np.nanmean(o["excess_joint"][dw]) for o in d])), "static σ=0.67 joint / old (%)": f"{cell(s.get('excess_j'))} / {cell(s.get('excess'))}",
                      "p90 RTT (s)": cell(s.get("p90 h3-4"), 3), "RTT > 25 s (%)": cell(s.get("overloaded h3-4")),
                      "drop 30–60 min old (%)": cell(ms([100 * np.nanmean(o["excess"][W6 + STEP + 180:W6 + STEP + 360]) for o in d])),
                      "recovery old (min) [seeds]": C.rec_cell(d, W6 + STEP, "excess")})
     df = pd.DataFrame(rows)
     save("tab_q0_wfit", df)
-    set_state(q0="done")
-    report("Q0_REPORT", ["# Q0: w(ρ) source (leg-only version, tuning seeds)\n", md_table(df)])
+    dl = [b - a for a, b in zip(V["r5 fit"], V["Shadow fit"])]
+    use = bool(any(abs(x) > 0.2 for x in dl))
+    labs = ["static joint", "static old", "drop joint", "drop old"]
+    set_state(q0="done", q0_use_shadow=use, q0_delta_pp=dict(zip(labs, dl)))
+    report("Q0_REPORT", ["# Q0: w(ρ) source (final version, tuning seeds 1000–1002)\n", f"Rule (pre-registered): {RULES['Q0b']}\n",
+                         f"Version: `{ov}`\n", md_table(df),
+                         "\nChange, Shadow fit − r5 fit (pp): " + ", ".join(f"{k} {v:+.2f}" for k, v in zip(labs, dl)) +
+                         f"\n\n**Decision: {'rerun F1 and F2 with Shadow’s fit (a change exceeds 0.2 pp)' if use else 'keep Q4’s numbers (no change exceeds 0.2 pp)'}.**\n"])
 
 
 # ---------------------------------------------------------------------------------------------- Q1
@@ -403,6 +421,18 @@ ABL_SHORT = ["final", "−band", "−MoM", "−pathmin", "−cover", "−committ
 
 
 def q4_groups():
+    if state().get("q0_use_shadow"):
+        old = P.Q
+        P.Q = shadow_q()
+        try:
+            g1 = [x for x in _q4_groups() if x[0][0] in ("F1", "F1lat", "F2", "F2b")]
+        finally:
+            P.Q = old
+        return g1 + [x for x in _q4_groups() if x[0][0] not in ("F1", "F1lat", "F2", "F2b")]
+    return _q4_groups()
+
+
+def _q4_groups():
     ov = final_ov()
     g = []
     for c in SIGS:
@@ -433,9 +463,9 @@ def q4_groups():
     return g
 
 
-def q4_run(jobs):
+def q4_run(jobs, tags=None):
     g = q4_groups()
-    for tag in ["F1", "F1b", "F1lat", "F2", "F2b", "F4", "F7", "F8", "F9"]:
+    for tag in tags or ["F1", "F1b", "F1lat", "F2", "F2b", "F4", "F7", "F8", "F9"]:
         sub = [x for x in g if x[0][0] == tag]
         print(f"--- {tag}: {len(sub)} configs", flush=True)
         run(sub, jobs)
@@ -482,7 +512,10 @@ def q4_report(jobs):
     MD.append(f"# Round-6 campaign (Shadow-calibrated queue model; Q1 {'leg-only adopted' if st.get('q1_adopt') else 'spec kept'}; "
               f"Q3 cap {'adopted: ' + st['q3_adopt'] if st.get('q3_adopt') else 'not adopted'})\n\nVersion: `{r4.SCO}` + `{ov}`\n\n"
               "Baseline excess numbers are the cached runs of rounds 4–5 (identical under the new queue model, R1); baselines rerun with the "
-              "queue model where latency is reported. Theorem 6.4 and the drift lemma are no longer checked (DESIGN.md).\n")
+              "queue model where latency is reported. " + (f"F1 and F2 (Ours and baseline latency reruns) use Shadow's w(ρ) fit "
+              f"(shadow/results/w_fit.json; Q0 rule) — every other item uses the r5 fit. " if st.get("q0_use_shadow") else
+              (f"Q0: Shadow's w(ρ) fit changes the headline by ≤ 0.2 pp ({st.get('q0_delta_pp')}), so the r5 fit's numbers stand. "
+               if st.get("q0") == "done" else "")) + "Theorem 6.4 and the drift lemma are no longer checked (DESIGN.md).\n")
     S = {}
     for c in SIGS:
         S[("ours", c)] = P.osum(res.get(("F1", "ours", c), []), c)
@@ -776,7 +809,7 @@ def main():
         set_state(rules=RULES, w_source=SHADOW_W if os.path.exists(SHADOW_W) else "results/data/r5/w_fit.json (Shadow file absent)")
         print(json.dumps(RULES, indent=1, ensure_ascii=False))
         return
-    {"D0": d0, "Q0": q0, "Q1": q1, "Q2": q2, "Q3": q3, "Q4run": q4_run, "Q4report": q4_report}[a.item](a.jobs)
+    {"D0": d0, "Q0": q0, "Q0F": lambda j: q4_run(j, tags=("F1", "F1lat", "F2", "F2b")), "Q1": q1, "Q2": q2, "Q3": q3, "Q4run": q4_run, "Q4report": q4_report}[a.item](a.jobs)
 
 
 if __name__ == "__main__":
