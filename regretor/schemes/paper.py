@@ -307,6 +307,31 @@ class PaperRegreTor(Scheme):
                 p.pm_min = np.full((self.pm_H, p.C, p.m), np.inf, np.float32)
                 p.pm_cnt = np.zeros((self.pm_H, p.C, p.m), np.int16)
             self.mid.pm_exit = np.full((self.mid.C, self.mid.m), -1, np.int64)
+        # ---- round-6 opt-in: capacity cap from staggered committee speed tests (absent: old behaviour, bit for bit)
+        self.cap_mode = pc.get("cap_mode")
+        if self.cap_mode == "speedtest":
+            self.cap_theta = float(pc.get("cap_theta", 0.25))
+            self.st_period = max(1, int(round(float(pc.get("cap_period_h", 24.0)) * 3600.0 / env.delta)))
+            self.st_off = rng_for(self.cfg["seed"], "scheme", 41).integers(0, self.st_period, env.n)
+            self.rng_st = rng_for(self.cfg["seed"], "scheme", 42)
+            self.st_err = float(pc.get("cap_err", 0.056))
+            adv_ = self.cfg["adversary"]
+            cn = adv_.get("cluster_n", 10) if adv_["kind"] == "mirageflow" else adv_.get("mirage_n")
+            # MirageFlow: a co-resident cluster gives the tested relay the whole shared link; no other lever (a relay
+            # cannot send more than its capacity in a test, and recognising the test does not help)
+            self.st_infl = np.where(env.A, float(cn), 1.0) if cn else np.ones(env.n)
+            self.st_meas = self._speedtest(np.arange(env.n))
+            self.st_bww = None
+            self._cap_weights()
+            self.cap_viol = {p.name: [0, 0, 0.0] for p in self.pools}     # updates with a violation, updates, max ratio
+            if pc.get("cap_init_ref", False):
+                for p in self.pools:
+                    p.ref = normalize(self.st_w[p.name].copy())
+                    p.sigma = np.tile(p.ref, (p.C, 1))
+                    p.posted = p.sigma
+                    p.client = p.sigma
+                    p.sampler = StackedSampler(p.client)
+                    p.ref_max = p.ref
 
     def guards_for(self, country, u):
         if self.gw is not None:
@@ -744,6 +769,8 @@ class PaperRegreTor(Scheme):
                 p.good_share = np.where(nr_ >= thr_, new, p.good_share)
             if self.ref_clip:
                 new = kl_project_bounds(new[None, :], (np.exp(-thp) * p.ref)[None, :], (np.exp(thp) * p.ref)[None, :])[0]
+            if self.cap_mode == "speedtest":
+                new = self._apply_cap(p, new, rec)
             if self.step_log:
                 okr = (p.ref > 0) & (new > 0)
                 rec[f"step_{p.name}"] = (float(np.max(np.abs(np.log(new[okr] / p.ref[okr])))), float(np.max(np.abs(new - p.ref))))
@@ -782,6 +809,11 @@ class PaperRegreTor(Scheme):
     def observe(self, t, obs, m, mids, exits):
         pc = self.pc
         qd = obs.qdelay
+        if self.cap_mode == "speedtest" and t > 0:
+            due = np.flatnonzero((t - self.st_off) % self.st_period == 0)    # staggered re-tests, once per period each
+            if len(due):
+                self.st_meas[due] = self._speedtest(due)
+                self._cap_weights()
         for p in self.pools:
             p.qd_sum += qd
             p.rho_sum += obs.rho
@@ -1261,6 +1293,43 @@ class PaperRegreTor(Scheme):
         return out
 
     # ---------------------------------------------------------------- round-5 reading (opt-in)
+    def _speedtest(self, idx):
+        env = self.env
+        c = getattr(env, "c", env.c0)[idx]
+        return c * np.exp(self.rng_st.normal(0.0, self.st_err, len(idx))) * self.st_infl[idx]
+
+    def _cap_weights(self):
+        """Tor position weights from the speed-tested capacities (as for FlashFlow's own weights), per pool, normalised."""
+        from ..torweights import position_weights
+        env = self.env
+        try:
+            wg, wm, we, self.st_bww = position_weights(self.st_meas, env.guard, env.exit)
+        except (ValueError, UnboundLocalError):
+            wg, wm, we, _ = position_weights(self.st_meas, env.guard, env.exit, self.st_bww if self.st_bww is not None else env.bww)
+        self.st_w = {self.mid.name: normalize(np.asarray(wm, float)[self.mid.su]), self.ex.name: normalize(np.asarray(we, float)[self.ex.su])}
+
+    def _apply_cap(self, p, new, rec):
+        """π̄(u) ≤ e^{θ_cap} × u's position-weighted share of measured capacity, then renormalise (capped water-fill:
+        the uncapped relays are scaled up until the shares sum to one; exact, so the bound holds after renormalising)."""
+        capu = np.exp(self.cap_theta) * self.st_w[p.name]
+        x = np.asarray(new, float).copy()
+        fixed = np.zeros(len(x), bool)
+        for _ in range(len(x) + 1):
+            free = ~fixed
+            rest = 1.0 - capu[fixed].sum()
+            sf = x[free].sum()
+            y = np.where(fixed, capu, x * (rest / sf if sf > 0 else 0.0))
+            over = free & (y > capu)
+            if not over.any():
+                x = y
+                break
+            fixed |= over
+        ratio = float(np.max(np.where(capu > 0, x / np.maximum(capu, 1e-300), np.where(x > 0, np.inf, 0.0))))
+        v = self.cap_viol[p.name]
+        v[0] += int(ratio > 1.0 + 1e-9); v[1] += 1; v[2] = max(v[2], ratio)
+        rec[f"capchk_{p.name}"] = ratio
+        return x
+
     def _pathmin(self, p, v, u, e, qu, qe, r, c):
         """Path-minimum reading: X = the probe's full round trip; b = min(the member's running minimum on this path over the
         last pm_E hours, predicted RTT × e^{pm_cap_log}) (no cap with pm_cap False); q̂ = max(0, X − b); paths with fewer

@@ -286,6 +286,9 @@ class Env:
             elif self.adv_cfg["kind"] == "mirageflow":
                 # co-resident cluster: the scanner measures the whole shared link for each relay
                 cw[self.A] = cw[self.A] * float(self.adv_cfg.get("cluster_n", 10))
+            elif self.adv_cfg.get("mirage_n"):
+                # opt-in: another attack kind run by a MirageFlow cluster (combined attacks): the scanner is inflated too
+                cw[self.A] = cw[self.A] * float(self.adv_cfg["mirage_n"])
             self.cw = cw
             self.bww = bw_weights(*position_totals(cw, self.guard, self.exit))
             self.wg, self.wm, self.we, _ = position_weights(cw, self.guard, self.exit, self.bww)
