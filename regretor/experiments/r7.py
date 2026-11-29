@@ -675,7 +675,7 @@ def figures(res, S, ov):
             rows += [{"fpr": f, "a": x, "middle_share_pct": y} for x, y in zip(xs_, ys_)]
         fair = state().get("q2_fair", {}).get("mid", np.nan)
         ax.axhline(2 * fair, color="k", lw=0.5, ls="--")
-        ax.set_yscale("log"); ax.set_xlabel("probe catch rate a"); ax.set_ylabel("attacker middle share (%)")
+        ax.set_yscale("log"); ax.set_xlabel("probe catch rate a"); ax.set_ylabel("middle share (%)")
         ax.legend(frameon=False, loc="upper left", handlelength=1.2)
         issues["fig_favour_probes"] = RR.savefig(fig, "fig_favour_probes", pd.DataFrame(rows))
     fig, ax = new(); rows = []
@@ -721,10 +721,17 @@ def figures(res, S, ov):
     ax.legend(frameon=False, loc="upper right", handlelength=1.2)
     issues["fig_coldstart"] = RR.savefig(fig, "fig_coldstart", pd.DataFrame(rows))
     w = json.load(open(os.path.join(common.DATA_DIR, "r5", "w_fit.json")))
-    fig, ax = new()
-    ax.plot(w["w_rho"], 1000 * np.asarray(w["w_s"]), marker="o", ms=2, color=COL["ours"], lw=1.0)
-    ax.set_xlabel("utilisation ρ"); ax.set_ylabel("queueing delay w(ρ) (ms)")
-    issues["fig_queue_model"] = RR.savefig(fig, "fig_queue_model", pd.DataFrame({"rho": w["w_rho"], "w_ms": 1000 * np.asarray(w["w_s"])}))
+    fig, ax = new(); rows = []
+    fits = [("r5 fit (0.3 bands)", w["w_rho"], w["w_s"], "#999999")]
+    if os.path.exists(SHADOW_W):
+        qs = shadow_q()["queue"]
+        fits.append(("Shadow fit (0.1 steps)", qs["w_rho"], qs["w_s"], COL["ours"]))
+    for lab, x, y, col in fits:
+        ax.plot(x, 1000 * np.asarray(y), marker="o", ms=2, color=col, lw=1.0, label=lab)
+        rows += [{"fit": lab, "rho": a, "w_ms": 1000 * b} for a, b in zip(x, y)]
+    ax.set_xlabel("utilisation ρ"); ax.set_ylabel("w(ρ) (ms)")
+    ax.legend(frameon=False, loc="upper left", handlelength=1.2)
+    issues["fig_queue_model"] = RR.savefig(fig, "fig_queue_model", pd.DataFrame(rows))
     json.dump(issues, open(os.path.join(FIGD, "overlap_check.json"), "w"), indent=1, ensure_ascii=False)
     print("overlap check:", {k: len(v) for k, v in issues.items()})
 

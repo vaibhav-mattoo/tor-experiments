@@ -7,7 +7,7 @@
   "Q4": "Final campaign for the Q1 version (+ the Q3 cap if adopted), report seeds 3000–3009 (5 seeds for F7/F8, 3 for F9). Baseline excess reused from cached runs (R1). Theory checks: the cap bound in every run with the cap (violating updates must be 0), the per-update movement bound |log(π̄_new/π̄)| ≤ θ_p (count updates over), the regret lemma with its terms. Theorem 6.4 and the drift lemma are no longer checked (reason recorded in DESIGN.md).",
   "Q0b": "(Added 2026-11-29, before Q0 ran; shadow/results/w_fit.json arrived after Q1–Q3.) Q0 runs after Q4 on the FINAL version (Q1 + Q3 decisions), tuning seeds 1000–1002: static σ = 0.67 (hours 6–8) and drop (30–60 min after), r5 fit vs Shadow's fit (w_rho = util, w_s = q_s). If the mean static excess or the mean drop excess moves by more than 0.2 pp on either metric (joint or old), F1 and F2 of the final version are rerun with Shadow's fit on report seeds (Ours, and the baselines' latency reruns, since baseline excess does not depend on w) and those numbers replace Q4's F1/F2; otherwise Q4's numbers stand and the difference is noted."
  },
- "w_source": "results/data/r5/w_fit.json (Shadow file absent)",
+ "w_source": "F1/F2: shadow/results/w_fit.json (Q0 rule); all other items: results/data/r5/w_fit.json",
  "d0": "ALL IDENTICAL (15 configs)",
  "q0": "done",
  "q1_adopt": true,

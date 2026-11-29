@@ -1,5 +1,112 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
+## ROUND 6 (2026-11-29): leg-only adopted, cap rejected, Shadow's queue fit
+
+All results are in `results/data/r6/`:
+- `CAMPAIGN_REPORT.md`: F1, F2, F4, F5, F7, F8, F9, bounds, A1, A4, C7, followed by the Q1, Q2, Q3 and Q0 reports.
+- `DESIGN.md`, `PAPER_OUTLINE.md`.
+- `paper_tables.tex`: 75 macros, 15 tables.
+- `choices.json`.
+
+Figures are in `results/figures/r6/`: 10 figures, overlap check clean.
+
+**Process.**
+- Every rule was pre-registered in `choices.json` before its run.
+  - Q0b was added when Shadow's `w_fit.json` arrived, after Q1–Q3 and the Q4 runs and before Q0 ran.
+- D0: all 15 re-run configs are bit-for-bit identical.
+- Committed per item and pushed to `paper-eval-v2`. `main.tex` is untouched. No seeds were cut.
+
+### Decisions
+
+| Item | Rule outcome |
+|---|---|
+| Q0 w(ρ) source | Shadow's fit moves the headline (tuning seeds): static joint **+4.37 pp**, drop joint +1.81 pp. So **F1 and F2 were rerun with Shadow's fit** (Ours and the baselines' latency); every other item stays on the r5 fit. |
+| Q1 leg-only | **Adopted.** Fresh seeds 3010–3019: recovery 10/10 in 14.5 min vs 0/10; static 3.12 vs 3.37 % (r5 fit). |
+| Q2 favour-probes threshold | **a\* = 0.85** at false-alarm rates 0.01 and 0.1. The exit share crosses 2× fair share first. |
+| Q3 speed-test cap | **Not adopted.** No variant passed; all failed switching ≤ no cap + 1 pp. |
+
+### Headline table
+
+All columns are joint excess unless stated, on report seeds. F1 and F2 use Shadow's w(ρ) fit.
+
+| | Ours | FlashFlow 24 h | FlashFlow hourly | PeerFlow | sbws (5-day) | Tor fixed weights |
+|---|---|---|---|---|---|---|
+| Static, σ = 0 | 5.93 % | 1.43 % | 1.40 % | 1.10 % | 7.16 % | 2.88 % |
+| Static, σ = 0.67 | 8.08 % | 1.43 % | 1.40 % | 4.37 % | 33.2 % | 58.4 % |
+| RTT > 25 s, static σ = 0.67 | 0.00 % | 0.12 % | 0.07 % | 0.19 % | 64 % | 81 % |
+| p90 RTT, static σ = 0.67 | 0.324 s | 0.293 s | 0.294 s | 0.303 s | – | – |
+| Aligned switching | **14.4 %** | 23.8 % | 20.7 % | 67 % | 83 % | 89 % |
+| Drop, 30–60 min (old metric) | **2.66 %** | 47.6 % | 35.5 % | 58.6 % | 34.8 % | 46.1 % |
+| Recovery, old metric [seeds] | **9.6 min [10/10]** | – [0/10] | – [0/10] | 35 min [10/10] | 23 min [10/10] | 23 min [10/10] |
+| Recovery, joint metric [seeds] | 59 min [2/10] | – [0/10] | – [0/10] | 46 min [4/10] | 53 min [10/10] | 23 min [7/10] |
+
+Attacks and robustness (r5 fit):
+- **Capture:** accomplices hold 10.2 / 10.3 / 10.8 % (persistent, extreme β = 0.2, extreme β = 0.3) against 9.94 % of capacity.
+- **MirageFlow (n = 20):** Ours 4.7 %, against FlashFlow 50.5 % and sbws 46.2 %.
+- **Per-update movement bound:** 0 of 61,440 updates exceed it.
+
+### Probe recognition (Q2, report seeds 3000–3004; attacker shares, fair share 4.8 / 5.0 %)
+
+| Catch rate a | 0.80 | 0.85 | 0.90 | 0.95 | 0.99 |
+|---|---|---|---|---|---|
+| Middle / exit, false-alarm rate 0.1 | 6.0 / 5.0 | 7.0 / **14.6** | 12.3 / 43.4 | 40.6 / 44.4 | 59.7 / 51.5 |
+| Joint excess | 4 % | 37 % | 253 % | 470 % | 851 % |
+
+A false-alarm rate of 0.01 gives the same picture.
+
+### Capacity cap (Q3, tuning seeds; r5 fit)
+
+| Arm | Static | Switching | Recovery | Favour probes a = 0.99, middle / exit | MirageFlow | MirageFlow + favour probes a = 0.95 |
+|---|---|---|---|---|---|---|
+| No cap | 3.10 % | 10.1 % | 15 min | 60 / 53 % | 4.8 % | 40 / 53 % |
+| θ_cap = 0.25 | 3.00 % | 15.0 % | 28 min | **6.9 / 6.4 %** | **38.7 %** | 48 / 49 % |
+| θ_cap = 0.7 | 3.08 % | 11.7 % | 15 min | 10.9 / 10.1 % | 6.3 % | 42 / 49 % |
+| θ_cap = 0.25, initial reference = measured capacity | 3.24 % | 15.2 % | 23 min | 6.9 / 6.4 % | 38.7 % | 49 / 47 % |
+
+- **The cap swaps one attack for another.** It stops probe recognition but hands MirageFlow the scanner's weakness, and slows adaptation.
+- **Speed-test traffic on the real network:** 4.7 TB/day, which is 0.07 % of carried bytes. This assumes one 30-s test per relay per day.
+- **Cap bound:** 0 violations in 2,304 updates per variant.
+
+### Theory
+
+- Theorem 6.4 and the drift lemma are **dropped**. The reason (readers-only median, renormalisation and share floor move relays outside the lemma's envelope even in honest runs) is in `DESIGN.md`.
+- The **per-update movement bound** of the validity rule holds by construction: 0 violations.
+- The **regret lemma** holds in every interval, but its bias term dominates (A1).
+
+### Every remaining weakness
+
+1. **Probe recognition.** a\* = 0.85, while Shadow measures AUC 0.97–0.98. No tested mitigation also survives MirageFlow.
+2. **Static efficiency.** Under Shadow's queue model Ours is 4.5–6.7 pp behind FlashFlow, and worse than Tor's fixed weights at σ = 0.
+   - Hypothesis, untested: Shadow's w(ρ) is nearly flat for ρ between 0.3 and 0.8 (10.6–13.7 ms), so w⁻¹ amplifies reading noise.
+3. **Mixed queue models.** F4, F7, F8, F9, A1 (capture rows) and Q1–Q3 use the r5 fit, so they are not comparable to F1/F2. They should be rerun under Shadow's fit.
+4. **Joint-metric recovery after a drop:** only 2/10 seeds, with fixed guards (R5).
+5. **Tails under change:** 8.7 % of circuits above 25 s under switching and 26 % after a drop. That is better than every baseline, but not small.
+6. **Simulator and Shadow disagree on coordinates:** in the F9 ablation, the coordinate reading does as well as the path minimum.
+7. **Theory:** only the movement bound and a loose regret lemma remain.
+
+### Final reading spec for Shadow
+
+```
+reading = "pathmin", leg-only
+for each probe of successor u by member v (k = 8 slots per (v, u) per 150-s period, lifetime timing U(60, 600) s):
+  path   = v → u for BOTH positions (guard members time only the leg to the middle: an extend echo; the exit's queue is excluded)
+  X      = measured round trip of the echo on that path
+  pred   = coordinate-predicted RTT of v → u
+  b      = min( running minimum of v's earlier readings on v → u over the last E = 6 h (hourly buckets; kept across terms),
+                pred × e^0.6 )
+  if the path has < 8 earlier readings in the window: no reading
+  q̂      = max(0, X − b); a failed probe reads X_max = 1.5 s and does not update the minimum
+  update the path minimum with X (successful probes only)
+per member and successor, at the end of the period:
+  q̄ = mean of the q̂ that arrived during the member's term (median-of-means)
+  ρ̂ = clip( w⁻¹(q̄), 0.02, 1 ), w = shadow/results/w_fit.json:
+        ρ = 0, 0.1, …, 1.0 → 1.36, 5.05, 5.55, 10.58, 10.58, 10.59, 13.20, 13.33, 13.70, 20.68, 68.47 ms
+  loss L(u) = ln(ρ̂(u)/ρ̄), ρ̄ reference-weighted; proposal π̄·exp(−L), η = 1, KL-projected into e^{±0.25} π̄
+aggregation: 100 seats per position by sortition, coverage r = 15, readers-only seat-weighted median (≥ 8 readers or keep),
+  share floor e^{−0.25} × last well-read share, validity rule (new reference within e^{±0.25} of the old)
+guards: average of the middle reference (Guard-flag relays); no capacity cap
+```
+
 ## ROUND 5 (2026-11-28 night): recalibrated to real tor (Shadow), path-minimum reading
 
 All results are in `results/data/r5/`:

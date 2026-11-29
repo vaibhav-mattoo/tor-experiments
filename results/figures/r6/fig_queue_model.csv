@@ -1,0 +1,17 @@
+fit,rho,w_ms
+r5 fit (0.3 bands),0.0,5.41
+r5 fit (0.3 bands),0.1261,5.411
+r5 fit (0.3 bands),0.4753,11.074
+r5 fit (0.3 bands),0.7487,13.521999999999998
+r5 fit (0.3 bands),1.0,47.150999999999996
+Shadow fit (0.1 steps),0.0,1.3616
+Shadow fit (0.1 steps),0.1,5.0482000000000005
+Shadow fit (0.1 steps),0.2,5.5527
+Shadow fit (0.1 steps),0.3,10.583
+Shadow fit (0.1 steps),0.4,10.584
+Shadow fit (0.1 steps),0.5,10.585
+Shadow fit (0.1 steps),0.6,13.2007
+Shadow fit (0.1 steps),0.7,13.3347
+Shadow fit (0.1 steps),0.8,13.7042
+Shadow fit (0.1 steps),0.9,20.6798
+Shadow fit (0.1 steps),1.0,68.4704
