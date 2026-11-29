@@ -1,0 +1,86 @@
+--- F1: 30 configs
+running 30 / 30 configs
+  done 20/30  5.6 min
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+  done 30/30  8.4 min
+--- F1b: 150 configs
+reused 130 cached runs from earlier caches
+running 20 / 150 configs
+  done 20/20  0.5 min
+--- F1lat: 60 configs
+running 60 / 60 configs
+  done 20/60  0.5 min
+  done 40/60  1.0 min
+  done 60/60  1.4 min
+--- F2: 20 configs
+running 20 / 20 configs
+  done 20/20  6.2 min
+--- F2b: 100 configs
+running 100 / 100 configs
+  done 20/100  0.6 min
+  done 40/100  1.2 min
+  done 60/100  1.5 min
+  done 80/100  1.7 min
+  done 100/100  2.0 min
+--- F4: 40 configs
+running 40 / 40 configs
+  done 20/40  7.8 min
+  done 40/40  14.0 min
+--- F7: 50 configs
+running 50 / 50 configs
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:685: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:711: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+  done 20/50  5.6 min
+  done 40/50  10.8 min
+  done 50/50  12.7 min
+--- F8: 15 configs
+reused 10 cached runs from earlier caches
+running 5 / 15 configs
+  done 5/5  1.7 min
+--- F3: 15 configs
+reused 10 cached runs from earlier caches
+running 5 / 15 configs
+  done 5/5  3.8 min
+--- F9: 42 configs
+running 39 / 42 configs
+  done 20/39  4.6 min
+  done 39/39  13.8 min
+--- F10: 8 configs
+reused 4 cached runs from earlier caches
+running 4 / 8 configs
+  done 4/4  7.5 min
