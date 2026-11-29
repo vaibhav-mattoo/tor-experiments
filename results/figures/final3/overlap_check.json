@@ -1,0 +1,14 @@
+{
+ "fig_efficiency": [],
+ "fig_drop": [],
+ "fig_gaming": [],
+ "fig_queue_model": [],
+ "fig_switching": [],
+ "fig_long_runs": [],
+ "fig_capture": [],
+ "fig_mirageflow": [],
+ "fig_ablation": [],
+ "fig_rtt_cdf": [],
+ "fig_coldstart": [],
+ "fig_regret": []
+}

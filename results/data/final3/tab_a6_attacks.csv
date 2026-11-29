@@ -1,0 +1,7 @@
+version,attack,middle (%),exit (%),ratio to passive mid / exit,≤ 2.5×
+A6 anchored,favour probes a=0.99,5.88 ± 1.39,5.96 ± 1.03,1.11 / 1.19,yes
+A6 anchored,favour tests,5.94 ± 1.09,5.44 ± 0.52,1.12 / 1.08,yes
+A6 anchored,MirageFlow n=20,6.06 ± 1.02,5.20 ± 0.47,1.14 / 1.03,yes
+A6 anchored,MirageFlow + favour probes a=0.95,22.52 ± 10.12,25.83 ± 6.58,4.24 / 5.14,NO
+A6 anchored,extreme capture β=0.2,accomplices' share 9.89 ± 0.78,,1.00 (vs capacity 9.91 %),yes
+A6 anchored,passive (fair share),5.31 ± 0.77,5.03 ± 0.52,,

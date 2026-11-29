@@ -1,0 +1,13 @@
+curve,seeds,condition,FINAL joint (%),FlashFlow 24 h joint (%),FINAL / FlashFlow RTT > 25 s (%),FINAL / FlashFlow delay (%),FINAL recovery old [seeds]
+smooth central (Shadow spline),10,σ=0.67,8.70 ± 0.21,1.43 ± 0.02,0.000 ± 0.000 / 0.116 ± 0.108,37.65 ± 2.24 / 12.19 ± 0.35,
+smooth central (Shadow spline),10,switch,16.09 ± 1.09,23.80 ± 1.75,9.174 ± 1.858 / 31.817 ± 1.909,117.29 ± 23.75 / 360.56 ± 27.14,
+smooth central (Shadow spline),10,drop,14.92 ± 0.29,62.10 ± 0.89,30.306 ± 0.581 / 57.689 ± 0.305,314.71 ± 6.03 / 1187.92 ± 15.62,R-rel 8.00 ± 0.00 [10/10]; R-abs 8.00 ± 0.00 [10/10]
+isotonic (sensitivity),5,σ=0.67,–,–,– / –,– / –,
+isotonic (sensitivity),5,switch,–,–,– / –,– / –,
+isotonic (sensitivity),5,drop,–,–,– / –,– / –,
+band lower edge (low),5,σ=0.67,–,–,– / –,– / –,
+band lower edge (low),5,switch,–,–,– / –,– / –,
+band lower edge (low),5,drop,–,–,– / –,– / –,
+band upper edge (high),5,σ=0.67,–,–,– / –,– / –,
+band upper edge (high),5,switch,–,–,– / –,– / –,
+band upper edge (high),5,drop,–,–,– / –,– / –,

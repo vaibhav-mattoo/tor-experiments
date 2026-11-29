@@ -1,0 +1,19 @@
+version,attack,middle (%),exit (%),ratio to passive mid / exit,≤ 2.5×
+A6+a (gate),favour probes a=0.99,5.91 ± 1.65,5.93 ± 1.11,1.12 / 1.17,yes
+A6+a (gate),favour tests,5.93 ± 1.09,5.34 ± 0.39,1.12 / 1.06,yes
+A6+a (gate),MirageFlow n=20,6.13 ± 0.98,5.18 ± 0.38,1.16 / 1.02,yes
+A6+a (gate),MirageFlow + favour probes a=0.95,22.54 ± 10.32,25.89 ± 8.67,4.27 / 5.12,NO
+A6+a (gate),extreme capture β=0.2,accomplices' share 9.88 ± 1.07,,1.00 (vs capacity 9.91 %),yes
+A6+a (gate),passive (fair share),5.28 ± 0.85,5.06 ± 0.68,,
+A6+b (multiplicative decrease),favour probes a=0.99,6.44 ± 2.32,5.94 ± 0.19,1.22 / 1.19,yes
+A6+b (multiplicative decrease),favour tests,5.14 ± 2.31,4.81 ± 0.25,0.97 / 0.96,yes
+A6+b (multiplicative decrease),MirageFlow n=20,3.57 ± 1.30,3.05 ± 2.20,0.68 / 0.61,yes
+A6+b (multiplicative decrease),MirageFlow + favour probes a=0.95,22.63 ± 10.19,25.61 ± 7.87,4.29 / 5.11,NO
+A6+b (multiplicative decrease),extreme capture β=0.2,accomplices' share 9.49 ± 1.89,,0.96 (vs capacity 9.91 %),yes
+A6+b (multiplicative decrease),passive (fair share),5.27 ± 2.44,5.01 ± 0.60,,
+A6+a+b,favour probes a=0.99,6.48 ± 2.36,6.12 ± 0.68,1.25 / 1.23,yes
+A6+a+b,favour tests,5.44 ± 1.40,5.19 ± 0.38,1.05 / 1.04,yes
+A6+a+b,MirageFlow n=20,4.10 ± 1.42,4.62 ± 1.05,0.79 / 0.92,yes
+A6+a+b,MirageFlow + favour probes a=0.95,22.63 ± 10.00,26.10 ± 11.98,4.35 / 5.22,NO
+A6+a+b,extreme capture β=0.2,accomplices' share 9.45 ± 1.96,,0.95 (vs capacity 9.91 %),yes
+A6+a+b,passive (fair share),5.20 ± 2.09,5.00 ± 0.53,,

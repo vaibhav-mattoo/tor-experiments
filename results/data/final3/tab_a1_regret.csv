@@ -1,0 +1,7 @@
+run,position,interval,intervals,regret per update,bound: KL + step + bias,KL / step / bias terms,intervals with regret > bound
+static σ=0.67,middle,1 h,10,2.488,5.661,3.169 / 0.0178 / 2.474,0
+static σ=0.67,exit,1 h,10,2.555,2.840,0.282 / 0.0234 / 2.534,0
+static σ=0,middle,1 h,10,2.155,5.363,3.205 / 0.0102 / 2.148,0
+static σ=0,exit,1 h,10,2.307,2.690,0.379 / 0.0182 / 2.293,0
+drop,middle,1 h,10,2.678,3.054,0.433 / 0.0192 / 2.602,0
+drop,exit,1 h,10,2.424,2.775,0.369 / 0.0248 / 2.381,0

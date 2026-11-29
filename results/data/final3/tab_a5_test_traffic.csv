@@ -1,0 +1,3 @@
+schedule,test bytes per day (TB),share of relay-carried bytes (%),parallel circuits per relay test (1.1 MB/s each): median / p90 / max,synchronised slot: total test throughput (Gbit/s) / per member of 100,feasible (≤ 0.2 %)
+"daily, 30 s per relay",4.74,0.0694,12 / 33 / 128,1265 / 12.6,yes
+"every 2.5-min period, 0.15 s per relay",13.66,0.2000,12 / 33 / 128,1265 / 12.6,yes

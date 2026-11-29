@@ -54,3 +54,50 @@ A6 vs the delay-only versions (absolute excess, 30–60 min):
 - vs η=1, k=16, logdelay, joint 30–60 min: A6 21.22 % vs 15.23 % → A6 HIGHER in absolute terms
 - vs η=0.5, k=8, logdelay, old 30–60 min: A6 10.58 % vs 3.43 % → A6 HIGHER in absolute terms
 - vs η=0.5, k=8, logdelay, joint 30–60 min: A6 21.22 % vs 14.65 % → A6 HIGHER in absolute terms
+
+## CHECKPOINT 2 — FINAL version's targets (Phase-A runs, tuning seeds)
+
+FINAL = `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 0.5, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True, 'reading': 'pathmin', 'pm_E': 6, 'pm_leg_only': True, 'logdelay': True, 'cap_mode': 'speedtest', 'cap_sync': True, 'cap_theta': 0.7, 'cap_period_rounds': 8640, 'cap_err': 0.056, 'cap_avg_n': 1}`
+
+| version | static joint (%) vs FF24 | RTT > 25 s static (%) vs FF24 | delay excess static (%) | switching joint (%) vs FF hourly | recovery old (min), max over seeds | overhead (%) | favour probes a=0.99: mid / exit (%), max ratio | MirageFlow n=20: mid / exit (%), max ratio | greens |
+|---|---|---|---|---|---|---|---|---|---|
+| FINAL: A4 + A5 cap | 8.44 ± 0.64 vs 1.39 (+7.05 pp): red | 0.009 vs 0.002: red | 37.18 ± 3.73 | 19.39 ± 2.90 vs 20.19 (-0.80 pp): green | 8.0 [3/3]: green | 0.268 (probes 0.188, tests 0.069, agreement 0.0104): green | 10.70 / 10.02, 2.19×: amber | 5.57 / 4.64, 1.14×: green | 4 |
+
+
+## CHECKPOINT 3 — FINAL headline on report seeds 3000–3009 (95 % CIs), scored on the pilot targets
+
+FINAL = `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 0.5, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True, 'reading': 'pathmin', 'pm_E': 6, 'pm_leg_only': True, 'logdelay': True, 'cap_mode': 'speedtest', 'cap_sync': True, 'cap_theta': 0.7, 'cap_period_rounds': 8640, 'cap_err': 0.056, 'cap_avg_n': 1}`
+
+| scheme | condition | excess, joint (%) | RTT > 25 s (%) | p90 RTT (s) | mean RTT (s) | excess, delay (%) | excess, old (%) | recovery joint / old (min) [seeds] | FINAL − scheme, joint |
+|---|---|---|---|---|---|---|---|---|---|
+| Ours (FINAL) | σ=0.67 | 8.70 ± 0.21 | 0.000 ± 0.000 | 0.306 ± 0.003 | 0.212 ± 0.004 | 37.65 ± 2.24 | 8.70 ± 0.21 |  |  |
+| Ours (FINAL) | switch | 16.09 ± 1.09 | 9.174 ± 1.858 | 12.683 ± 10.960 | 3.334 ± 0.588 | 117.29 ± 23.75 | 13.75 ± 0.95 |  |  |
+| Ours (FINAL) | drop | 14.92 ± 0.29 | 30.306 ± 0.581 | 34.237 ± 0.419 | 13.942 ± 0.247 | 314.71 ± 6.03 | 3.52 ± 0.05 | R-rel – [0/10]; R-abs – [0/10] / R-rel 8.00 ± 0.00 [10/10]; R-abs 8.00 ± 0.00 [10/10] |  |
+| Ours (DELAY-ONLY) | σ=0.67 | 9.16 ± 0.15 | 0.001 ± 0.001 | 0.314 ± 0.004 | 0.222 ± 0.004 | 41.92 ± 1.64 | 9.08 ± 0.14 |  | -0.46 pp, p = 0.000 |
+| Ours (DELAY-ONLY) | switch | 16.23 ± 1.03 | 8.547 ± 1.591 | 11.139 ± 10.253 | 3.148 ± 0.500 | 107.92 ± 21.37 | 13.89 ± 0.96 |  | -0.15 pp, p = 0.111 |
+| Ours (DELAY-ONLY) | drop | 14.65 ± 0.30 | 33.943 ± 2.238 | 37.071 ± 1.869 | 15.954 ± 1.178 | 307.78 ± 5.69 | 3.61 ± 0.17 | R-rel 36.00 [1/10]; R-abs 36.00 [1/10] / R-rel 8.00 ± 0.00 [10/10]; R-abs 8.00 ± 0.00 [10/10] | +0.27 pp, p = 0.069 |
+| FlashFlow (24 h, all at once) | σ=0.67 | 1.43 ± 0.02 | 0.116 ± 0.108 | 0.293 ± 0.000 | 0.229 ± 0.031 | 12.19 ± 0.35 | 1.43 ± 0.02 |  | +7.27 pp, p = 0.000 |
+| FlashFlow (24 h, all at once) | switch | 23.80 ± 1.75 | 31.817 ± 1.909 | 30.481 ± 0.000 | 11.366 ± 0.748 | 360.56 ± 27.14 | 21.61 ± 1.74 |  | -7.72 pp, p = 0.000 |
+| FlashFlow (24 h, all at once) | drop | 62.10 ± 0.89 | 57.689 ± 0.305 | 59.471 ± 0.000 | 22.668 ± 0.165 | 1187.92 ± 15.62 | 47.56 ± 0.48 | R-rel – [0/10]; R-abs – [0/10] / R-rel – [0/10]; R-abs – [0/10] | -47.18 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | σ=0.67 | 1.40 ± 0.02 | 0.072 ± 0.066 | 0.293 ± 0.000 | 0.219 ± 0.024 | 11.48 ± 0.47 | 1.40 ± 0.02 |  | +7.30 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | switch | 20.68 ± 1.43 | 26.579 ± 1.397 | 30.481 ± 0.000 | 9.343 ± 0.514 | 318.18 ± 27.02 | 18.54 ± 1.33 |  | -4.59 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | drop | 48.86 ± 1.36 | 34.154 ± 0.321 | 30.481 ± 0.000 | 17.906 ± 0.501 | 938.31 ± 25.53 | 35.51 ± 1.39 | R-rel – [0/10]; R-abs – [0/10] / R-rel – [0/10]; R-abs – [0/10] | -33.94 pp, p = 0.000 |
+| PeerFlow | σ=0.67 | 4.37 ± 0.30 | 0.189 ± 0.144 | 0.299 ± 0.004 | 0.274 ± 0.052 | 20.96 ± 1.09 | 4.37 ± 0.30 |  | +4.34 pp, p = 0.000 |
+| PeerFlow | switch | 67.25 ± 5.60 | 69.630 ± 1.387 | 59.471 ± 0.000 | 30.719 ± 0.825 | 1248.98 ± 140.60 | 49.97 ± 2.47 |  | -51.17 pp, p = 0.000 |
+| PeerFlow | drop | 91.26 ± 8.92 | 75.848 ± 1.683 | 59.471 ± 0.000 | 34.006 ± 1.082 | 1618.09 ± 138.56 | 58.57 ± 1.66 | R-rel 46.25 ± 73.99 [4/10]; R-abs 46.25 ± 73.99 [4/10] / R-rel 35.00 ± 27.15 [10/10]; R-abs 35.00 ± 27.15 [10/10] | -76.34 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | σ=0.67 | 33.19 ± 2.68 | 64.429 ± 2.346 | 59.471 ± 0.000 | 26.772 ± 1.332 | 714.07 ± 67.52 | 29.95 ± 1.90 |  | -24.49 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | switch | 82.51 ± 7.33 | 78.165 ± 1.171 | 59.471 ± 0.000 | 36.538 ± 0.984 | 1550.76 ± 178.12 | 63.49 ± 4.38 |  | -66.43 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | drop | 62.48 ± 7.56 | 84.706 ± 1.231 | 86.967 ± 7.049 | 51.124 ± 1.490 | 1124.69 ± 120.17 | 34.75 ± 2.67 | R-rel 53.00 ± 36.48 [10/10]; R-abs 53.00 ± 36.48 [10/10] / R-rel 23.00 ± 0.00 [10/10]; R-abs 23.00 ± 0.00 [10/10] | -47.57 pp, p = 0.000 |
+| Tor (fixed weights) | σ=0.67 | 58.38 ± 5.37 | 80.991 ± 1.749 | 60.330 ± 1.079 | 38.964 ± 1.524 | 1327.34 ± 128.88 | 50.32 ± 4.30 |  | -49.68 pp, p = 0.000 |
+| Tor (fixed weights) | switch | 88.74 ± 10.18 | 80.078 ± 1.835 | 59.897 ± 0.642 | 38.333 ± 1.561 | 1721.80 ± 251.76 | 68.03 ± 5.05 |  | -72.65 pp, p = 0.000 |
+| Tor (fixed weights) | drop | 76.70 ± 6.82 | 91.444 ± 0.464 | 90.707 ± 0.000 | 50.897 ± 0.996 | 1400.93 ± 110.51 | 46.11 ± 4.48 | R-rel 23.00 ± 0.00 [7/10]; R-abs 23.00 ± 0.00 [7/10] / R-rel 23.00 ± 0.00 [10/10]; R-abs 23.00 ± 0.00 [10/10] | -61.79 pp, p = 0.000 |
+
+
+Targets (attack targets are scored in the campaign report from F7/F8):
+
+- static joint vs FlashFlow 24 h: 8.70 ± 0.21 vs 1.43 ± 0.02 (+7.27 pp; paired p = 0.000): red
+- RTT > 25 s static vs FlashFlow 24 h: 0.000 vs 0.116 %: green
+- switching joint vs FlashFlow hourly: 16.09 ± 1.09 vs 20.68 ± 1.43 (-4.59 pp): green
+- recovery old, max over seeds: 8.0 min [10/10]: green
+- overhead: 0.268 % (probes 0.188, tests 0.069, agreement 0.0104): green
+

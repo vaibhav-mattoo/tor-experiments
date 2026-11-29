@@ -1,0 +1,3 @@
+run,position,mean |Eℓ̃ − ℓ|,share-weighted,attacked relays: mean (Eℓ̃ − ℓ)
+static σ=0.67,mid,0.817 ± 0.027,0.287 ± 0.023,–
+static σ=0.67,exit,0.424 ± 0.020,0.183 ± 0.006,–

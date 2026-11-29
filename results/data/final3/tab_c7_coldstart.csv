@@ -1,0 +1,5 @@
+σ,metric,first 10 min (%),measurement level (%),time to within 1 pp (h),"stuck idle-looking relay-hours (h ≥ 2), total over seeds"
+0,joint,3.75,6.04,1.88,16
+0,old,3.74,6.04,1.90,16
+0.67,joint,46.53,8.71,2.26,113
+0.67,old,39.08,8.71,2.26,113

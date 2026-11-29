@@ -1,0 +1,6 @@
+strategy,seeds,accomplices' share (%),accomplices' capacity (%),"excess, joint (%)","excess, delay (%)","excess, old (%)","honest-majority failures (% of updates), max over seeds",movement bound: updates over e^θp / updates
+honest,10,9.90 ± 0.39,9.94,8.52 ± 0.17,33.79 ± 1.82,8.52 ± 0.17,0.00,171/5760
+persistent,1,11.79,10.18,9.44,42.64,9.44,0.89,156/576
+bait-and-switch,0,–,–,–,,–,,–
+extreme β=0.2,0,–,–,–,,–,,–
+extreme β=0.3,0,–,–,–,,–,,–

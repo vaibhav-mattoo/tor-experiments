@@ -1,0 +1,4 @@
+assumed utilisation,test bytes per day (GB),share of relay-carried bytes (%),relays whose spare exceeds 15 circuits × 1.1 MB/s (%),capacity on those relays (%)
+0.3,2661.4,0.0390,23.9,53.2
+0.5,2130.7,0.0312,12.0,33.7
+0.7,1391.7,0.0204,2.8,11.2

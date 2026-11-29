@@ -64,6 +64,16 @@ R8.report = report
 
 
 def run(groups, jobs):
+    if os.environ.get("F3_NORUN"):
+        # report-only mode (deadline): use what is cached, never compute
+        def have(c):
+            k = common._key(c) + ".pkl"
+            return os.path.exists(os.path.join(common.CACHE, k)) or any(os.path.exists(os.path.join(d, k)) for d in r4.OLD_CACHES)
+        miss = [x for x in groups if not have(x[1])]
+        if miss:
+            open(os.path.join(OUT, "MISSING.txt"), "a").write(f"report-only: {len(miss)} configs missing: "
+                                                              f"{sorted(set(str(x[0][:2]) for x in miss))}\n")
+        groups = [x for x in groups if have(x[1])]
     return r4.run(groups, jobs)
 
 

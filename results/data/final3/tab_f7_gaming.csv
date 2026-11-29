@@ -1,0 +1,15 @@
+attack,window,middle share (%),exit share (%),max ratio to fair share,"excess, joint (%)",attacker capacity (%)
+drop φ=0.2,hours 6–8,–,–,nan,–,–
+drop φ=0.5,hours 6–8,–,–,nan,–,–
+selective DoS,hours 6–8,–,–,nan,–,–
+favour-new f=0.5,hours 6–8,–,–,nan,–,–
+favour-new f=0.8,hours 6–8,–,–,nan,–,–
+favour probes a=0.8,hours 6–8,–,–,nan,–,–
+favour probes a=0.9,hours 6–8,–,–,nan,–,–
+favour probes a=0.95,hours 6–8,–,–,nan,–,–
+favour probes a=0.99,hours 6–8,–,–,nan,–,–
+geo spoof +50 ms,hours 6–8,–,–,nan,–,–
+baseline inflation +150 ms (first 2 h),hours 2–8,–,–,nan,–,–
+MirageFlow n=20 + favour probes a=0.95,hours 6–8,–,–,nan,–,–
+favour tests,hours 6–8,–,–,nan,–,–
+none (fair share),hours 6–8,–,–,nan,–,–

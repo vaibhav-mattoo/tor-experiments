@@ -1,0 +1,6 @@
+strategy,share_pct,ci95,capacity_pct
+honest,9.896959215402603,0.38875671952827157,9.942754540738461
+persistent,11.794574558734894,,10.182576011587456
+bait-and-switch,,,
+extreme β=0.2,,,
+extreme β=0.3,,,

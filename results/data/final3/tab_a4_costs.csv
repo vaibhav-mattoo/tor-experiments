@@ -1,0 +1,11 @@
+quantity,value
+probe share of relay-carried traffic (%),0.188
+speed / spare-capacity test share (%),0.0694
+agreement share (%) (200 members × 41.2 KB/s),0.0104
+total overhead (%),0.268
+"probes sent per member (KB/s), middle / exit",304.0 / 308.0
+"probe traffic received per probed relay (KB/s), mean / max",9.52 / 135.2
+agreement: KB/s per member / latency per 150-s period,"41.2 / 4.9 s (interactive consistency, 100 members per position; final2 A4)"
+"client proof per circuit (Merkle leaf 64 B + path 448 B per hop; guard, middle, exit ×3 for the exit; 64-B signature)",2.62 KB (6 cells)
+"real network: probe bytes / client bytes per (guard member, middle relay) pair per period, median (members by seats)",0.024
+"same, smallest seat-decile members",2.780

@@ -1,0 +1,10 @@
+arm,static_joint,static_ci95,drop_joint,drop_ci95
+final,,,,
+− leg-only reading (whole probe path),,,,
+− coordinate cap on the baseline,,,,
+− step limit (band),,,,
+− median-of-means (k = 1),,,,
+− coverage,,,,
+"− logarithmic cost (delay loss, η = 10)",,,,
+− committee-only probing (all relays probe),,,,
+− cap / anchoring (= DELAY-ONLY),,,,
