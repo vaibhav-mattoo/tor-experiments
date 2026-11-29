@@ -4,5 +4,47 @@
   "R3": "Main arms pathmin E = 6 h and E = 24 h (Shadow queue model, tuning seeds). Choose the main arm with the lower static \u03c3 = 0.67 joint excess among those that (i) are within 1 pp of FlashFlow (own guards; cached, excess unchanged), (ii) recover (old metric, 30-min pre-drop window) in all seeds, (iii) have extreme-capture share (\u03b2 = 0.2) \u2264 9.94 + 1.5 %, (iv) have no relay stuck idle-looking more than 1 h after cold start (an hour h \u2265 2 from the start of the run in which a relay's true mean utilisation is \u2265 0.9 and the committee's median \u03c1\u0302 of it is < 0.3; 0 such relay-hours in all seeds), and (v) under baseline inflation (+150 ms for the first 2 h) keep the attacker's mean middle/exit share over hours 2\u20138 \u2264 2\u00d7 its capacity share. If neither passes, the one meeting more conditions (ties: lower joint excess).",
   "R4": "Report only (chosen arm, static \u03c3 = 0.67, tuning seeds): probe size \u00d71 and \u00d710.",
   "R5": "Report only (drop, 5 report seeds): guards fixed in the measurement phase for every scheme vs every scheme re-drawing all clients' guards hourly from its own guard weights."
- }
+ },
+ "r3_choice": "pathmin E = 6 h",
+ "r3_spec": {
+  "probe_timing": "lifetime",
+  "committee_probe": true,
+  "cp_budget": 1000,
+  "committee_size": 100,
+  "ref_theta_guard": 0.25,
+  "ref_theta_middle": 0.25,
+  "aggregate_rule": "median",
+  "ref_period": 15,
+  "loss": "logutil",
+  "eta": 1.0,
+  "mom_k": 8,
+  "rho_floor": 0.02,
+  "probe_size": 0.003399604743083004,
+  "guard_period": 360,
+  "guard_warm": 2160,
+  "guard_rule": "avg_ref",
+  "cover_r": 15,
+  "ref_clip": true,
+  "share_floor": true,
+  "reading": "pathmin",
+  "pm_E": 6
+ },
+ "r3_why": "neither passes all five; the one meeting more (3/5; ties by joint excess)",
+ "r3_conditions": {
+  "pathmin E = 6 h": [
+   false,
+   false,
+   true,
+   true,
+   true
+  ],
+  "pathmin E = 24 h": [
+   false,
+   false,
+   true,
+   true,
+   true
+  ]
+ },
+ "r3_ff_joint": 1.390121194223563
 }
