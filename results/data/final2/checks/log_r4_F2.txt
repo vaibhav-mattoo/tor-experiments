@@ -1,0 +1,3 @@
+running 20 / 160 configs
+  done 20/20  3.5 min
+F2: 160 runs reduced
