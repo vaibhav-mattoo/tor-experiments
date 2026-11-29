@@ -935,7 +935,7 @@ class PaperRegreTor(Scheme):
         if self.spare_mode and t % self.sp_per == self.sp_per - 1:
             self.sp_slot = int(self.rng_sp.integers(0, self.sp_per))
         if self.anch:
-            self.an_N = float(m.N)
+            self.an_N = float(m.N) if not pc.get("an_khat") else self._khat(obs)
             if self.an_c is None:
                 self.an_c = np.zeros(self.env.n)
                 self._anch_test(np.arange(self.env.n), obs)
@@ -1474,6 +1474,28 @@ class PaperRegreTor(Scheme):
         rh = yh / np.maximum(self.sp_s + yh, 1e-300)
         return rh[p.su]
 
+    def _khat(self, obs):
+        """Opt-in (amendment 1): K̂ = seat-weighted median over seated members of (member's own carried bytes ÷ its share in the
+        public lists, guard + middle + exit)."""
+        env = self.env
+        gw = self.gw if self.gw is not None else env.wg
+        sh = gw / max(gw.sum(), 1e-300) + self._mid_ref_full()
+        ex = np.zeros(env.n); ex[self.ex.su] = self.ex.ref
+        sh = sh + ex
+        rel, wt = [], []
+        for p in self.pools:
+            rows = np.flatnonzero(p.cp_seats > 0)
+            rel.append(np.asarray(p.ch)[rows]); wt.append(p.cp_seats[rows].astype(float))
+        rel, wt = np.concatenate(rel), np.concatenate(wt)
+        carried = np.minimum(obs.rho, 1.0) * np.asarray(obs.c, float)
+        ok = sh[rel] > 0
+        if not ok.any():
+            return float(getattr(self, "an_N", 0.0))
+        v, w = carried[rel[ok]] / sh[rel[ok]], wt[ok]
+        o = np.argsort(v)
+        cw = np.cumsum(w[o])
+        return float(v[o][np.searchsorted(cw, 0.5 * cw[-1])])
+
     def _anch_yhat(self):
         env = self.env
         gw = self.gw if self.gw is not None else env.wg
@@ -1548,10 +1570,21 @@ class PaperRegreTor(Scheme):
         q = np.where(np.isnan(X), np.nan, X * self.X_max)
         rows = (p.cp_seats > 0)
         ref = np.maximum(p.ref, 1e-300)
-        tot = np.maximum(p.ot_tot, 1e-300)
-        ratio = (p.ot_b / tot[:, None]) / ref[None, :]
-        expn = p.ot_cnt[:, None] * p.ref[None, :]
-        elig = rows[:, None] & (expn >= self.an_ot_min) & (p.ot_cnt[:, None] > 0) & self.an_use_ot
+        W = int(self.pc.get("an_ot_win", 1))
+        if W > 1:
+            # opt-in (amendment 2): own-traffic over the last W periods
+            if not hasattr(p, "ot_hist"):
+                p.ot_hist = []
+            p.ot_hist.append((p.ot_b.copy(), p.ot_tot.copy(), p.ot_cnt.copy(), p.rho_sum[p.su] / max(p.nr, 1)))
+            del p.ot_hist[:-W]
+            Bw = sum(h[0] for h in p.ot_hist); Tw = sum(h[1] for h in p.ot_hist); Cw = sum(h[2] for h in p.ot_hist)
+            trw = np.mean([h[3] for h in p.ot_hist], axis=0)
+        else:
+            Bw, Tw, Cw, trw = p.ot_b, p.ot_tot, p.ot_cnt, None
+        tot = np.maximum(Tw, 1e-300)
+        ratio = (Bw / tot[:, None]) / ref[None, :]
+        expn = Cw[:, None] * p.ref[None, :]
+        elig = rows[:, None] & (expn >= self.an_ot_min) & (Cw[:, None] > 0) & self.an_use_ot
         probe_ok = rows[:, None] & np.isfinite(q) & self.an_use_probe
         hp = probe_ok & (q > self.an_hot_q)
         ho = elig & (ratio < self.an_ot_thr)
@@ -1568,13 +1601,41 @@ class PaperRegreTor(Scheme):
             hp = np.where(rb & fr[None, :], True, np.where(rb & acc[None, :], False, hp))
             ho = np.where(rb & fr[None, :], True, np.where(rb & acc[None, :], False, ho))
         reader = probe_ok | elig
-        hot_m = (hp | ho) & reader
-        nread = reader.sum(0)
-        hot = (nread > 0) & (2 * hot_m.sum(0) >= nread)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=RuntimeWarning)
             mq = np.nanmedian(np.where(probe_ok, q, np.nan), axis=0)
             mr = np.nanmedian(np.where(elig, ratio, np.nan), axis=0)
+        if W > 1:
+            # committee-level own-traffic decision: ≥ an_ot_minc contributors, on their seat-weighted median ratio; the probe
+            # check by the median over probe readers
+            minc = int(self.pc.get("an_ot_minc", 3))
+            wseat = np.where(elig, p.cp_seats[:, None].astype(float), 0.0)
+            rv = np.where(elig, ratio, np.inf)
+            o = np.argsort(rv, axis=0)
+            rs = np.take_along_axis(rv, o, 0)
+            cw = np.cumsum(np.take_along_axis(wseat, o, 0), 0)
+            half = 0.5 * cw[-1]
+            idx = np.minimum((cw < half[None, :]).sum(0), rs.shape[0] - 1)
+            mr = np.where(cw[-1] > 0, rs[idx, np.arange(rs.shape[1])], np.nan)
+            nc = elig.sum(0)
+            ot_hot = (nc >= minc) & np.isfinite(mr) & (mr < self.an_ot_thr)
+            mr = np.where(nc >= minc, mr, np.nan)
+            npr = probe_ok.sum(0)
+            pr_hot = (npr > 0) & (2 * (hp & probe_ok).sum(0) >= npr)
+            hot = pr_hot | ot_hot
+            nread = reader.sum(0)
+            if self._round >= int(self.pc.get("an_fp_from", 0)):
+                honA = ~env.A[p.su]
+                S = self.an_ots
+                ev = (nc >= minc) & honA
+                S["win_evals"] = S.get("win_evals", 0) + int(ev.sum())
+                S["win_fire"] = S.get("win_fire", 0) + int((ot_hot & honA).sum())
+                S["win_fp"] = S.get("win_fp", 0) + int((ot_hot & honA & (trw < 0.9)).sum())
+                S["win_relay_periods"] = S.get("win_relay_periods", 0) + int(honA.sum())
+        else:
+            hot_m = (hp | ho) & reader
+            nread = reader.sum(0)
+            hot = (nread > 0) & (2 * hot_m.sum(0) >= nread)
         r1 = np.where(np.isfinite(mq), np.interp(np.nan_to_num(mq), self.w_s, self.w_rho), 0.0)
         r2 = np.where(np.isfinite(mr) & (mr > 0), 0.85 / np.where(np.isfinite(mr) & (mr > 0), mr, 1.0), 0.0)
         ru = np.clip(np.maximum(r1, r2), 0.85, self.an_rmax)

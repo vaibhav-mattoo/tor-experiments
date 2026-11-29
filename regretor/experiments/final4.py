@@ -34,12 +34,26 @@ run = T.run
 
 
 # ---------------------------------------------------------------------------------------------- versions
-def a6s_ov():
+def a6s_v1_ov():
+    """A6s as first registered (true-total scale, per-period own-traffic check); superseded by the amendment."""
     return dict(T.anch_ov(T.r6_final()), an_simple=True, an_ot_thr=0.9, an_ot_min=300.0, an_rmax=5.0, an_retest_lo=150, an_retest_hi=210)
 
 
-def a6a_ov():
+def a6s_ov():
+    """A6s after the amendment: K̂ from members' own bytes; own-traffic check over 4 periods, ≥ 3 contributors, seat-weighted median."""
+    return dict(a6s_v1_ov(), an_khat=True, an_ot_win=4, an_ot_minc=3, an_fp_from=W6)
+
+
+def a6s_own_ov():
+    return dict(a6s_ov(), an_ot_check=False)
+
+
+def a6a_v1_ov():
     return dict(T.anch_ov(T.a4_ov()), an_gate=True)
+
+
+def a6a_ov():
+    return dict(a6a_v1_ov(), an_khat=True)
 
 
 def a5u_ov():
@@ -54,8 +68,11 @@ def do_ov():
     return T.a4_ov()
 
 
-VERS = lambda: [("A6s", a6s_ov()), ("A6+a", a6a_ov()), ("A5u", a5u_ov()), ("A4+A5 (synchronised; INFEASIBLE)", a45_ov()), ("DELAY-ONLY", do_ov())]
-CANDS = ["A6s", "A6+a", "A5u"]
+VERS = lambda: [("A6s−own", a6s_own_ov()), ("A6s", a6s_ov()), ("A6+a", a6a_ov()), ("A5u", a5u_ov()),
+                ("A4+A5 (synchronised; INFEASIBLE)", a45_ov()), ("DELAY-ONLY", do_ov())]
+VERS_V1 = lambda: [("A6s", a6s_v1_ov()), ("A6+a", a6a_v1_ov()), ("A5u", a5u_ov()), ("A4+A5 (synchronised; INFEASIBLE)", a45_ov()), ("DELAY-ONLY", do_ov())]
+CANDS = ["A6s−own", "A6s", "A6+a", "A5u"]
+FULL = ("A6s−own", "A6s", "A6+a", "A5u")
 
 favp = T.favp
 MIRAGE = T.MIRAGE
@@ -128,6 +145,28 @@ RULES4 = {
                "R-abs) in any seed. Choose the most green targets; ties by static joint excess, then recovery time. If A6s and A6+a are "
                "within 0.2 pp static and 5 min recovery, choose A6s. If none is eligible: FINAL = A5u if it passes recovery, else DELAY-ONLY. "
                "DELAY-ONLY = the A4 choice.",
+    "amendment": "Amendment (user, 2026-11-29 ~16:40 CT; registered before any quick-check result was read; the first quick check, "
+                 "started earlier, finished as registered and is superseded for the anchored candidates): (1) absolute scale from members: "
+                 "K̂ = seat-weighted median over seated members of (own carried bytes min(ρ,1)·c ÷ own list share, guard + middle + exit), "
+                 "ŷ_u = K̂ × (guard + middle + exit share), in every anchored candidate (A6s and A6+a rerun; keys an_khat); (2) own-traffic "
+                 "check over a 4-period window: a member contributes if it expects ≥ 300 circuits through u over the window; the check "
+                 "acts only if ≥ 3 members contribute, on their seat-weighted median ratio (< 0.9); the probe check is decided by the median "
+                 "over the probe readers; u is hot if either fires; r_u uses the median probe reading and the seat-weighted median ratio; (3) "
+                 "extra candidate A6s−own = A6s without the own-traffic check, on the full quick-check set; own-traffic false-positive rate "
+                 "for A6s = honest relay-periods in which the check fires while the relay's true mean utilisation over the window is < 0.9, "
+                 "÷ honest relay-periods in which it was evaluated (≥ 3 contributors), measurement phase only (after the 6-h warm-up), "
+                 "static σ = 0.67 and aligned switching runs (also reported ÷ all honest relay-periods); (4) common absolute recovery for "
+                 "every scheme: minutes until the smoothed (1-min) old-metric excess falls below 5 % and stays below it to the end of the run, "
+                 "else 'never'; the headline recovery number and the recovery target (green ≤ 20 min in every seed, amber ≤ 45); R-rel and "
+                 "R-abs reported alongside; (6) campaign sensitivity for FINAL only (3 seeds; static σ = 0.67 and drop): reference period 60 s "
+                 "(6 rounds, window 6) with k = 3 (8 × 60/150 = 3.2, rounded: probe traffic per unit time 0.94× unchanged); recovery, static "
+                 "excess and agreement cost (×2.5 per unit time); not used for selection. The symmetric step limit e^{±0.25} is kept everywhere.",
+    "select5": "Selection (amendment 5, replaces Step 2): candidates A6s−own, A6s, A6+a, A5u. Exclude any candidate whose common absolute "
+               "recovery exceeds 20 min or never happens in any seed. Exclude A6s if its own-traffic false-positive rate exceeds 1 %. Among "
+               "the rest: most green targets (6 targets: static, tail, switching, recovery (common absolute), overhead, worst attack); ties by "
+               "static joint excess, then recovery time. If A6s and A6s−own have the same greens and are within 0.2 pp static and 3 min "
+               "recovery, choose A6s−own. If none recovers within 20 min in every seed: the one with the shortest worst-seed recovery among "
+               "those within 1 pp of FlashFlow (24 h) statically; if none, DELAY-ONLY.",
     "C": "Step 3 campaign for FINAL on the central curve, report seeds: 10 seeds F1 (σ ∈ {0, 0.25, 0.5, 0.67}), F2 (switching; drop with "
          "per-minute series, recovery both metrics and both definitions), F5 (static σ = 0.67, switching, drop; vs FlashFlow and Tor; "
          "paired), F4 (persistent, bait-and-switch, extreme β = 0.2 and 0.3), F6; 5 seeds F7, F8 (n ∈ {5, 20} and MirageFlow + favour "
@@ -256,6 +295,108 @@ def qc(jobs):
     txt = ["# QUICK CHECK (tuning seeds 1000–1002; central curve)\n", f"Rules: {RULES4['QC']}\n\nSelection: {RULES4['select4']}\n",
            md_table(df), "\n## Attacks (worst one scores the attack target)\n", md_table(adf), "\n## Own-traffic check, false positives (A6s)\n",
            md_table(fp), f"\nSelection: {why}.\n", f"**PROCEED WITH: {best}**\n"]
+    report("QUICK_CHECK", txt)
+
+
+def fp_rate(os_):
+    a = [o.get("anch_ots") for o in os_ if o.get("anch_ots")]
+    if not a or "win_evals" not in a[0]:
+        return np.nan, np.nan, "–"
+    ev = sum(x.get("win_evals", 0) for x in a); fp = sum(x.get("win_fp", 0) for x in a)
+    fire = sum(x.get("win_fire", 0) for x in a); allp = sum(x.get("win_relay_periods", 0) for x in a)
+    r = 100 * fp / ev if ev else 0.0
+    return r, 100 * fp / max(allp, 1), (f"{r:.2f} % of {ev} evaluated honest relay-periods ({fp} false, {fire} fired); "
+                                        f"{100 * fp / max(allp, 1):.3f} % of all {allp} honest relay-periods")
+
+
+def qc2(jobs):
+    """Quick check after the amendment: all six versions on the full test set (anchored candidates with K̂ and the window)."""
+    V = VERS()
+    g = []
+    for nm, ov in V:
+        tests = QC_TESTS if nm in FULL else ["σ=0.67", "switch", "drop", "passive"] + ATT_TESTS + ["passive_single"]
+        g += [(("QC", nm, t), cfg(ov, t, sd)) for t in tests for sd in TUNE]
+    g += [(("P0b", k, c), T.base_std(k, c, sd)) for k in ("flashflow", "ff1h") for c in ("σ=0.67", "switch", "drop") for sd in TUNE]
+    res = run(g, jobs)
+    ffs = T.bsum(res.get(("P0b", "flashflow", "σ=0.67"), []), "σ=0.67")
+    ff1 = T.bsum(res.get(("P0b", "ff1h", "switch"), []), "switch")
+    ffd = res.get(("P0b", "flashflow", "drop"), [])
+    rows, att_rows, M = [], [], {}
+    for nm, ov in V:
+        R = {t: res.get(("QC", nm, t), []) for t in QC_TESTS + ["passive_single"]}
+        s = T.osum(R["σ=0.67"], "σ=0.67")
+        sw = T.osum(R["switch"], "switch")
+        d = R["drop"]
+        r = {"version": nm}
+        dj = s["excess_j"][0] - ffs["excess_j"][0]
+        r["static joint (%) vs FF24"] = f"{cell(s['excess_j'])} vs {ffs['excess_j'][0]:.2f} ({dj:+.2f} pp): {T.colour(dj, 0.3, 2.0)}"
+        t_, tf = s.get("overloaded h3-4", (np.nan,))[0], ffs.get("overloaded h3-4", (np.nan,))[0]
+        r["RTT > 25 s static (%)"] = f"{t_:.3f} vs {tf:.3f}: {'green' if t_ <= tf + 1e-9 else ('amber' if t_ <= 2 * tf + 1e-9 else 'red')}"
+        dd = sw["excess_j"][0] - ff1["excess_j"][0]
+        r["switching joint (%) vs FF hourly"] = f"{cell(sw['excess_j'])} vs {ff1['excess_j'][0]:.2f} ({dd:+.2f} pp): {'green' if dd < 0 else ('amber' if dd <= 1 else 'red')}"
+        c5 = [T.rec_c5(np.asarray(o["excess"], float), W6 + STEP) for o in d]
+        mx = max(c5) if c5 and all(np.isfinite(c5)) else np.nan
+        r["recovery, 5 %-absolute (min): worst seed [seeds]"] = (f"{mx:.1f} [{sum(np.isfinite(c5))}/{len(c5)}]: " if np.isfinite(mx) else
+                                                               f"never in {sum(~np.isfinite(c5))}/{len(c5)}: ") + (T.colour(mx, 20, 45) if np.isfinite(mx) else "red")
+        r["recovery R-rel / R-abs (old)"] = T.rec_both(d, W6 + STEP, "excess").split("; 5 %")[0]
+        oh, parts = T.overhead_pct(ov)
+        r["overhead (%)"] = f"{oh:.3f}: {T.colour(oh, 0.3, 0.6)}"
+        worst, wl = -1, ""
+        for t in ATT_TESTS:
+            rt, pk, txt = attack_ratio(R, t)
+            att_rows.append({"version": nm, "attack": ATT_LABEL[t], "shares": txt, "ratio to fair share": f"{rt:.2f}",
+                             "largest transient gain (10-min max ÷ fair)": f"{pk:.2f}" if np.isfinite(pk) else "–"})
+            if np.isfinite(rt) and rt > worst:
+                worst, wl = rt, ATT_LABEL[t]
+        r["worst attack (× fair share)"] = f"{worst:.2f} ({wl}): {T.colour(worst, 2.0, 3.0)}"
+        r["delay excess static (%)"] = cell(s.get("excess_d"))
+        sd_ = T.osum(d, "drop")
+        r["drop 30–60 joint / old (%)"] = f"{cell(sd_.get('excess_j'))} / {cell(sd_.get('excess'))}"
+        if nm in FULL:
+            lo = R.get("long12", [])
+            if lo:
+                r["12-h switching h9–12 joint (%)"] = cell(ms([100 * np.nanmean(o["excess_joint"][W6 + 9 * R1H:W6 + 12 * R1H]) for o in lo]))
+        if nm == "A6s":
+            fr, fra, ftxt = fp_rate(R["σ=0.67"] + R["switch"])
+            r["own-traffic FP (static + switching)"] = ftxt
+        rows.append(r)
+        M[nm] = dict(greens=sum(str(v).endswith(": green") for v in r.values()), j=s["excess_j"][0], rec=mx,
+                     rec_ok=bool(len(c5) > 0 and all(np.isfinite(c5)) and mx <= 20.0), dj=dj)
+    df = pd.DataFrame(rows).fillna("")
+    df["greens (of 6)"] = [M[r_["version"]]["greens"] for r_ in rows]
+    adf = pd.DataFrame(att_rows)
+    save("tab_quick_check", df); save("tab_quick_check_attacks", adf)
+    fp = pd.DataFrame([{"version": "A6s", "run": c, "own-traffic false positives (measurement phase)": fp_rate(res.get(("QC", "A6s", c), []))[2]}
+                       for c in ("σ=0.67", "switch", "σ=0")])
+    save("tab_quick_check_fp", fp)
+    ffc5 = T.rec_c5_cell(ffd, STEP)
+    # selection (amendment 5)
+    a6s_fp = fp_rate(res.get(("QC", "A6s", "σ=0.67"), []) + res.get(("QC", "A6s", "switch"), []))[0]
+    el = [n for n in CANDS if M[n]["rec_ok"] and not (n == "A6s" and (not np.isfinite(a6s_fp) or a6s_fp > 1.0))]
+    excl = {n: ("recovery" if not M[n]["rec_ok"] else "own-traffic FP > 1 %") for n in CANDS if n not in el}
+    if el:
+        best = sorted(el, key=lambda n: (-M[n]["greens"], M[n]["j"], M[n]["rec"]))[0]
+        why = f"eligible {el} (excluded: {excl}); most greens, then static joint, then recovery"
+        if best == "A6s" and "A6s−own" in el and M["A6s"]["greens"] == M["A6s−own"]["greens"] and \
+                abs(M["A6s"]["j"] - M["A6s−own"]["j"]) <= 0.2 and abs(M["A6s"]["rec"] - M["A6s−own"]["rec"]) <= 3:
+            best, why = "A6s−own", why + "; A6s and A6s−own tie within 0.2 pp and 3 min: the simpler A6s−own"
+    else:
+        near = [n for n in CANDS if M[n]["dj"] <= 1.0]
+        wr = {n: max([x for x in [T.rec_c5(np.asarray(o["excess"], float), W6 + STEP) for o in res.get(("QC", n, "drop"), [])]] or [np.inf])
+              for n in near}
+        wr = {n: (v if np.isfinite(v) else np.inf) for n, v in wr.items()}
+        if near and min(wr.values()) < np.inf:
+            best = min(near, key=lambda n: wr[n])
+            why = f"no candidate recovers within 20 min in every seed (excluded: {excl}); shortest worst-seed recovery within 1 pp of FlashFlow: {best}"
+        else:
+            best, why = "DELAY-ONLY", f"no candidate eligible (excluded: {excl}) and none within 1 pp of FlashFlow recovers"
+    spec = dict(V)[best]
+    set_state(final4=best, final4_spec=spec, final4_why=why, qc_greens={k: v["greens"] for k, v in M.items()}, a6s_fp_pct=a6s_fp)
+    txt = ["# QUICK CHECK (after the amendment; tuning seeds 1000–1002; central curve)\n", f"Rules: {RULES4['QC']}\n\n{RULES4['amendment']}\n\n"
+           f"Selection: {RULES4['select5']}\n", md_table(df), f"\nFlashFlow (24 h) 5 %-absolute recovery on the same seeds: {ffc5}.\n",
+           "\n## Attacks (the worst one scores the attack target)\n", md_table(adf), "\n## Own-traffic check, false positives (A6s)\n",
+           md_table(fp), f"\nSelection: {why}.\n", f"**PROCEED WITH: {best}**\n",
+           "\nThe first quick check (A6s and A6+a with the true total and a 1-period own-traffic check) is in QUICK_CHECK_V1.md; superseded.\n"]
     report("QUICK_CHECK", txt)
 
 
@@ -424,7 +565,7 @@ def select4(jobs=None):
     install()
     fo = final_ov()
     set_state(final=fo, final_label=st.get("final4"), final_why=f"Step 2: {st.get('final4_why')}", delay_only=do_ov(), final_is_delay_only=(fo == do_ov()))
-    msg = ["# SELECTION (final round, part 2)\n", f"Rule: {RULES4['select4']}\n", f"Quick-check greens: {st.get('qc_greens')}\n",
+    msg = ["# SELECTION (final round, part 2)\n", f"Rule: {RULES4['select5']}\n", f"Quick-check greens: {st.get('qc_greens')}\n",
            f"**FINAL = {st.get('final4')}** — {st.get('final4_why')}\n", f"`{fo}`\n", f"DELAY-ONLY = `{do_ov()}`\n",
            "\nEarlier selection (A4 + synchronised A5 cap; infeasible) is superseded; its Phase-B runs are kept as the fallback.\n"]
     open(os.path.join(OUT, "SELECTION.md"), "w").write("\n".join(msg) + "\n")
@@ -446,9 +587,18 @@ def c2(jobs):
     B.run_tags(["F4", "F7", "F8"], jobs)
 
 
+def rp60_ov():
+    return dict(final_ov(), ref_period=6, w=6, mom_k=3)
+
+
+def rp60_groups():
+    return [(("RP60", c), T.tcfg(rp60_ov(), c, sd)) for c in ("σ=0.67", "drop") for sd in S3]
+
+
 def c3(jobs):
     install()
     B.run_tags(["F3", "S", "F9", "F10"], jobs)
+    T.run(rp60_groups(), jobs)
 
 
 def creport(jobs):
@@ -473,7 +623,7 @@ def reduce_f4(path):
 
 
 F._reduce = reduce_f4
-ITEMS = {"rules": rules, "D0": d0, "QC": qc, "select4": select4, "C1": c1, "CK": ck, "C2": c2, "C3": c3, "report": creport}
+ITEMS = {"rules": rules, "D0": d0, "QC": qc, "QC2": qc2, "select4": select4, "C1": c1, "CK": ck, "C2": c2, "C3": c3, "report": creport}
 
 
 def main():

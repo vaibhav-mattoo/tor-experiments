@@ -204,6 +204,7 @@ def tcfg(ov, t, sd, curve="central", logs=None):
 def osum(os_, cond):
     r = R8.osum(os_, cond)
     if cond == "drop" and os_:
+        r["rec_c5"] = rec_c5_cell(os_, W6 + STEP)
         r["rec_o"] = rec_both(os_, W6 + STEP, "excess")
         r["rec_j"] = rec_both(os_, W6 + STEP, "excess_joint")
     return r
@@ -212,6 +213,7 @@ def osum(os_, cond):
 def bsum(os_, cond):
     r = R8.bsum(os_, cond)
     if cond == "drop" and os_:
+        r["rec_c5"] = rec_c5_cell(os_, STEP)
         r["rec_o"] = rec_both(os_, STEP, "excess")
         r["rec_j"] = rec_both(os_, STEP, "excess_joint")
     return r
@@ -429,14 +431,35 @@ def rec_abs(ex, step, pre_win=180, k=6, rel=1.5, add=0.02):
     return np.nan
 
 
+def rec_c5(ex, step, k=6, lvl=0.05):
+    """Common absolute recovery (amendment 4): minutes after the drop until the smoothed old-metric excess falls below 5 % and
+    stays below it for the rest of the run; nan = never."""
+    s = F.smooth(np.asarray(ex[step:], float), k)
+    ok = s < lvl
+    for i in range(len(ok)):
+        if ok[i:].all():
+            return i * k * 10 / 60
+    return np.nan
+
+
+def rec_c5_cell(os_, step):
+    rr = [rec_c5(np.asarray(o["excess"], float), step) for o in os_]
+    v = [x for x in rr if not np.isnan(x)]
+    if not rr:
+        return ""
+    return (f"{cell(ms(v))} [{len(v)}/{len(rr)}]" if len(v) == len(rr) else
+            f"never in {len(rr) - len(v)}/{len(rr)} seeds" + (f" ({cell(ms(v))} in the rest)" if v else ""))
+
+
 def rec_both(os_, step, fld):
-    """'R-rel x [n/m]; R-abs y [n/m]'."""
+    """'R-rel x [n/m]; R-abs y [n/m]' (+ the common absolute 5 % recovery on the old metric)."""
     out = []
     for fn in (lambda e: C.recovery(e, step), lambda e: rec_abs(e, step)):
         rr = [fn(np.asarray(o[fld], float)) for o in os_]
         v = [x for x in rr if not np.isnan(x)]
         out.append(f"{cell(ms(v)) if v else '–'} [{len(v)}/{len(rr)}]")
-    return f"R-rel {out[0]}; R-abs {out[1]}"
+    c5 = f"; 5 %-abs {rec_c5_cell(os_, step)}" if fld == "excess" else ""
+    return f"R-rel {out[0]}; R-abs {out[1]}{c5}"
 
 
 def drop_windows(os_, step):

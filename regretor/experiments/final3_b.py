@@ -208,6 +208,7 @@ def eff(S, conds, ref="final"):
                  "RTT > 25 s (%)": cell(s.get("overloaded h3-4"), 3), "p90 RTT (s)": cell(s.get("p90 h3-4"), 3),
                  "mean RTT (s)": cell(s.get("rtt_mean"), 3), "excess, delay (%)": cell(s.get("excess_d")), "excess, old (%)": cell(s.get("excess"))}
             if c == "drop":
+                r["recovery, 5 %-absolute old (min) [seeds] (headline)"] = s.get("rec_c5", "")
                 r["recovery joint / old (min) [seeds]"] = f"{s.get('rec_j', '')} / {s.get('rec_o', '')}"
             if k != ref and (ref, c) in S and S[(ref, c)]:
                 dd, p = r4.paired(S[(ref, c)].get("_seeds_j", {}), s.get("_seeds_j", {}))
@@ -548,7 +549,8 @@ def headline_table(S, res):
             ("Hourly capacity changes (joint)", lambda k: cell(S.get((k, "switch"), {}).get("excess_j"))),
             ("30–60 min after a drop, guards fixed (joint)", lambda k: cell(S.get((k, "drop"), {}).get("excess_j"))),
             ("30–60 min after a drop (old metric)", lambda k: cell(S.get((k, "drop"), {}).get("excess"))),
-            ("Recovery after the drop, old metric (min) [seeds]", lambda k: rec(S.get((k, "drop"), {}))),
+            ("Recovery after the drop: old-metric excess < 5 % for good (min) [seeds] (headline)", lambda k: S.get((k, "drop"), {}).get("rec_c5", "")),
+            ("Recovery after the drop, old metric, R-rel / R-abs (min) [seeds]", lambda k: rec(S.get((k, "drop"), {}))),
             ("Recovery after the drop, joint (min) [seeds]", lambda k: S.get((k, "drop"), {}).get("rec_j", "")),
             ("Attacker share, MirageFlow n=20", lambda k: cell(f8[k]) if k in f8 else "–")]
     return pd.DataFrame([{"": nm, **{lab: fn(k) for k, lab in cols}} for nm, fn in rows])
