@@ -7,5 +7,6 @@
   "Q4": "Final campaign for the Q1 version (+ the Q3 cap if adopted), report seeds 3000–3009 (5 seeds for F7/F8, 3 for F9). Baseline excess reused from cached runs (R1). Theory checks: the cap bound in every run with the cap (violating updates must be 0), the per-update movement bound |log(π̄_new/π̄)| ≤ θ_p (count updates over), the regret lemma with its terms. Theorem 6.4 and the drift lemma are no longer checked (reason recorded in DESIGN.md)."
  },
  "w_source": "results/data/r5/w_fit.json (Shadow file absent)",
- "d0": "ALL IDENTICAL (15 configs)"
+ "d0": "ALL IDENTICAL (15 configs)",
+ "q0": "blocked: shadow/results/w_fit.json does not exist (not in this repo or on any remote branch); Q1–Q4 use the r5 fit"
 }
