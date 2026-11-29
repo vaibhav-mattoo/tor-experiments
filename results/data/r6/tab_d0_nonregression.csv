@@ -1,0 +1,16 @@
+cache,scheme,committee_probe,aggregate,loss,latency,identical,adversary,leg_only
+cache_overnight,ours_c1,True,trimmed_mean,logutil,True,True,,
+cache_overnight,ours_c1,True,median,logutil,True,True,,
+cache_overnight,ours_c1,True,median,,False,True,,
+cache_overnight,ours_c1,True,trimmed_mean,logutil,False,True,,
+cache_fix,ours_c1,,,,False,True,,
+cache_fix,ours_a,,,,False,True,,
+cache_fix,sbws,,,,True,True,,
+cache_fix,ours_c1,,,,True,True,,
+cache_final,ours_a,,,,False,True,,
+cache_final,vanilla,,,,False,True,,
+cache_final,ours_a,,,,True,True,,
+cache_r5,flashflow,,,,,True,none,False
+cache_r5,sbws,,,,,True,none,False
+cache_r5,sbws,,,,,True,mirageflow,False
+cache_r5,ours_c1,,,,,True,none,False

@@ -1,0 +1,19 @@
+D0: 11 cached configs to re-run
+          cache  scheme committee_probe    aggregate    loss  latency  identical
+cache_overnight ours_c1            True trimmed_mean logutil     True       True
+cache_overnight ours_c1            True       median logutil     True       True
+cache_overnight ours_c1            True       median     NaN    False       True
+cache_overnight ours_c1            True trimmed_mean logutil    False       True
+      cache_fix ours_c1            None          NaN     NaN    False       True
+      cache_fix  ours_a            None          NaN     NaN    False       True
+      cache_fix    sbws            None          NaN     NaN     True       True
+      cache_fix ours_c1            None          NaN     NaN     True       True
+    cache_final  ours_a            None          NaN     NaN    False       True
+    cache_final vanilla            None          NaN     NaN    False       True
+    cache_final  ours_a            None          NaN     NaN     True       True
+   cache    scheme  adversary  leg_only  identical
+cache_r5 flashflow       none     False       True
+cache_r5      sbws       none     False       True
+cache_r5      sbws mirageflow     False       True
+cache_r5   ours_c1       none     False       True
+D0: ALL IDENTICAL
