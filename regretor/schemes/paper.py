@@ -346,6 +346,35 @@ class PaperRegreTor(Scheme):
                 self.an_grp = np.full(env.n, -1, np.int64)
                 self.an_grp[ia] = np.arange(len(ia)) // max(1, int(cn))
             self.an_favt = bool(adv_.get("favor_tests", False))
+            # ---- final-round opt-in (A6s, "anchored, simple"): the committee lowers ĉ when the MEDIAN over members that read u
+            # finds u hot by its probe check (reading > w(0.85)) or by its own-traffic check (share of the member's own carried
+            # bytes through u ÷ u's list share < an_ot_thr, skipped when the member's expected circuits to u < an_ot_min);
+            # ĉ ← min(ĉ, ŷ/r) with r = max(w⁻¹(median q̂), 0.85 / median ratio) clipped to [0.85, an_rmax]; retest at
+            # U(an_retest_lo, an_retest_hi) rounds after any lowering
+            self.an_simple = bool(pc.get("an_simple", False))
+            if self.an_simple:
+                self.an_ot_thr = float(pc.get("an_ot_thr", 0.9))
+                self.an_ot_min = float(pc.get("an_ot_min", 50.0))
+                self.an_rmax = float(pc.get("an_rmax", 5.0))
+                self.an_use_probe = bool(pc.get("an_probe_check", True))
+                self.an_use_ot = bool(pc.get("an_ot_check", True))
+                self.an_rt = (int(pc.get("an_retest_lo", 150)), int(pc.get("an_retest_hi", 210)))
+                for p in self.pools:
+                    p.ot_b = np.zeros((p.C, p.m)); p.ot_tot = np.zeros(p.C); p.ot_cnt = np.zeros(p.C)
+                self.an_frame = None
+                fn = int(adv_.get("frame_n", 0))
+                if fn:
+                    hon = np.flatnonzero(~env.A)
+                    self.an_frame = np.sort(rng_for(self.cfg["seed"], "adv", 27).choice(hon, min(fn, len(hon)), replace=False))
+                self.an_ots = dict(pairs=0, pairs_flag=0, pairs_flag_notover=0, relay_evals=0, relay_ot_hot=0, relay_ot_fp=0,
+                                   relay_hot=0, relay_hot_fp=0, relay_hot_honest=0)
+        # ---- final-round opt-in adversary "favor_members": the attacker identifies seated members with rate tpr per period and
+        # serves their probes (and their own client traffic) ahead of its queue
+        self.fm_on = self.cfg["adversary"]["kind"] == "favor_members"
+        if self.fm_on:
+            self.rng_fm = rng_for(self.cfg["seed"], "probe", 25)
+            for p in self.pools:
+                p.fm_id = self.rng_fm.random(p.C) < float(self.cfg["adversary"].get("tpr", 0.5))
         # ---- round-6 opt-in: capacity cap from staggered committee speed tests (absent: old behaviour, bit for bit)
         self.cap_mode = pc.get("cap_mode")
         if self.cap_mode == "speedtest":
@@ -360,6 +389,16 @@ class PaperRegreTor(Scheme):
             # cannot send more than its capacity in a test, and recognising the test does not help)
             self.st_infl = np.where(env.A, float(cn), 1.0) if cn else np.ones(env.n)
             self.cap_sync = bool(pc.get("cap_sync", False))
+            self.cap_underload = bool(pc.get("cap_underload", False))
+            if self.cap_underload:
+                # opt-in (A5u): unsynchronised staggered test under the relay's normal load: it reads the spare capacity of the
+                # relay's machine (co-resident MirageFlow cluster: the whole cluster's spare) plus the relay's own load
+                self.st_infl = np.ones(env.n)
+                self.cap_grp = None
+                if cn:
+                    ia = np.flatnonzero(env.A)
+                    self.cap_grp = np.full(env.n, -1, np.int64)
+                    self.cap_grp[ia] = np.arange(len(ia)) // max(1, int(cn))
             if self.cap_sync:
                 # opt-in (round 7): every relay is tested in the same randomly timed slot of each test period, so a co-resident
                 # cluster shares its machine during the test (MirageFlow gives no inflation); a relay that recognises the test
@@ -580,6 +619,13 @@ class PaperRegreTor(Scheme):
                 return np.where(A[x], np.where(skip, 0.0, qd[x] / (1.0 - fpr)), qd[x])
             qu = qa(u)
             qe = qa(e) if e is not None else None
+        elif self.adv_kind == "favor_members":
+            A = self.env.A
+            idn = p.fm_id[r] if r is not None else np.zeros(len(u), bool)
+            def qa(x):
+                return np.where(A[x] & idn, 0.0, qd[x])
+            qu = qa(u)
+            qe = qa(e) if e is not None else None
         elif self.pc.get("readings") == "self_report":
             # opt-in reference arm: the same learner fed each relay's self-reported queueing delay instead of a probe;
             # honest relays report the truth, an internal-buffer attacker the delay at its claimed utilisation
@@ -760,7 +806,7 @@ class PaperRegreTor(Scheme):
                 elif self.spare_mode:
                     X = np.where(np.isnan(X), np.nan, np.clip(self._spare_rho(p), 0.02, 1.0)[None, :])
                 elif self.anch:
-                    X = np.where(np.isnan(X), np.nan, np.clip(self._anch_rho(p, X), 0.02, 1.0)[None, :])
+                    X = np.where(np.isnan(X), np.nan, np.clip(self._anch_rho(p, X), 0.02, self.an_rmax if getattr(self, "an_simple", False) else 1.0)[None, :])
                 elif self.pathmin and pc.get("logdelay", False):
                     # opt-in loss "logdelay": no inversion; the loss is ln((q̂ + q0)/(q̄ + q0)), q0 = w(0)
                     X = np.where(np.isnan(X), np.nan, np.nan_to_num(X) * self.X_max + float(self.w_s[0]))
@@ -773,7 +819,8 @@ class PaperRegreTor(Scheme):
             if pc.get("logdelay", False) and pc.get("oracle_reading") is None and not self.spare_mode and not self.anch:
                 rho = p.cp_rho
             else:
-                rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
+                rho = np.clip(p.cp_rho, self.rho_floor, (self.an_rmax if getattr(self, "an_simple", False) else 1.0) if self.rho_over is None
+                              else float(self.pc.get("rho_over_cap", 4.0)))
             rbar = np.nansum(rho * p.ref[None, :], 1, keepdims=True) / np.maximum(
                 np.sum(np.where(np.isnan(rho), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
             L = np.log(rho / rbar)
@@ -897,6 +944,30 @@ class PaperRegreTor(Scheme):
                 if len(due):
                     self._anch_test(due, obs)
                     self.an_due[due] = -1
+        if self.fm_on and t > 0 and t % int(pc["ref_period"]) == 0:
+            for p in self.pools:
+                p.fm_id = self.rng_fm.random(p.C) < float(self.cfg["adversary"].get("tpr", 0.5))
+        if self.anch and self.an_simple:
+            fac = np.minimum(1.0, 1.0 / np.maximum(obs.rho, 1e-9))
+            g = m.guard
+            fg, fm_, fe = fac[g], fac[mids], fac[exits]
+            for p, v, u, others in ((self.mid, g, mids, np.minimum(fg, fe)), (self.ex, mids, exits, np.minimum(fg, fm_))):
+                r = p.row_of[v]
+                ok = r >= 0
+                ok[ok] &= p.cp_seats[r[ok]] > 0
+                if not ok.any():
+                    continue
+                f = np.minimum(others, fac[u])
+                if self.fm_on:
+                    fav = self.env.A[u] & ok
+                    fav[fav] &= p.fm_id[r[fav]]
+                    f = np.where(fav, others, f)
+                rr = r[ok]
+                p.ot_tot += np.bincount(rr, weights=f[ok], minlength=p.C)
+                p.ot_cnt += np.bincount(rr, minlength=p.C)
+                c = p.col_of[u]
+                k2 = ok & (c >= 0)
+                p.ot_b += np.bincount(r[k2] * p.m + c[k2], weights=f[k2], minlength=p.C * p.m).reshape(p.C, p.m)
         if self.cap_mode == "speedtest" and t > 0 and self.cap_sync:
             if t == self.st_next:
                 self.st_hist.append(np.log(self._speedtest(np.arange(self.env.n))))
@@ -907,7 +978,7 @@ class PaperRegreTor(Scheme):
         elif self.cap_mode == "speedtest" and t > 0:
             due = np.flatnonzero((t - self.st_off) % self.st_period == 0)    # staggered re-tests, once per period each
             if len(due):
-                self.st_meas[due] = self._speedtest(due)
+                self.st_meas[due] = self._speedtest_load(due, obs) if self.cap_underload else self._speedtest(due)
                 self._cap_weights()
         for p in self.pools:
             p.qd_sum += qd
@@ -1362,6 +1433,8 @@ class PaperRegreTor(Scheme):
         if self.anch:
             out["anch_tests"] = int(self.an_ntests)
             out["anch_hot"] = int(self.an_nhot)
+            if getattr(self, "an_simple", False):
+                out["anch_ots"] = dict(self.an_ots)
         return out
 
     def _group_pool(self, p, cnt):
@@ -1432,6 +1505,8 @@ class PaperRegreTor(Scheme):
     def _anch_rho(self, p, X):
         """ρ̂ = ŷ/ĉ for the pool's successors, after the hot-relay rule on the committee's median probe reading."""
         import warnings
+        if getattr(self, "an_simple", False):
+            return self._anch_simple(p, X)
         q = np.where(np.isnan(X), np.nan, X * self.X_max)
         rows = p.cp_seats > 0
         with warnings.catch_warnings():
@@ -1464,6 +1539,88 @@ class PaperRegreTor(Scheme):
             inv = np.clip(np.interp(np.nan_to_num(med), self.w_s, self.w_rho), 0.02, 1.0)
             rh = np.where(hot, np.maximum(rh, inv), rh)
         return rh
+
+    def _anch_simple(self, p, X):
+        """A6s: committee lowers ĉ when the median over the members that read u finds u hot by its probe check or its
+        own-traffic check; ρ̂ = ŷ/ĉ."""
+        import warnings
+        env = self.env
+        q = np.where(np.isnan(X), np.nan, X * self.X_max)
+        rows = (p.cp_seats > 0)
+        ref = np.maximum(p.ref, 1e-300)
+        tot = np.maximum(p.ot_tot, 1e-300)
+        ratio = (p.ot_b / tot[:, None]) / ref[None, :]
+        expn = p.ot_cnt[:, None] * p.ref[None, :]
+        elig = rows[:, None] & (expn >= self.an_ot_min) & (p.ot_cnt[:, None] > 0) & self.an_use_ot
+        probe_ok = rows[:, None] & np.isfinite(q) & self.an_use_probe
+        hp = probe_ok & (q > self.an_hot_q)
+        ho = elig & (ratio < self.an_ot_thr)
+        byz = rows & p.byz
+        if self.an_frame is not None and byz.any():
+            fr = np.isin(p.su, self.an_frame)
+            acc = env.A[p.su]
+            rb = byz[:, None]
+            tgt = rb & (fr | acc)[None, :]
+            probe_ok = probe_ok | tgt
+            elig = elig | tgt
+            q = np.where(rb & fr[None, :], self.X_max, np.where(rb & acc[None, :], 0.0, q))
+            ratio = np.where(rb & fr[None, :], 0.5, np.where(rb & acc[None, :], 1.0, ratio))
+            hp = np.where(rb & fr[None, :], True, np.where(rb & acc[None, :], False, hp))
+            ho = np.where(rb & fr[None, :], True, np.where(rb & acc[None, :], False, ho))
+        reader = probe_ok | elig
+        hot_m = (hp | ho) & reader
+        nread = reader.sum(0)
+        hot = (nread > 0) & (2 * hot_m.sum(0) >= nread)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            mq = np.nanmedian(np.where(probe_ok, q, np.nan), axis=0)
+            mr = np.nanmedian(np.where(elig, ratio, np.nan), axis=0)
+        r1 = np.where(np.isfinite(mq), np.interp(np.nan_to_num(mq), self.w_s, self.w_rho), 0.0)
+        r2 = np.where(np.isfinite(mr) & (mr > 0), 0.85 / np.where(np.isfinite(mr) & (mr > 0), mr, 1.0), 0.0)
+        ru = np.clip(np.maximum(r1, r2), 0.85, self.an_rmax)
+        yh = self._anch_yhat()
+        if hot.any():
+            u = p.su[hot]
+            new = np.minimum(self.an_c[u], yh[u] / ru[hot])
+            low = new < self.an_c[u] * (1 - 1e-9)
+            self.an_c[u] = new
+            ul = u[low]
+            nd = ul[self.an_due[ul] <= self._round]
+            if len(nd):
+                self.an_due[nd] = self._round + self.rng_an.integers(self.an_rt[0], self.an_rt[1] + 1, len(nd))
+            self.an_nhot += int(hot.sum())
+        # false-positive bookkeeping (honest relays; true mean utilisation over the period)
+        tr = p.rho_sum[p.su] / max(p.nr, 1)
+        hon = ~env.A[p.su]
+        hm = ~p.byz[:, None]
+        S = self.an_ots
+        e_h = elig & hm & hon[None, :]
+        S["pairs"] += int(e_h.sum())
+        S["pairs_flag"] += int((e_h & (ratio < self.an_ot_thr)).sum())
+        S["pairs_flag_notover"] += int((e_h & (ratio < self.an_ot_thr) & (tr < 0.9)[None, :]).sum())
+        ne = elig.sum(0)
+        ot_hot = (ne > 0) & (2 * (ho & elig).sum(0) >= ne)
+        S["relay_evals"] += int(((ne > 0) & hon).sum())
+        S["relay_ot_hot"] += int((ot_hot & hon).sum())
+        S["relay_ot_fp"] += int((ot_hot & hon & (tr < 0.9)).sum())
+        S["relay_hot_honest"] += int((hon & (nread > 0)).sum())
+        S["relay_hot"] += int((hot & hon).sum())
+        S["relay_hot_fp"] += int((hot & hon & (tr < 0.85)).sum())
+        p.ot_b[:] = 0.0; p.ot_tot[:] = 0.0; p.ot_cnt[:] = 0.0
+        return yh[p.su] / np.maximum(self.an_c[p.su], 1e-300)
+
+    def _speedtest_load(self, idx, obs):
+        c = np.asarray(obs.c, float)
+        y = obs.rho * c
+        sp = np.maximum(c - y, 0.0)
+        s = sp[idx].copy()
+        if self.cap_grp is not None:
+            g = self.cap_grp[idx]
+            k = g >= 0
+            if k.any():
+                ga = self.cap_grp >= 0
+                s[k] = np.bincount(self.cap_grp[ga], weights=sp[ga])[g[k]]
+        return (s + y[idx]) * np.exp(self.rng_st.normal(0.0, self.st_err, len(idx)))
 
     def _speedtest(self, idx):
         env = self.env

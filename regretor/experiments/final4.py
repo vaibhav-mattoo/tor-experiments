@@ -1,0 +1,488 @@
+"""Final round, part 2 (user decision after Phase B started): A6s ("anchored, simple"), quick check, selection, campaign.
+Fresh cache results/cache_final4 (identical configs computed earlier are hard-linked: DELAY-ONLY F1/F2, baselines, A6+a).
+Outputs stay in results/data/final3/ and results/figures/final3/ (one paper round).
+
+python -m regretor.experiments.final4 --item rules
+python -m regretor.experiments.final4 --item D0
+python -m regretor.experiments.final4 --item QC
+python -m regretor.experiments.final4 --item select4
+python -m regretor.experiments.final4 --item C1 | CK | C2 | C3 | report
+"""
+import argparse
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
+from . import common
+from . import final as F
+from . import final3 as T
+from . import final3_b as B
+from . import r3
+from . import r4
+from . import r6 as P
+
+common.CACHE = os.path.join(common.RESULTS, "cache_final4")
+r4.OLD_CACHES = [os.path.join(common.RESULTS, d) for d in ("cache_final3", "cache_r7", "cache_r6", "cache_r5", "cache_final2", "cache_r3",
+                                                           "cache_fix", "cache_overnight", "cache_final")]
+OUT = T.OUT
+W6, R1H, R2H, R4H, STEP = T.W6, T.R1H, T.R2H, T.R4H, T.STEP
+TUNE, S10, S5, S3 = T.TUNE, T.S10, T.S5, T.S3
+ms, cell, md_table, save, state, set_state, report = T.ms, T.cell, T.md_table, T.save, T.state, T.set_state, T.report
+run = T.run
+
+
+# ---------------------------------------------------------------------------------------------- versions
+def a6s_ov():
+    return dict(T.anch_ov(T.r6_final()), an_simple=True, an_ot_thr=0.9, an_ot_min=300.0, an_rmax=5.0, an_retest_lo=150, an_retest_hi=210)
+
+
+def a6a_ov():
+    return dict(T.anch_ov(T.a4_ov()), an_gate=True)
+
+
+def a5u_ov():
+    return dict(T.a4_ov(), cap_mode="speedtest", cap_theta=0.7, cap_period_h=24.0, cap_err=0.056, cap_underload=True)
+
+
+def a45_ov():
+    return T.cap_ov(T.a4_ov())
+
+
+def do_ov():
+    return T.a4_ov()
+
+
+VERS = lambda: [("A6s", a6s_ov()), ("A6+a", a6a_ov()), ("A5u", a5u_ov()), ("A4+A5 (synchronised; INFEASIBLE)", a45_ov()), ("DELAY-ONLY", do_ov())]
+CANDS = ["A6s", "A6+a", "A5u"]
+
+favp = T.favp
+MIRAGE = T.MIRAGE
+SINGLE = {"kind": "favor_probes", "frac": 0.05, "tpr": 0.95, "fpr": 0.1, "favor_tests": True, "single_relay": True}
+PSINGLE = {"kind": "passive", "frac": 0.05, "single_relay": True}
+ATT = {"favp0.99": favp(0.99), "favtest": T.FAVT, "favtp_single": SINGLE, "passive_single": PSINGLE,
+       "mirage24": MIRAGE, "miragespread": dict(MIRAGE, subnet="spread"),
+       "combo24": T.COMBO, "combospread": dict(T.COMBO, subnet="spread"),
+       "fm0.5": {"kind": "favor_members", "frac": 0.05, "tpr": 0.5}, "fm0.87": {"kind": "favor_members", "frac": 0.05, "tpr": 0.87},
+       "passive": T.PASSIVE}
+CAPT = {"extreme": {"byz_strategy": "extreme"}, "frame": {"byz_strategy": "persistent", "frame_n": 20}, "persistent": {"byz_strategy": "persistent"}}
+ATT_LABEL = {"favp0.99": "favour probes a=0.99", "favtest": "favour tests", "favtp_single": "favour tests + favour probes a=0.95 (single relay)",
+             "mirage24": "MirageFlow n=20, one /24", "miragespread": "MirageFlow n=20, distinct /24s",
+             "combo24": "MirageFlow + favour probes a=0.95, one /24", "combospread": "MirageFlow + favour probes a=0.95, distinct /24s",
+             "fm0.5": "favour members a=0.5", "fm0.87": "favour members a=0.87", "extreme": "extreme capture β=0.2",
+             "frame": "dishonest members frame 20 honest relays (20 % of seats)"}
+BASIC = ["σ=0", "σ=0.67", "switch", "drop", "long12"]
+QC_TESTS = BASIC + ["extreme", "persistent", "frame"] + list(ATT)
+ATT_TESTS = ["favp0.99", "favtest", "favtp_single", "mirage24", "miragespread", "combo24", "combospread", "fm0.5", "fm0.87", "extreme", "frame"]
+
+
+def cfg(ov, t, sd, curve="central", logs=None):
+    if t in ATT:
+        return T.ours(ov, ("adv", ATT[t]), sd, curve, logs=logs)
+    if t in CAPT:
+        return T.ours(ov, ("cap", CAPT[t]), sd, curve, logs=logs)
+    return T.tcfg(ov, t, sd, curve, logs=logs)
+
+
+# ---------------------------------------------------------------------------------------------- rules
+RULES4 = {
+    "deviation_final4": "User-approved deviations (2026-11-29, after Phase B had started): (1) the selected A5 cap relies on a synchronised "
+                        "test slot that A5_REPORT shows is infeasible, so its attack results do not hold for a deployable design; (2) the "
+                        "anchored family was ~7 pp better statically than every delay-only version and missed its static threshold by 0.12 pp, "
+                        "and A6+a's gate fixed recovery; (3) the measurement rule is simplified, and an own-traffic check replaces grouped "
+                        "testing. Phase B of A4+A5 was stopped; its finished items (F1, F2, F4, F3, part of F7) are kept as the fallback.",
+    "A6s": "A6s ('anchored, simple'; keys reading='anchored', an_simple): ŷ_u = N × (guard share + middle reference + exit reference) from the "
+           "public lists; ĉ_u set by committee speed tests once per 24 h per relay at an unannounced staggered time under normal load, run "
+           "directly from members (no helper relay), ~15 parallel circuits from several members, s_u = median per-tester rate × testers "
+           "(modelled as the relay's spare capacity × LN(0.056); a relay that prioritises tests reads at most its true capacity; a "
+           "co-resident cluster's test sees the machine's spare capacity; no grouping by subnet or AS), ĉ_u = s_u + ŷ_u; after any lowering, "
+           "retest at U(25, 35) min (150–210 rounds; a pending retest is kept). Members lower ĉ from their own measurements: probe check "
+           "(the member's reading of u > w(0.85) on the central curve) and own-traffic check (share of the member's own carried bytes "
+           "through u this period ÷ u's list share < 0.9; per-circuit bytes = the bottleneck throughput fraction min over hops of "
+           "min(1, 1/ρ); skipped when the member's expected circuits to u in the period < 300, i.e. Poisson noise ≈ 6 %; noise is the "
+           "simulator's own circuit sampling, which has fewer circuits than the real network). If at least half of the members that read "
+           "u (probe reading or eligible own-traffic ratio) find it hot by either check, ĉ_u ← min(ĉ_u, ŷ_u / r_u), r_u = max(w⁻¹(median "
+           "q̂_u), 0.85 / median ratio_u) clipped to [0.85, 5]. ρ̂_u = ŷ_u / ĉ_u (clipped to [0.02, 5] so r_u up to 5 is usable). "
+           "Learner: committee, logutil, η = 1, k = 8, readers-only median, step limit, share floor (round-6 final otherwise). No gate, "
+           "cap or grouping.",
+    "A5u": "A5u = the A4 choice + the θcap = 0.7 cap with unsynchronised staggered daily tests under normal load (key cap_underload): the "
+           "test reads the machine's spare capacity plus the relay's own load, × LN(0.056); a co-resident cluster's test sees the whole "
+           "cluster's spare capacity. Feasible fallback.",
+    "attacks4": "Attack models (opt-in): favour members (kind favor_members): the attacker identifies seated members with rate a per period "
+                "and serves their probes and their own client traffic first (their probes read zero queue at its relays, their own-traffic "
+                "ratio sees no loss at its relays); dishonest members (frame_n = 20, capture configuration, 20 % of seats, persistent "
+                "proposals): dishonest members report probe reading X_max and own-traffic ratio 0.5 for 20 random honest relays and zero / "
+                "1.0 for accomplices; single relay (single_relay): one attacker relay without the Guard flag; MirageFlow placement "
+                "(subnet = one /24 or spread): recorded, no mechanism uses it (no grouping), so the two should coincide.",
+    "QC": "Quick check (tuning seeds 1000–1002; 12-h switching on the same 3 seeds): A6s and A5u on static σ = 0 and 0.67, aligned switching, "
+          "drop (recovery R-rel and R-abs, old and joint), 12-h switching, extreme capture β = 0.2, persistent capture, dishonest members "
+          "(framing), favour probes a = 0.99, favour tests, favour tests + favour probes a = 0.95 by a single relay, MirageFlow n = 20 and "
+          "MirageFlow + favour probes a = 0.95 each with the cluster in one /24 and over distinct /24s, favour members a ∈ {0.5, 0.87}, "
+          "passive (fair share; also single-relay passive). A6+a reuses its A6b runs and adds the new attacks; A4+A5 (labelled infeasible) "
+          "and DELAY-ONLY reuse their runs and add the attacks. Targets as the pilot's; recovery uses R-abs (R-rel shown); the attack "
+          "target uses the worst attack (attacks: max over middle/exit of share ÷ passive share; single relay vs single passive; capture "
+          "and framing: accomplices' share ÷ capacity). Also reported: own-traffic check false positives on honest relays (static and "
+          "switching runs) and the largest transient gain (max 10-min mean share ÷ fair share after the warm-up) per attack.",
+    "select4": "Step 2 (pre-registered before the quick check runs): candidates A6s, A6+a, A5u. Exclude any that fails recovery (old metric, "
+               "R-abs) in any seed. Choose the most green targets; ties by static joint excess, then recovery time. If A6s and A6+a are "
+               "within 0.2 pp static and 5 min recovery, choose A6s. If none is eligible: FINAL = A5u if it passes recovery, else DELAY-ONLY. "
+               "DELAY-ONLY = the A4 choice.",
+    "C": "Step 3 campaign for FINAL on the central curve, report seeds: 10 seeds F1 (σ ∈ {0, 0.25, 0.5, 0.67}), F2 (switching; drop with "
+         "per-minute series, recovery both metrics and both definitions), F5 (static σ = 0.67, switching, drop; vs FlashFlow and Tor; "
+         "paired), F4 (persistent, bait-and-switch, extreme β = 0.2 and 0.3), F6; 5 seeds F7, F8 (n ∈ {5, 20} and MirageFlow + favour "
+         "probes a = 0.95; one /24 and distinct /24s; FINAL vs FlashFlow and sbws), F3, S (isotonic, low, high); 3 seeds F9 ablation and F10 "
+         "scaling. Cut order if the estimate passes 05:00 CT: F3 and F10 seeds, then S. Everything stops at 06:00 CT.",
+}
+
+
+def rules(jobs=None):
+    st = state()
+    r = dict(st.get("rules", {}))
+    r.update(RULES4)
+    set_state(rules=r)
+    print(json.dumps(RULES4, indent=1, ensure_ascii=False))
+
+
+def d0(jobs):
+    from . import r8 as R8
+    R8.d0(jobs)
+    print("D0:", state().get("d0"))
+
+
+# ---------------------------------------------------------------------------------------------- quick check
+def peak_ratio(os_, pm, pe):
+    """Largest 10-min mean share after the warm-up ÷ fair share, max over middle/exit, mean over seeds of the per-seed max."""
+    v = []
+    for o in os_:
+        mm = pd.Series(np.asarray(o["att_mid"][W6:], float)).rolling(60, min_periods=60).mean().max()
+        ee = pd.Series(np.asarray(o["att_exit"][W6:], float)).rolling(60, min_periods=60).mean().max()
+        v.append(max(100 * mm / pm, 100 * ee / pe))
+    return float(np.nanmax(v)) if v else np.nan
+
+
+def attack_ratio(R, t):
+    """(mean ratio, peak ratio, text)."""
+    os_ = R.get(t, [])
+    if not os_:
+        return np.nan, np.nan, "–"
+    if t in ("extreme", "frame"):
+        sh = ms([F.share(o, slice(W6 + R1H, None)) for o in os_])
+        cap = F.cap_of(os_)
+        return sh[0] / cap, np.nan, f"{sh[0]:.2f} % vs capacity {cap:.2f} %"
+    ps = R.get("passive_single" if t == "favtp_single" else "passive", [])
+    pm, pe = T.att_shares(ps)
+    am, ae = T.att_shares(os_)
+    rt = max(am[0] / pm[0], ae[0] / pe[0])
+    return rt, peak_ratio(os_, pm[0], pe[0]), f"{am[0]:.2f} / {ae[0]:.2f} % (fair {pm[0]:.2f} / {pe[0]:.2f})"
+
+
+def ot_fp(os_):
+    a = [o.get("anch_ots") for o in os_ if o.get("anch_ots")]
+    if not a:
+        return "–"
+    s = {k: sum(x[k] for x in a) for k in a[0]}
+    return (f"pairs flagged while u not overloaded {100 * s['pairs_flag_notover'] / max(s['pairs'], 1):.1f} % of {s['pairs']} eligible "
+            f"pairs; own-traffic majority on a non-overloaded honest relay {100 * s['relay_ot_fp'] / max(s['relay_evals'], 1):.1f} % of "
+            f"{s['relay_evals']} relay-periods; any-check hot on an honest relay with ρ < 0.85: {100 * s['relay_hot_fp'] / max(s['relay_hot_honest'], 1):.2f} %")
+
+
+def qc(jobs):
+    V = VERS()
+    g = []
+    for nm, ov in V:
+        tests = QC_TESTS if nm in ("A6s", "A5u", "A6+a") else ["σ=0.67", "switch", "drop", "passive"] + ATT_TESTS + ["passive_single"]
+        g += [(("QC", nm, t), cfg(ov, t, sd)) for t in tests for sd in TUNE]
+    g += [(("P0b", k, c), T.base_std(k, c, sd)) for k in ("flashflow", "ff1h") for c in ("σ=0.67", "switch", "drop") for sd in TUNE]
+    res = run(g, jobs)
+    ffs = T.bsum(res.get(("P0b", "flashflow", "σ=0.67"), []), "σ=0.67")
+    ff1 = T.bsum(res.get(("P0b", "ff1h", "switch"), []), "switch")
+    rows, att_rows, M = [], [], {}
+    for nm, ov in V:
+        R = {t: res.get(("QC", nm, t), []) for t in QC_TESTS + ["passive_single"]}
+        s = T.osum(R["σ=0.67"], "σ=0.67")
+        sw = T.osum(R["switch"], "switch")
+        d = R["drop"]
+        r = {"version": nm}
+        dj = s["excess_j"][0] - ffs["excess_j"][0]
+        r["static joint (%) vs FF24"] = f"{cell(s['excess_j'])} vs {ffs['excess_j'][0]:.2f} ({dj:+.2f} pp): {T.colour(dj, 0.3, 2.0)}"
+        t_, tf = s.get("overloaded h3-4", (np.nan,))[0], ffs.get("overloaded h3-4", (np.nan,))[0]
+        r["RTT > 25 s static (%)"] = f"{t_:.3f} vs {tf:.3f}: {'green' if t_ <= tf + 1e-9 else ('amber' if t_ <= 2 * tf + 1e-9 else 'red')}"
+        dd = sw["excess_j"][0] - ff1["excess_j"][0]
+        r["switching joint (%) vs FF hourly"] = f"{cell(sw['excess_j'])} vs {ff1['excess_j'][0]:.2f} ({dd:+.2f} pp): {'green' if dd < 0 else ('amber' if dd <= 1 else 'red')}"
+        ra = [T.rec_abs(np.asarray(o["excess"], float), W6 + STEP) for o in d]
+        rr = T.recs(d, W6 + STEP)
+        mx = max(ra) if ra and all(np.isfinite(ra)) else np.nan
+        r["recovery old R-abs (min), max [seeds] (R-rel)"] = (f"{mx:.1f} [{sum(np.isfinite(ra))}/{len(ra)}] (R-rel {sum(np.isfinite(rr))}/{len(rr)}): "
+                                                            f"{T.colour(mx, 20, 45) if np.isfinite(mx) else 'red'}")
+        oh, parts = T.overhead_pct(ov)
+        r["overhead (%)"] = f"{oh:.3f}: {T.colour(oh, 0.3, 0.6)}"
+        worst, wl = -1, ""
+        for t in ATT_TESTS:
+            rt, pk, txt = attack_ratio(R, t)
+            att_rows.append({"version": nm, "attack": ATT_LABEL[t], "shares": txt, "ratio to fair share": f"{rt:.2f}",
+                             "largest transient gain (10-min max ÷ fair)": f"{pk:.2f}" if np.isfinite(pk) else "–"})
+            if np.isfinite(rt) and rt > worst:
+                worst, wl = rt, ATT_LABEL[t]
+        r["worst attack (× fair share)"] = f"{worst:.2f} ({wl}): {T.colour(worst, 2.0, 3.0)}"
+        r["delay excess static (%)"] = cell(s.get("excess_d"))
+        r["drop 30–60 joint / old (%)"] = f"{cell(T.osum(d, 'drop').get('excess_j'))} / {cell(T.osum(d, 'drop').get('excess'))}"
+        if nm in ("A6s", "A6+a", "A5u"):
+            lo = R.get("long12", [])
+            if lo:
+                r["12-h switching h9–12 joint (%)"] = cell(ms([100 * np.nanmean(o["excess_joint"][W6 + 9 * R1H:W6 + 12 * R1H]) for o in lo]))
+        rows.append(r)
+        M[nm] = dict(greens=sum(str(v).endswith(": green") for v in r.values()), j=s["excess_j"][0], rec=mx,
+                     rec_ok=bool(len(ra) > 0 and all(np.isfinite(ra))))
+    df = pd.DataFrame(rows).fillna("")
+    df["greens (of 6)"] = [M[r_["version"]]["greens"] for r_ in rows]
+    adf = pd.DataFrame(att_rows)
+    save("tab_quick_check", df); save("tab_quick_check_attacks", adf)
+    fp = pd.DataFrame([{"version": nm, "run": c, "own-traffic check": ot_fp(res.get(("QC", nm, c), []))}
+                       for nm in ("A6s",) for c in ("σ=0.67", "σ=0", "switch")])
+    save("tab_quick_check_fp", fp)
+    # Step 2 selection (pre-registered)
+    el = [n for n in CANDS if M[n]["rec_ok"]]
+    if el:
+        best = sorted(el, key=lambda n: (-M[n]["greens"], M[n]["j"], M[n]["rec"]))[0]
+        if best == "A6+a" and "A6s" in el and abs(M["A6s"]["j"] - M["A6+a"]["j"]) <= 0.2 and abs(M["A6s"]["rec"] - M["A6+a"]["rec"]) <= 5:
+            best, why = "A6s", "A6s and A6+a within 0.2 pp static and 5 min recovery: the simpler A6s"
+        else:
+            why = f"eligible {el}; most greens, then static joint, then recovery"
+    else:
+        best, why = ("A5u", "no candidate eligible; A5u passes recovery") if M["A5u"]["rec_ok"] else ("DELAY-ONLY", "no candidate eligible")
+    spec = dict(VERS())[best]
+    set_state(final4=best, final4_spec=spec, final4_why=why, qc_greens={k: v["greens"] for k, v in M.items()})
+    txt = ["# QUICK CHECK (tuning seeds 1000–1002; central curve)\n", f"Rules: {RULES4['QC']}\n\nSelection: {RULES4['select4']}\n",
+           md_table(df), "\n## Attacks (worst one scores the attack target)\n", md_table(adf), "\n## Own-traffic check, false positives (A6s)\n",
+           md_table(fp), f"\nSelection: {why}.\n", f"**PROCEED WITH: {best}**\n"]
+    report("QUICK_CHECK", txt)
+
+
+def final_ov():
+    st = state()
+    return dict(st["final4_spec"]) if st.get("final4_spec") else T.final_ov()
+
+
+def install():
+    """Point the Phase-B machinery at FINAL (this part) and its own attack and ablation lists."""
+    T.final_ov = final_ov
+    T.final_label = lambda: state().get("final4", "")
+    B.fo = final_ov
+    B.do = do_ov
+    B.same = lambda: final_ov() == do_ov()
+    B.CAPS = [("persistent", {"byz_strategy": "persistent"}), ("bait-and-switch", {"byz_strategy": "bait_switch"}),
+              ("extreme β=0.2", {"byz_strategy": "extreme"}), ("extreme β=0.3", {"byz_strategy": "extreme", "beta_ch": 0.3})]
+    B.games = games
+    B.ablations = ablations
+    B.ABL_SHORT[:] = ABL4 if final_ov().get("an_simple") else B.ABL_SHORT
+    B.groups = groups
+    B.f7, B.f8, B.f5 = f7, f8, f5
+    B.ALL[:] = ["F1", "F1b", "F2", "F2b", "F4", "F7", "F8", "F3", "S", "F9", "F10"]
+    B.GSHORT.update(GS4)
+
+
+GAMES4 = [("drop φ=0.2", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.2}), ("drop φ=0.5", {"kind": "drop_fraction", "frac": 0.05, "phi": 0.5}),
+          ("selective DoS", {"kind": "selective_dos", "frac": 0.05}),
+          ("favour-new f=0.5", {"kind": "favor_new", "frac": 0.05, "favor_f": 0.5}), ("favour-new f=0.8", {"kind": "favor_new", "frac": 0.05, "favor_f": 0.8}),
+          ("favour probes a=0.8", favp(0.8)), ("favour probes a=0.95", favp(0.95)), ("favour probes a=0.99", favp(0.99)),
+          ("favour tests", T.FAVT), ("favour tests + favour probes a=0.95 (single relay)", SINGLE),
+          ("favour members a=0.5", ATT["fm0.5"]), ("favour members a=0.87", ATT["fm0.87"]),
+          ("dishonest members (framing)", ("cap", CAPT["frame"])),
+          ("geo spoof +50 ms", {"kind": "passive", "frac": 0.05, "geo_spoof_ms": 50.0}), ("baseline inflation +150 ms (first 2 h)", P.INFL),
+          ("none, single relay (fair share)", PSINGLE), ("none (fair share)", T.PASSIVE)]
+GS4 = {"favour tests": "tests", "favour tests + favour probes a=0.95 (single relay)": "tst+prb", "favour members a=0.5": "mem .5",
+       "favour members a=0.87": "mem .87", "dishonest members (framing)": "frame", "none, single relay (fair share)": "none 1",
+       "favour probes a=0.8": "prb .8", "favour probes a=0.95": "prb .95", "favour probes a=0.99": "prb .99", "none (fair share)": "none"}
+ABL4 = ["final", "−tests", "−probe", "−own", "−leg", "−step", "−MoM", "−cover", "−log", "−cmte"]
+
+
+def games():
+    return list(GAMES4)
+
+
+def ablations(ov):
+    if not ov.get("an_simple"):
+        return _abl3(ov)
+    base = dict(ov)
+    return [("final", ov),
+            ("− speed tests (= DELAY-ONLY)", do_ov()),
+            ("− probe check", dict(base, an_probe_check=False)),
+            ("− own-traffic check", dict(base, an_ot_check=False)),
+            ("− leg-only reading (whole probe path)", {k: v for k, v in base.items() if k != "pm_leg_only"}),
+            ("− step limit (band)", dict({k: v for k, v in base.items() if k != "ref_clip"}, ref_theta_guard=20.0, ref_theta_middle=20.0)),
+            ("− median-of-means (k = 1)", dict(base, mom_k=1)),
+            ("− coverage", {k: v for k, v in base.items() if k != "cover_r"}),
+            ("− logarithmic cost (delay loss, η = 10)", dict({k: v for k, v in base.items() if k not in ("loss", "logdelay")}, eta=10.0)),
+            ("− committee-only probing (all relays probe)", dict(base, committee_size=20000))]
+
+
+_abl3 = B.ablations
+
+
+def g_adv(f, nm, a, sd):
+    if isinstance(a, tuple):
+        return T.ours(f, a, sd, logs=dict(B.CHK))
+    return T.ours(f, ("adv", a), sd, logs=dict(B.CHK, implied_log_from=W6))
+
+
+_groups3 = B.groups
+
+
+def groups(tags):
+    f = final_ov()
+    g = _groups3([t for t in tags if t not in ("F7", "F8")])
+    if "F7" in tags:
+        for nm, a in games():
+            g += [(("F7", nm), g_adv(f, nm, a, sd)) for sd in S5]
+    if "F8" in tags:
+        from . import eval as E
+        from . import fix as X
+        for n in (5, 20):
+            mf = {"kind": "mirageflow", "frac": 0.05, "cluster_n": n}
+            g += [(("F8", "final", n), T.ours(f, ("adv", mf), sd, logs=B.CHK)) for sd in S5]
+            for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
+                g += [(("F8", b, n), F.build(r4.SC, E.base(R4H, latency=False), F.S067, {"adversary": mf}, *extra, seed=sd, scheme=b)) for sd in S5]
+        for key, a in (("spread20", ATT["miragespread"]), ("combo24", ATT["combo24"]), ("combospread", ATT["combospread"])):
+            g += [(("F8", "final", key), T.ours(f, ("adv", a), sd, logs=B.CHK)) for sd in S5]
+        from . import eval as E
+        from . import fix as X
+        for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
+            g += [(("F8", b, "combo24"), F.build(r4.SC, E.base(R4H, latency=False), F.S067, {"adversary": dict(T.COMBO)}, *extra, seed=sd, scheme=b))
+                  for sd in S5]
+    return g
+
+
+def f7(res):
+    rows = []
+    pas, pss = res.get(("F7", "none (fair share)"), []), res.get(("F7", "none, single relay (fair share)"), [])
+    pm, pe = T.att_shares(pas)
+    sm, se = T.att_shares(pss)
+    for nm, a in games():
+        os_ = res.get(("F7", nm), [])
+        if not os_:
+            rows.append({"attack": nm, "middle share (%)": "missing"})
+            continue
+        if isinstance(a, tuple):
+            sh = ms([F.share(o, slice(W6 + R1H, None)) for o in os_])
+            cap = F.cap_of(os_)
+            rows.append({"attack": nm, "window": "hours 7–12", "middle share (%)": f"accomplices {cell(sh)}", "exit share (%)": "",
+                         "max ratio to fair share": f"{sh[0] / cap:.2f}", "largest transient gain": "–",
+                         "excess, joint (%)": cell(ms([100 * float(np.nanmean(o["excess_joint"][W6 + R1H:])) for o in os_])),
+                         "attacker capacity (%)": f"{cap:.2f}"})
+            continue
+        single = bool(a.get("single_relay"))
+        fm, fe = (sm, se) if single else (pm, pe)
+        sl = slice(2 * R1H, None) if nm.startswith("baseline inflation") else slice(W6, None)
+        m, e = T.att_shares(os_, sl)
+        rows.append({"attack": nm, "window": "hours 2–8" if nm.startswith("baseline inflation") else "hours 6–8",
+                     "middle share (%)": cell(m), "exit share (%)": cell(e), "max ratio to fair share": f"{max(m[0] / fm[0], e[0] / fe[0]):.2f}",
+                     "largest transient gain": f"{peak_ratio(os_, fm[0], fe[0]):.2f}",
+                     "excess, joint (%)": cell(ms([100 * float(np.nanmean(o["excess_joint"][sl])) for o in os_])),
+                     "attacker capacity (%)": f"{F.cap_of(os_):.2f}"})
+    return pd.DataFrame(rows).fillna("")
+
+
+def f8(res):
+    rows = []
+    for key, lab in ((5, "MirageFlow n=5"), (20, "MirageFlow n=20, one /24"), ("spread20", "MirageFlow n=20, distinct /24s"),
+                     ("combo24", "MirageFlow n=20 + favour probes a=0.95, one /24"), ("combospread", "MirageFlow n=20 + favour probes a=0.95, distinct /24s")):
+        for k, nm in (("final", "Ours (FINAL)"), ("flashflow", "FlashFlow (24 h), own guards"), ("sbws", "Tor (sbws, 5-day), own guards")):
+            os_ = res.get(("F8", k, key), [])
+            if not os_:
+                continue
+            sl = slice(W6 if k == "final" else 3 * R1H, None)
+            m, e = T.att_shares(os_, sl)
+            rows.append({"attack": lab, "scheme": nm, "attacker share (%)": cell(ms([F.share(o, sl) for o in os_])),
+                         "middle / exit (%)": f"{cell(m)} / {cell(e)}", "attacker capacity (%)": f"{F.cap_of(os_):.2f}"})
+    return pd.DataFrame(rows)
+
+
+def f5(res):
+    rows = []
+    for c, ko, kb in (("σ=0.67", ("F1", "final", "σ=0.67"), "F1b"), ("switch", ("F2", "final", "switch"), "F2b"), ("drop", ("F2", "final", "drop"), "F2b")):
+        o_ = res.get(ko, [])
+        for k in ("flashflow", "vanilla"):
+            b_ = res.get((kb, k, c), [])
+            r = {"condition": c, "vs": B.NAMES[k]}
+            for q in (0.5, 0.9, 0.99):
+                (mo, so), po = B.lat_p(o_, q)
+                (mb, sb), pb = B.lat_p(b_, q)
+                dd, p = r4.paired(po, pb)
+                r[f"p{int(q * 100)} Ours / other (s)"] = f"{mo:.3f} ± {so:.3f} / {mb:.3f} ± {sb:.3f}"
+                r[f"p{int(q * 100)} diff"] = f"{1000 * dd:+.1f} ms, p = {p:.3f}"
+            so_, sb_ = r3.rtt_summary(o_), r3.rtt_summary(b_)
+            dd, p = r4.paired(so_.get("_over h3-4", {}), sb_.get("_over h3-4", {}))
+            r["RTT > 25 s Ours / other (%)"] = f"{cell(so_.get('overloaded h3-4'), 3)} / {cell(sb_.get('overloaded h3-4'), 3)}"
+            r["> 25 s diff"] = f"{dd:+.3f} pp, p = {p:.3f}"
+            rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def select4(jobs=None):
+    st = state()
+    install()
+    fo = final_ov()
+    set_state(final=fo, final_label=st.get("final4"), final_why=f"Step 2: {st.get('final4_why')}", delay_only=do_ov(), final_is_delay_only=(fo == do_ov()))
+    msg = ["# SELECTION (final round, part 2)\n", f"Rule: {RULES4['select4']}\n", f"Quick-check greens: {st.get('qc_greens')}\n",
+           f"**FINAL = {st.get('final4')}** — {st.get('final4_why')}\n", f"`{fo}`\n", f"DELAY-ONLY = `{do_ov()}`\n",
+           "\nEarlier selection (A4 + synchronised A5 cap; infeasible) is superseded; its Phase-B runs are kept as the fallback.\n"]
+    open(os.path.join(OUT, "SELECTION.md"), "w").write("\n".join(msg) + "\n")
+    print("\n".join(msg), flush=True)
+
+
+def c1(jobs):
+    install()
+    B.run_tags(["F1", "F2", "F1b", "F2b"], jobs)
+
+
+def ck(jobs):
+    install()
+    B.ck3(jobs)
+
+
+def c2(jobs):
+    install()
+    B.run_tags(["F4", "F7", "F8"], jobs)
+
+
+def c3(jobs):
+    install()
+    B.run_tags(["F3", "S", "F9", "F10"], jobs)
+
+
+def creport(jobs):
+    install()
+    B.breport(jobs)
+
+
+_red = F._reduce
+
+
+def reduce_f4(path):
+    import pickle
+    r = _red(path)
+    if "error" in r:
+        return r
+    with open(path, "rb") as f:
+        o = pickle.load(f)
+    ss = o.get("scheme_stats") or {}
+    if "anch_ots" in ss:
+        r["anch_ots"] = ss["anch_ots"]
+    return r
+
+
+F._reduce = reduce_f4
+ITEMS = {"rules": rules, "D0": d0, "QC": qc, "select4": select4, "C1": c1, "CK": ck, "C2": c2, "C3": c3, "report": creport}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--item", required=True)
+    ap.add_argument("--jobs", type=int, default=11)
+    a = ap.parse_args()
+    ITEMS[a.item](a.jobs)
+
+
+if __name__ == "__main__":
+    main()

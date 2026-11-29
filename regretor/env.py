@@ -49,6 +49,13 @@ class Env:
         A = np.zeros(len(df), bool)
         if adv["kind"] != "none" or adv["beta_ch"] > 0 or adv.get("ref_poison", 0) > 0:
             A = self._pick_set(df, cap_raw, adv["frac"], rng_adv)
+            if adv.get("single_relay"):
+                # opt-in (final round): the attacker is one relay, drawn from the picked set among relays with no Guard flag
+                cand = np.flatnonzero(A & ~df.guard.to_numpy(bool))
+                cand = cand if len(cand) else np.flatnonzero(A)
+                keep = int(rng_for(self.seed, "adv", 31).choice(cand))
+                A = np.zeros(len(df), bool)
+                A[keep] = True
         if adv["kind"] == "sybil" and adv["sybil_k"] > 1:
             df, cap_raw, A = self._split_sybils(df, cap_raw, A, adv["sybil_k"])
         self.df = df
