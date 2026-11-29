@@ -1,0 +1,4 @@
+version,recovery old (min) [seeds],recovery joint (min) [seeds],30–60 min old (%)
+A0: round-3 D6 + guard emulation,37.00 ± 1.39 [10/10],– [0/10],3.10 ± 0.21
+A1: + coverage r = 15,47.00 ± 0.67 [10/10],– [0/10],2.36 ± 0.02
+A2: + validity rule = final,46.50 ± 0.84 [10/10],– [0/10],2.36 ± 0.01

@@ -1,0 +1,12 @@
+scheme,"recovery, joint (min) [seeds]","recovery, old metric (min) [seeds]"
+Ours,– [0/10],46.50 ± 0.84 [10/10]
+FlashFlow,– [0/10],– [0/10]
+PeerFlow,30.25 ± 17.14 [8/10],23.00 ± 0.00 [9/10]
+"Tor (sbws, 5-day averaging)",23.00 ± 0.00 [6/10],23.00 ± 0.00 [6/10]
+CAR,67.00 [1/10],23.00 ± 0.00 [3/10]
+PredicTor,23.00 ± 0.00 [10/10],23.00 ± 0.00 [10/10]
+CLAPS,23.00 ± 0.00 [7/10],23.00 ± 0.00 [10/10]
+Tor (fixed weights),23.00 ± 0.00 [8/10],23.00 ± 0.00 [10/10]
+"FlashFlow, staggered every 1 h",– [0/10],– [0/10]
+"FlashFlow, staggered every 4 h",– [0/10],– [0/10]
+"FlashFlow, staggered every 24 h",– [0/10],– [0/10]
