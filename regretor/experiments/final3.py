@@ -374,7 +374,7 @@ def pilot(jobs):
     bdf = pd.DataFrame(brow)
     save("tab_pilot_baselines", bdf)
     best = df.sort_values("greens", ascending=False).iloc[0]
-    line = f"**Most greens: {best['version']} ({best['greens']} of 7).**"
+    top = df[df.greens == df.greens.max()].version.tolist(); line = f"**Most greens ({best['greens']} of 7): {', '.join(top)}.**"
     hdr = ["# PILOT REPORT (Phase 0; diagnostic only; tuning seeds 1000–1002, central curve, 654 relays)\n",
            f"Rule: {RULES['pilot']}\n", "Each cell: value vs reference, then the colour.\n", md_table(df), "\nBaselines (same seeds and curve):\n",
            md_table(bdf), "\n" + line + "\n"]
