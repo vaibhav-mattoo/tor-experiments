@@ -1,0 +1,22 @@
+D0: 11 cached configs to re-run
+          cache  scheme committee_probe    aggregate    loss  latency  identical
+cache_overnight ours_c1            True trimmed_mean logutil     True       True
+cache_overnight ours_c1            True       median logutil     True       True
+cache_overnight ours_c1            True       median     NaN    False       True
+cache_overnight ours_c1            True trimmed_mean logutil    False       True
+      cache_fix ours_c1            None          NaN     NaN    False       True
+      cache_fix  ours_a            None          NaN     NaN    False       True
+      cache_fix    sbws            None          NaN     NaN     True       True
+      cache_fix ours_c1            None          NaN     NaN     True       True
+    cache_final  ours_a            None          NaN     NaN    False       True
+    cache_final vanilla            None          NaN     NaN    False       True
+    cache_final  ours_a            None          NaN     NaN     True       True
+   cache    scheme  adversary   cap  identical
+cache_r6 flashflow       none False       True
+cache_r6      sbws       none False       True
+cache_r6   ours_c1       none  True       True
+cache_r6      sbws mirageflow False       True
+cache_r6   vanilla       none False       True
+cache_r6   ours_c1       none False       True
+D0: ALL IDENTICAL
+D0: ALL IDENTICAL (6 round-6 configs + the round-3 set)

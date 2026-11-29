@@ -42,5 +42,7 @@
   "η=0.5, k=8, logdelay": 5,
   "A5 cap θ=0.7 daily (on round-6 final)": 5,
   "A6 anchored (on round-6 final)": 5
- }
+ },
+ "r2_valid": true,
+ "r2_maxrel_central": 8.08e-05
 }
