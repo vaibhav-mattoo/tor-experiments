@@ -1,0 +1,10 @@
+quantity,value
+probe share of carried traffic (%),0.188
+"probes sent per member (KB/s), middle / exit position",304.0 / 308.0
+"probe traffic received per probed relay (KB/s), mean / max",9.52 / 135.2
+"proposal size, middle / exit position (KB)",37.4 / 12.2
+"agreement bytes per member per period, middle / exit (MB)",4.34 / 1.84
+agreement KB/s per member (both positions),41.2
+agreement latency (s) vs 150-s period,4.9
+"real network: probe bytes / client bytes per (guard member, middle relay) pair per period, median (members by seats)",0.024
+"same, smallest seat-decile members",2.780

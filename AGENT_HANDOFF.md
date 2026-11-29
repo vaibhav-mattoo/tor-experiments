@@ -1,5 +1,101 @@
 # Handoff: evaluation round for the location-aware load-balancing paper
 
+## FINAL SIMULATION ROUND (2026-11-28 evening): campaign complete, simulator results frozen
+
+Everything is in `results/data/final2/` and `results/figures/final2/`:
+- `FINAL_VERSION.md`: exact options.
+- `DESIGN.md`: the three-part design, every parameter and how it was chosen, and the delta to `main.tex`.
+- `PAPER_OUTLINE.md`: claims mapped to numbers, unsupported claims, limitations.
+- `CAMPAIGN_REPORT.md`: every F and A table.
+- `paper_tables.tex`: 82 macros, 15 tables.
+- 10 figures at 3.15 × 1.25 in, each with its CSV; the overlap check passes.
+
+Every rule was pre-registered in `choices.json` before its run. Commits were made per item and pushed to `vaibhav-mattoo/tor-experiments`, branch `paper-eval-v2`. `main.tex` is untouched.
+
+### Final version
+
+c-cp median + median-of-means (k = 8) + guard rule with hourly re-draws + readers-only median with coverage (r = 15) + validity rule.
+- Committee: 100 seats per position, B_c = 1000.
+- Update: θ_p = 0.25, logutil η = 1, ρ̂ floor 0.02.
+- Timing: lifetime probe timing.
+- Probes in the simulator at the real network's share.
+
+### Phase-1 rules
+
+| Item | Outcome |
+|---|---|
+| **P1** guard learner | **Failed** at σ = 0.67 (2.89 % joint vs FlashFlow 1.39 %). The fallback kept the current rule, the averaged middle reference, which with hourly re-draws has **no tail**. The capacity-proportional "oracle" was worse (5.1 %) because it lacks Tor's position balancing. |
+| **P2** coverage | **Neither r met both conditions** → fallback r = 15. It halves the starved relays (59 → 28) and cuts hours 9–12 excess from 10.1 to 7.8 %, but the drift remains. |
+| **P3** validity rule | **Passed** (adopted). No cost; at β = 0.3 the seeds with excess > 10 % fall from 3 to 0. |
+| **P4** η = 0.5 | **Not better** → kept η = 1 (η = 0.5: drop 6.3 %, 0/3 recovered). |
+
+### Ours vs FlashFlow, PeerFlow and Tor
+
+Report seeds 3000–3009 (gaming and MirageFlow 5 seeds, scaling 3).
+- "Joint" = excess over the optimum with guard, middle and exit loads all optimised; "old" = over the optimum given each scheme's guard load.
+- Guards: FlashFlow, PeerFlow and sbws use their own weights; Tor (fixed weights) uses consensus guards.
+- Ours is measured after the 6-h guard warm-up.
+
+| Metric | **Ours** | FlashFlow | PeerFlow | Tor (sbws, 5-day avg.) | Tor (fixed weights) |
+|---|---|---|---|---|---|
+| Static σ = 0, joint (%) | 1.39 ± 0.01 | 1.43 ± 0.02 | **1.10 ± 0.01** | 7.16 | 2.88 |
+| Static σ = 0.67, joint (%) | **1.42 ± 0.01** | 1.43 ± 0.02 | 4.37 ± 0.30 | 33.2 | 58.4 |
+| p90 RTT σ = 0.67 (s) | **0.362** | 0.386 | 0.42 | 61.6 | 62.9 |
+| RTT > 25 s σ = 0.67 (%) | **0.00** | 0.12 | 0.19 | 64.5 | 81.0 |
+| Static σ = 0.67, old (%) | **1.41** | 1.43 | 4.37 | 29.9 | 50.3 |
+| Hourly switching, joint / RTT > 25 s (%) | **5.0 / 8.1** | 9.2 / 11.4 | 33.6 / 41.3 | 78.1 / 86.1 | 72.7 / 81.5 |
+| 30–60 min after drop, joint / old (%) | **11.9 / 2.4** | 62.1 / 47.6 | 77.4 / 59.7 | 78.0 / 67.4 | 76.7 / 46.1 |
+| Recovery after drop (min) [seeds] | 46.8 [10/10] | never [0/10] | 23 [9/10] ¹ | 23 [6/10] ¹ | 23 [10/10] ¹ |
+| 12 h switching, hours 9–12, joint / old (%) | **13.7 / 6.8** | 56.7 / 47.4 | 56.0 / 47.1 | – | – |
+| MirageFlow n = 20, attacker share (%; cap. 4.9) | **4.9** | 50.5 | – | 46.2 | – |
+| Guard guessed @1000 circuits (%) | 3.60 | Tor's | Tor's | Tor's | 3.64 |
+| Probe / measurement load, real network | 0.19 % | scanner (not modelled) | reports | scanner | scanner |
+
+Notes:
+1. "Recovered" means within 1.5× the pre-drop level. These schemes start from a much higher level.
+
+**Ours only:**
+- Capture by β = 0.2 dishonest choosers: 10.4 (persistent) / 11.1 (bait-and-switch) / 10.7 % (extreme), against 9.94 % capacity. At β = 0.3: 11.2 %.
+- Theorem 6.4 is violated in 0/10 seeds everywhere; the drift lemma has no step violations.
+- Gaming:
+  - favour-new f = 0.2 / 0.5 / 0.8 gives 4.8 / 4.9 / 5.8 % (capacity 4.9);
+  - geo spoof +50 ms gives 6.2 %;
+  - dropping φ = 0.2 is punished (1.4 %);
+  - selective DoS gives 5.5 % middle, 0 % exit.
+- Scaling: 1.34 / 1.23 % joint static at 1,500 / 3,000 relays; drop recovered 3/3.
+- Agreement cost (analytic): about 41 KB/s per member, 4.9 s per 150-s period.
+
+### No-regret evidence (A1)
+
+1. **Equilibrium gap.** After the warm-up, Ψ − Ψ* is 0.09 % of |Ψ*| on a static network; utilisation CV 0.09.
+2. **Interval regret vs the best relay with ≥ 0.01 % of capacity.**
+   - About 0.21 per update static (middle) and 0.13 (exit).
+   - Under hourly switching it falls with the interval: 1.29 (1 h) → 1.04 (3 h) → 0.77 (12 h). It does not vanish, and it is about 2.5 under extreme capture.
+3. **So:** strong evidence of convergence near the optimum, but not of no-regret in the strict sense. A proof is open.
+
+### Every remaining weakness
+
+- **Geo spoofing:** 1.26× fair share at +50 ms.
+- **12-h drift under hourly capacity switching:** old metric 3.8 → 6.8 %; joint 5.8 → 13.7 %. Coverage halves the starved relays but does not remove the drift.
+- **After a capacity drop:**
+  - joint excess stays at 11.9 %, because guards stay on relays that lost capacity until rotation;
+  - recovery takes 47 min, slower than round 3's 23 min. The ablation shows coverage (38 min without) and median-of-means (52 min with k = 1) both slow it.
+- **The guard rule's good tail depends on guard rotation** (hourly re-draws in the emulation). Drawn once from a consensus-guard warm-up, it gave a 12 % tail (round 3). The learner failed.
+- **Probe volume can identify small committee members.** For the smallest seat-decile members, probes are 2.8× their client bytes per (member, relay) pair on the real network (median member 0.024).
+- **Probe cost.** k = 8 costs 0.19 % of real traffic. Without median-of-means (k = 1) static joint excess is lower (1.09 %), but favour-new at f = 0.8 is open.
+- **Strict no-regret is not shown** (above). `thm:probes` for median-of-means is empirical only.
+- **Extreme capture at β = 0.3:** honest-majority failures in 0.36 % of updates; the drift-lemma cumulative ratio reaches 1.28 (>1).
+- **PeerFlow beats Ours at σ ≤ 0.25 statically** (1.10 vs 1.39 %).
+- **Model limits:**
+  - the simulator is abstract, and FlashFlow is idealised (all relays re-measured every 24 h at once);
+  - agreement cost is analytic only;
+  - probe indistinguishability is untested (Shadow priority 1);
+  - k = 8 was a user decision over the pre-registered rule.
+
+### Confirmation
+
+**The simulation campaign is complete for the paper.** Phase 1 (P1–P4) and Phase 2 (F1–F10, A1–A4) have all run, and O1–O6 are delivered. Next steps are Shadow (the prompt is in `shadow/DELTA_AGENT_PROMPT_4.md` §7) and writing.
+
 ## Round-3 summary (2026-11-28 afternoon: D0–D7, G, W1–W3)
 
 ### What ran

@@ -469,7 +469,7 @@ def f_groups(jobs, items):
         for b in list(OWN_BASE) + list(CONS_BASE):
             g += base_cfgs("F2b", b, ["switch", "drop"], SEEDS)
     if "F3" in items:
-        g += [(("F3", "ours", "long12"), ours(ov, "long12", sd)) for sd in SEEDS]
+        g += [(("F3", "ours", "long12"), ours(ov, "long12", sd, logs=REG)) for sd in SEEDS]
         for b in ("flashflow", "peerflow"):
             g += ff_long("F3b", b, SEEDS)
     if "F4" in items:

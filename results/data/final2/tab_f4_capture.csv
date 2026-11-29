@@ -1,0 +1,6 @@
+strategy,accomplices' share (%),"excess, joint (%)","excess, old (%)",honest-majority failures (% of updates),drift-lemma step violations (seeds),max cumulative ratio,Thm 6.4 violated,lemma-corrected bound violated
+honest,9.95 ± 0.13,1.41 ± 0.01,1.41 ± 0.01,0.00,0/10,0.95,,
+persistent,10.40 ± 0.15,1.37 ± 0.02,1.35 ± 0.01,0.03,0/10,1.00,0/10,0/10
+bait-and-switch,11.14 ± 0.17,1.79 ± 0.06,1.78 ± 0.06,0.00,0/10,0.95,0/10,0/10
+extreme β=0.2 (unprojected),10.74 ± 0.20,1.88 ± 0.08,1.86 ± 0.08,0.03,0/10,1.00,0/10,0/10
+extreme β=0.3 (unprojected),11.17 ± 0.26,2.86 ± 0.24,2.84 ± 0.23,0.36,0/10,1.28,0/10,0/10

@@ -1,0 +1,4 @@
+running 10 / 734 configs
+  done 10/10  4.0 min
+figure overlap check: {'fig_efficiency': 0, 'fig_drop': 0, 'fig_long': 0, 'fig_capture': 0, 'fig_gaming': 0, 'fig_mirageflow': 0, 'fig_ablation': 0, 'fig_rtt_cdf': 0, 'fig_regret': 0, 'fig_eqgap': 0}
+wrote /home/vaibhav/optimal-locaware-loadbalancing/results/data/final2/paper_tables.tex: 82 macros, 15 tables

@@ -263,56 +263,92 @@ def regret_seq(o, pos):
     return [w[k] for w in wl if k in w]
 
 
+_CAP = {}
+
+
+def cap_share(o):
+    from ..env import Env
+    sd = o["cfg"]["seed"]
+    if sd not in _CAP:
+        e = Env(o["cfg"])
+        _CAP[sd] = e.c0 / e.c0.sum()
+    return _CAP[sd]
+
+
+def regrets(seq, L, keep=None):
+    """Per-update regret over consecutive intervals of L updates; keep = mask of relays eligible as the fixed comparator."""
+    out = []
+    for i in range(0, len(seq) - L + 1, L):
+        P = np.array([s[0] for s in seq[i:i + L]], float)
+        Ls = np.array([s[1] for s in seq[i:i + L]], float)
+        tot = Ls.sum(0)
+        best = tot.min() if keep is None else tot[keep].min()
+        out.append(float((np.sum(P * Ls) - best) / L))
+    return out
+
+
 def a1(res):
+    """Measurement phase only (after the 6-h warm-up). Switching = the 12-h runs of F3."""
     runs = {"static σ=0.67": res.get(("F1", "ours", "σ=0.67"), []), "static σ=0": res.get(("F1", "ours", "σ=0"), []),
-            "switching": res.get(("F2", "ours", "switch"), []), "drop": res.get(("F2", "ours", "drop"), []),
-            "extreme capture β=0.2": res.get(("F4", "extreme β=0.2"), [])}
+            "hourly switching (12 h)": res.get(("F3", "ours", "long12"), []), "drop": res.get(("F2", "ours", "drop"), []),
+            "extreme capture β=0.2 (6 h)": res.get(("F4", "extreme β=0.2"), [])}
     per_h = R1H // 15
+    w0 = W6 // 15
     rows, curves = [], []
     for nm, os_ in runs.items():
         for pos in ("mid", "exit"):
             for Lh in (1, 3, 12):
                 L = Lh * per_h
-                regs, cl = [], []
+                ra, rk, cl = [], [], []
                 for o in os_:
-                    seq = regret_seq(o, pos)
-                    if len(seq) >= L:
-                        regs += interval_regret(seq, L)
-                        if Lh == 1:
-                            cl += client_regret(seq, L, seed=o["cfg"]["seed"])
-                if regs:
-                    rows.append({"run": nm, "position": pos, "interval": f"{Lh} h", "intervals": len(regs),
-                                 "mean per-update regret": f"{np.mean(regs):.4f}", "max": f"{np.max(regs):.4f}",
-                                 "1,000 sampled clients, mean": f"{np.mean(cl):.4f}" if cl else ""})
+                    seq = regret_seq(o, pos)[w0:]
+                    if len(seq) < L:
+                        continue
+                    cs = cap_share(o)
+                    su = np.arange(len(cs)) if pos == "mid" else np.flatnonzero(r3.xe_mask(o))
+                    keep = cs[su] >= 1e-4
+                    ra += regrets(seq, L)
+                    rk += regrets(seq, L, keep)
+                    if Lh == 1:
+                        cl += client_regret(seq, L, seed=o["cfg"]["seed"])
+                if ra:
+                    rows.append({"run": nm, "position": "middle" if pos == "mid" else "exit", "interval": f"{Lh} h", "intervals": len(ra),
+                                 "per-update regret vs best relay": f"{np.mean(ra):.3f} (max {np.max(ra):.3f})",
+                                 "vs best relay with ≥ 0.01 % of capacity": f"{np.mean(rk):.3f} (max {np.max(rk):.3f})",
+                                 "1,000 sampled clients": f"{np.mean(cl):.3f}" if cl else ""})
     df = pd.DataFrame(rows)
     r4.save("tab_a1_regret", df)
-    # equilibrium gap
     gaps = []
     for nm, os_ in runs.items():
         if not os_ or "psi_real" not in os_[0]:
             continue
-        G = np.array([np.asarray(o["psi_real"]) - np.asarray(o["psi_star"]) for o in os_], float)
-        Ps = np.array([np.abs(np.asarray(o["psi_star"])) for o in os_], float)
-        gap = 100 * np.nanmean(G / Ps, axis=0)
-        sp = np.nanmean(np.array([np.asarray(o["util_spread"]) for o in os_], float), axis=0)
+        n = min(len(o["psi_real"]) for o in os_)
+        G = np.array([(np.asarray(o["psi_real"][:n]) - np.asarray(o["psi_star"][:n])) / np.abs(np.asarray(o["psi_star"][:n])) for o in os_], float)
+        gap = 100 * np.nanmean(G, axis=0)
+        sp = np.nanmean(np.array([np.asarray(o["util_spread"][:n]) for o in os_], float), axis=0)
         for t, (g, s_) in enumerate(zip(gap, sp)):
             curves.append({"run": nm, "window": t, "hours": (t + 1) * 15 / R1H, "gap_pct": g, "util_spread": s_})
-        g_ = {"run": nm, "gap h6–8 (% of |Ψ*|)": f"{np.nanmean(gap[W6 // 15:]):.3f}", "util spread h6–8 (CV)": f"{np.nanmean(sp[W6 // 15:]):.3f}"}
+        g_ = {"run": nm, "gap after warm-up (% of |Ψ*|)": f"{np.nanmean(gap[w0:]):.3f}", "utilisation spread (CV)": f"{np.nanmean(sp[w0:]):.3f}"}
         if nm == "drop":
             d0 = (W6 + STEP) // 15
-            fin = np.nanmean(gap[-12:])
+            pre = np.nanmean(gap[d0 - 6:d0])
+            fin = np.nanmean(gap[-8:])
             sm = pd.Series(gap).rolling(4, min_periods=1).mean().values
-            ok = np.abs(sm[d0:] - fin) <= 0.05 * max(abs(fin), 1e-9) + 1e-12
-            ti = next((i for i in range(len(ok)) if ok[i:].all()), None)
-            g_["time to within 5 % of final gap after drop (min)"] = f"{ti * 2.5:.1f}" if ti is not None else "not reached"
+            tgt = pre + 0.05 * abs(pre) + 1e-9
+            ti = next((i for i in range(len(sm) - d0) if (sm[d0 + i:] <= max(tgt, fin * 1.05)).all()), None)
+            g_["gap before drop / at end (%)"] = f"{pre:.3f} / {fin:.3f}"
+            g_["time to within 5 % of the final gap after the drop (min)"] = f"{ti * 2.5:.1f}" if ti is not None else "not reached"
         gaps.append(g_)
     gdf = pd.DataFrame(gaps).fillna("")
     r4.save("tab_a1_equilibrium_gap", gdf)
     r4.save("fig_eqgap", pd.DataFrame(curves))
-    add("A1 No-regret evidence: interval regret of each position's reference against the best fixed relay in hindsight (true losses)", df,
-        "Loss = ln(ρ_u/ρ̄) from the true window-average queueing delay (the members' loss without probe noise). Per-update regret in loss "
-        "units; the band limits the change to θ_p/η = 0.25 per update. Ours runs, 10 seeds.")
-    add("A1 Equilibrium gap Ψ − Ψ* (Ψ = Σ c(ρ ln ρ − ρ), Ψ* at the water-filling optimum given guard load) and utilisation spread", gdf)
+    add("A1 No-regret evidence (measurement phase after the 6-h warm-up)", df,
+        "Interval regret of each position's reference against the best fixed relay in hindsight, with true losses ln(ρ_u/ρ̄) from the true "
+        "window-average queueing delay; per update, in loss units (the band limits a change to 0.25 per update). The literal comparator is "
+        "usually a relay with ~0.001 % of capacity that stays under-used: its absolute traffic is negligible, so the second column restricts "
+        "the comparator to relays with at least 0.01 % of capacity. Sampled clients draw one relay per update from the reference. 10 seeds; "
+        "switching from the 12-h runs (F3).")
+    add("A1 Equilibrium gap Ψ − Ψ* (Ψ = Σ c(ρ ln ρ − ρ); Ψ* at the water-filling optimum given guard load) and utilisation spread", gdf)
     return df, gdf
 
 
@@ -355,24 +391,26 @@ def a3(res):
             members = np.flatnonzero(w > 0)
             pw = w[members] / w[members].sum()
             ratios, wts, small = [], [], []
-            thr = np.quantile(w[members], 0.1)
+            oo = np.argsort(w[members])
+            small_set = set(members[oo][np.cumsum(pw[oo]) <= 0.1].tolist())
             for v, pv in zip(members, pw):
                 client = load[v] * per * share[mask]
                 probe = k * qq[mask]
                 rr = probe / np.maximum(client, 1e-9)
                 med = float(np.median(rr))
                 ratios.append(med); wts.append(pv)
-                if w[v] <= thr:
+                if v in small_set:
                     small.append(med)
             ratios, wts = np.array(ratios), np.array(wts)
             o_ = np.argsort(ratios)
             cw = np.cumsum(wts[o_]) / wts.sum()
             rows.append({"seed": o["cfg"]["seed"], "pair": pos, "median ratio, members weighted by seats": float(ratios[o_][np.searchsorted(cw, 0.5)]),
                          "median ratio, smallest-decile members": float(np.median(small)) if small else np.nan})
+            
     d = pd.DataFrame(rows)
     if len(d):
         agg = d.groupby("pair").agg(**{"probe/client circuits per pair per period (median over members)": ("median ratio, members weighted by seats", "median"),
-                                      "smallest-decile members": ("median ratio, smallest-decile members", "median")}).reset_index()
+                                      "smallest seat-decile members": ("median ratio, smallest-decile members", "median")}).reset_index()
     else:
         agg = d
     r4.save("tab_a3_probe_volume", agg)
@@ -404,7 +442,7 @@ def a4():
             {"quantity": "proposal size, middle / exit position (KB)", "value": f"{S_mid / 1e3:.1f} / {S_exit / 1e3:.1f}"},
             {"quantity": "agreement bytes per member per period, middle / exit (MB)", "value": f"{per_mid / 1e6:.2f} / {per_exit / 1e6:.2f}"},
             {"quantity": "agreement KB/s per member (both positions)", "value": f"{(per_mid + per_exit) / 150 / 1e3:.1f}"},
-            {"quantity": "agreement latency (s) vs 150-s period", "value": f"{lat:.1f}"}]
+            {"quantity": "agreement latency (s) vs 150-s period", "value": f"{lat:.1f}"}] + real_ratio(k)
     df = pd.DataFrame(rows)
     r4.save("tab_a4_costs", df)
     add("A4 Analytic real-network costs (2026-10-02 consensus)", df,
@@ -413,6 +451,33 @@ def a4():
         "O(n²) messages per instance and n instances per position, O(n³) hash messages in total); 'interactive consistency' = every honest "
         "member ends with the same vector of n proposals and takes the median locally. Latency assumes three message delays of 200 ms and a "
         "1 MB/s member uplink.")
+
+
+def real_ratio(k):
+    """Real network: probe bytes / client bytes per (guard member v, middle u) pair per 2.5-min period. Client bytes = total
+    client traffic B (carried/3) × v's guard share × u's middle share × 150 s; probe bytes = k q(u) × 6 KB. Medians over u,
+    members weighted by seats (∝ guard weight); also the smallest seat-decile members."""
+    from ..torweights import position_weights
+    d = pd.read_csv(os.path.join(os.path.dirname(common.__file__), "..", "data", "network.csv"))
+    w = json.load(open(os.path.join(os.path.dirname(common.__file__), "..", "data", "consensus_bw_weights.json")))
+    cw = d.consweight.values.astype(float)
+    g, e = d.guard.values, d.exit.values
+    bww = {kk: w[kk] / 1e4 for kk in ["Wgg", "Wgd", "Wee", "Wed", "Wmg", "Wme", "Wmd"]}
+    bww["Wmm"] = 1.0
+    wg, wm, we, _ = position_weights(cw, g, e, bww)
+    pg, pm = wg * g / (wg * g).sum(), wm / wm.sum()
+    B = 0.5 * d.observed_bandwidth.values.astype(float).sum() / 3.0
+    q = np.minimum(1.0, np.maximum(1000.0 * pm, 0.002))
+    members = np.flatnonzero(pg > 0)
+    meds = np.array([np.median(k * q * 6e3 / np.maximum(B * pg[v] * pm * 150.0, 1e-9)) for v in members])
+    pw = pg[members] / pg[members].sum()
+    o = np.argsort(meds)
+    overall = float(meds[o][np.searchsorted(np.cumsum(pw[o]), 0.5)])
+    oo = np.argsort(pg[members])
+    small = meds[oo][np.cumsum(pw[oo]) <= 0.1]
+    return [{"quantity": "real network: probe bytes / client bytes per (guard member, middle relay) pair per period, median (members by seats)",
+             "value": f"{overall:.3f}"},
+            {"quantity": "same, smallest seat-decile members", "value": f"{float(np.median(small)):.3f}" if len(small) else "–"}]
 
 
 # ---------------------------------------------------------------------------------------------- figures
@@ -431,21 +496,45 @@ COL = {"ours": "#0047AB", "flashflow": "#009E73", "peerflow": "#CC79A7", "sbws":
 
 
 def overlaps(fig):
+    """Visible text that leaves the figure or overlaps other text: tick labels inside the view limits, axis labels,
+    legend texts and other texts, each object once."""
+    import matplotlib.transforms as mt
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
     W, H = fig.bbox.width, fig.bbox.height
-    texts = [t for t in fig.findobj(lambda a: hasattr(a, "get_text") and hasattr(a, "get_window_extent")) if getattr(a := t, "get_visible")() and t.get_text().strip()]
-    boxes = [(t.get_text(), t.get_window_extent(r)) for t in texts]
-    bad = [f"outside: {s!r}" for s, b in boxes if b.x0 < -1 or b.y0 < -1 or b.x1 > W + 1 or b.y1 > H + 1]
-    for i in range(len(boxes)):
-        for j in range(i + 1, len(boxes)):
-            a, b = boxes[i][1], boxes[j][1]
-            if a.x0 < b.x1 - 0.5 and b.x0 < a.x1 - 0.5 and a.y0 < b.y1 - 0.5 and b.y0 < a.y1 - 0.5:
-                bad.append(f"overlap: {boxes[i][0]!r} / {boxes[j][0]!r}")
+    objs = {}
+    for ax in fig.axes:
+        for axis, lim in ((ax.xaxis, ax.get_xlim()), (ax.yaxis, ax.get_ylim())):
+            lo, hi = min(lim), max(lim)
+            for tk in axis.get_major_ticks() + axis.get_minor_ticks():
+                loc = tk.get_loc()
+                if tk.label1.get_visible() and tk.label1.get_text().strip() and lo - 1e-12 <= loc <= hi + 1e-12:
+                    objs[id(tk.label1)] = tk.label1
+            objs[id(axis.label)] = axis.label
+        lg = ax.get_legend()
+        if lg is not None:
+            for t in lg.get_texts():
+                objs[id(t)] = t
+        for t in ax.texts:
+            objs[id(t)] = t
+    for t in fig.texts:
+        objs[id(t)] = t
+    boxes = [(t.get_text(), t.get_window_extent(r)) for t in objs.values() if t.get_visible() and t.get_text().strip()]
+    bad = [f"outside: {s_!r}" for s_, b in boxes if b.x0 < -1 or b.y0 < -1 or b.x1 > W + 1 or b.y1 > H + 1]
+    for a in range(len(boxes)):
+        for b_ in range(a + 1, len(boxes)):
+            x, y = boxes[a][1], boxes[b_][1]
+            if x.x0 < y.x1 - 0.5 and y.x0 < x.x1 - 0.5 and x.y0 < y.y1 - 0.5 and y.y0 < x.y1 - 0.5:
+                bad.append(f"overlap: {boxes[a][0]!r} / {boxes[b_][0]!r}")
     return bad
 
 
 def savefig(fig, name, df):
+    from matplotlib.ticker import NullFormatter
+    for ax in fig.axes:
+        for axis, sc in ((ax.xaxis, ax.get_xscale()), (ax.yaxis, ax.get_yscale())):
+            if sc == "log":
+                axis.set_minor_formatter(NullFormatter())
     os.makedirs(FIGD, exist_ok=True)
     df.to_csv(os.path.join(FIGD, name + ".csv"), index=False)
     fig.savefig(os.path.join(FIGD, name + ".pdf"))
@@ -584,13 +673,13 @@ def figures(res, S):
     rg = pd.read_csv(os.path.join(OUT, "tab_a1_regret.csv")) if os.path.exists(os.path.join(OUT, "tab_a1_regret.csv")) else pd.DataFrame()
     rows = []
     if len(rg):
-        for j, (nm, g) in enumerate(rg[rg.position == "mid"].groupby("run", sort=False)):
+        for j, (nm, g) in enumerate(rg[rg.position == "middle"].groupby("run", sort=False)):
             x = [int(s.split()[0]) for s in g.interval]
-            y = g["mean per-update regret"].astype(float).values
+            y = g["vs best relay with ≥ 0.01 % of capacity"].str.split(" ").str[0].astype(float).values
             ax.plot(x, y, marker="o", ms=2, label=nm, lw=0.9)
             rows += [{"run": nm, "interval_h": a, "regret": b} for a, b in zip(x, y)]
         ax.set_xscale("log"); ax.set_xticks([1, 3, 12]); ax.set_xticklabels(["1 h", "3 h", "12 h"])
-    ax.set_xlabel("interval"); ax.set_ylabel("per-update regret")
+    ax.set_xlabel("interval"); ax.set_ylabel("regret per update")
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.0, fontsize=4.5)
     issues["fig_regret"] = savefig(fig, "fig_regret", pd.DataFrame(rows))
     # 10 equilibrium gap over time (drop run)
@@ -598,13 +687,13 @@ def figures(res, S):
     eg = pd.read_csv(os.path.join(OUT, "fig_eqgap.csv")) if os.path.exists(os.path.join(OUT, "fig_eqgap.csv")) else pd.DataFrame()
     rows = []
     if len(eg):
-        for nm in ("static σ=0.67", "drop", "switching"):
+        for nm in ("static σ=0.67", "drop", "hourly switching (12 h)"):
             g = eg[eg.run == nm]
             if len(g):
                 ax.plot(g.hours - 6, pd.Series(g.gap_pct.values).rolling(4, min_periods=1).mean(), label=nm, lw=0.9)
                 rows += g.to_dict("records")
         ax.axvline(STEP * 10 / 3600, color="k", lw=0.4, ls=":")
-        ax.set_xlim(-6, 2)
+        ax.set_xlim(-1, 2)
     ax.set_xlabel("hours after the warm-up"); ax.set_ylabel("Ψ − Ψ* (% of |Ψ*|)")
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5), handlelength=1.0)
     issues["fig_eqgap"] = savefig(fig, "fig_eqgap", pd.DataFrame(rows))
@@ -647,7 +736,10 @@ def tex_tables():
             for c in cols:
                 if c in key_cols:
                     continue
-                m, h = PT.parse_cell(r[c]) if isinstance(r[c], str) else (float(r[c]) if r[c] != "" else np.nan, np.nan)
+                try:
+                    m, h = PT.parse_cell(r[c]) if isinstance(r[c], str) else (float(r[c]) if r[c] != "" else np.nan, np.nan)
+                except (ValueError, TypeError):
+                    continue
                 if isinstance(m, float) and not np.isnan(m):
                     nm = "Fin" + PT.mname(tag) + rk + PT.mname(c)[:30]
                     if nm in PT.MACROS:
