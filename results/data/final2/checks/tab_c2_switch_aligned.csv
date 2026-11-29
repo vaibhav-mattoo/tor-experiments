@@ -1,0 +1,9 @@
+scheme,guards,old window: joint / old (%),aligned: joint (%),aligned: old metric (%)
+Ours,own (learned),5.00 ± 0.68 / 3.16 ± 0.32,5.52 ± 0.77,3.73 ± 0.35
+FlashFlow,own,9.21 ± 0.66 / 8.55 ± 0.64,23.80 ± 1.75,21.61 ± 1.74
+PeerFlow,own,33.61 ± 2.31 / 30.16 ± 1.85,58.65 ± 3.79,49.01 ± 2.37
+"Tor (sbws, 5-day averaging)",own,78.08 ± 4.19 / 66.23 ± 3.81,98.80 ± 7.01,79.92 ± 4.40
+CAR,consensus,42.66 ± 14.22 / 32.59 ± 14.07,44.66 ± 17.87,29.11 ± 16.86
+PredicTor,consensus,52.42 ± 5.09 / 41.52 ± 3.45,73.73 ± 7.00,54.89 ± 2.42
+CLAPS,consensus,73.15 ± 7.94 / 52.90 ± 4.93,92.02 ± 11.13,58.07 ± 5.18
+Tor (fixed weights),consensus,72.74 ± 9.02 / 60.07 ± 6.52,88.74 ± 10.18,68.03 ± 5.05
