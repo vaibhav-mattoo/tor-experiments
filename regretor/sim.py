@@ -67,6 +67,15 @@ class Sim:
             self.over_cnt = np.zeros(self.env.n)
             self.y_late = np.zeros(self.env.n)
             self.n_late = 0
+        # opt-in metric (round 7): total queueing delay D = Σ_u y_u·w(ρ_u) on the simulator's curve (w extended linearly above
+        # ρ = 1 with its last slope; the backlog wait is not part of D — it shows in the RTT tails) against
+        # D* = Σ_u y*_u·w(y*_u/c_u) at the joint optimum y*. With w strictly increasing, the marginal delay
+        # w(ρ) + ρ w'(ρ) depends on ρ only, so the KKT conditions are the quadratic problem's (equal ρ within each position):
+        # the joint water-fill is also the delay optimum (validated against a cvxpy epigraph LP, r8 R2).
+        self.delay = bool(cfg["metrics"].get("delay_opt", False)) and self.joint
+        if self.delay:
+            self.D = np.full(self.T, np.nan)
+            self.Dstar = np.full(self.T, np.nan)
         self.state_hook = None  # optional callable(dict) invoked every round (theory checks)  # e.g. Byzantine client floods, filled by schemes/adversary
 
     def _msgs(self, t):
@@ -87,6 +96,16 @@ class Sim:
         self._rr = f(env.lat, env.lon, env.lat, env.lon).astype(np.float32)
         self._cr = f(env.cl_lat, env.cl_lon, env.lat, env.lon).astype(np.float32)
         self._rd = f(env.lat, env.lon, env.dest_lat, env.dest_lon).astype(np.float32)
+
+    def w_of(self, rho, c, ext=False):
+        """Queueing delay at utilisation rho without backlog (the curve the simulator uses); ext: linear above ρ = 1."""
+        if self.qmodel is None:
+            return queue_delay_s(rho, np.zeros_like(c), c, self.base_s, self.env.delta, self.rho_cap)
+        wr, ws = self.qmodel
+        w = np.interp(np.minimum(rho, 1.0), wr, ws)
+        if ext:
+            w = w + np.maximum(rho - 1.0, 0.0) * (ws[-1] - ws[-2]) / (wr[-1] - wr[-2])
+        return w
 
     def latency(self, m, g, mid, ex, qdelay):
         env = self.env
@@ -166,6 +185,10 @@ class Sim:
                 from .waterfill import joint_optimum
                 Fj, self._jx, _ = joint_optimum(c, env.bg, float(N), env.guard, env.exit, x0=self._jx)
                 self.Fjoint[t] = Fj
+                if self.delay:
+                    ys = env.bg + self._jx[0] + self._jx[1] + self._jx[2]
+                    self.D[t] = float(np.sum(y * self.w_of(rho, c, ext=True)))
+                    self.Dstar[t] = float(np.sum(ys * self.w_of(ys / c, c, ext=True)))
                 if t >= self.over_from:
                     self.over_cnt += rho > 1.0
                     self.y_late += y
@@ -230,6 +253,9 @@ class Sim:
             out["excess_joint"] = out["F"] / self.Fjoint - 1
             out["over_frac_late"] = self.over_cnt / max(self.n_late, 1)
             out["y_late"] = self.y_late / max(self.n_late, 1)
+            if self.delay:
+                out["D"], out["Dstar"] = self.D, self.Dstar
+                out["excess_delay"] = self.D / self.Dstar - 1
         out["runtime_s"] = time.time() - t0
         out["n_relays"] = n
         out["A"] = env.A

@@ -307,6 +307,17 @@ class PaperRegreTor(Scheme):
                 p.pm_min = np.full((self.pm_H, p.C, p.m), np.inf, np.float32)
                 p.pm_cnt = np.zeros((self.pm_H, p.C, p.m), np.int16)
             self.mid.pm_exit = np.full((self.mid.C, self.mid.m), -1, np.int64)
+        # ---- round-7 opt-in (EXPLORATORY): spare-capacity reading. Once per reference period, in a synchronised random round,
+        # the members send bursts to every relay; the measured spare rate is s = max(c − y, 0) (a relay that recognises the
+        # bursts gives them its whole link: s = c, never more); ρ̂ = ŷ/(s + ŷ) with ŷ the expected load from the public guard
+        # weights and references (background traffic is not known to members).
+        self.spare_mode = pc.get("reading") == "spare"
+        if self.spare_mode:
+            self.sp_per = max(1, int(pc["ref_period"]))
+            self.rng_sp = rng_for(self.cfg["seed"], "probe", 21)
+            self.sp_slot = int(self.rng_sp.integers(0, self.sp_per))
+            self.sp_s = getattr(env, "c", env.c0).copy()
+            self.sp_N = 0.0
         # ---- round-6 opt-in: capacity cap from staggered committee speed tests (absent: old behaviour, bit for bit)
         self.cap_mode = pc.get("cap_mode")
         if self.cap_mode == "speedtest":
@@ -320,7 +331,18 @@ class PaperRegreTor(Scheme):
             # MirageFlow: a co-resident cluster gives the tested relay the whole shared link; no other lever (a relay
             # cannot send more than its capacity in a test, and recognising the test does not help)
             self.st_infl = np.where(env.A, float(cn), 1.0) if cn else np.ones(env.n)
+            self.cap_sync = bool(pc.get("cap_sync", False))
+            if self.cap_sync:
+                # opt-in (round 7): every relay is tested in the same randomly timed slot of each test period, so a co-resident
+                # cluster shares its machine during the test (MirageFlow gives no inflation); a relay that recognises the test
+                # still cannot exceed its true capacity. The cap uses exp(mean log) of the last cap_avg_n tests.
+                self.st_infl = np.ones(env.n)
+                self.st_period = max(1, int(pc.get("cap_period_rounds", self.st_period)))
+                self.st_hist = []
+                self.st_next = int(self.rng_st.integers(0, self.st_period)) + self.st_period
             self.st_meas = self._speedtest(np.arange(env.n))
+            if self.cap_sync:
+                self.st_hist.append(np.log(self.st_meas))
             self.st_bww = None
             self._cap_weights()
             self.cap_viol = {p.name: [0, 0, 0.0] for p in self.pools}     # updates with a violation, updates, max ratio
@@ -698,13 +720,30 @@ class PaperRegreTor(Scheme):
                     p.cp_res = np.full((C, mm), np.nan)
                 p.cp_res = np.where(np.isnan(X), p.cp_res, X * self.X_max)
             if self.mom_k is not None:
-                if self.pathmin:
+                orc = pc.get("oracle_reading")                      # round-7 opt-in diagnostics (R3 oracle ladder)
+                if orc == "rho":
+                    # (a) the learner is fed the relay's exact mean utilisation over the window (members that read it)
+                    v_ = p.rho_sum[p.su] / max(p.nr, 1)
+                    X = np.where(np.isnan(X), np.nan, np.clip(v_, 0.02, 1.0)[None, :])
+                elif orc == "qdelay":
+                    # (b) the exact (noise-free) mean queueing delay over the window, through w⁻¹
+                    v_ = p.qd_sum[p.su] / max(p.nr, 1)
+                    X = np.where(np.isnan(X), np.nan, np.clip(np.interp(v_, self.w_s, self.w_rho), 0.02, 1.0)[None, :])
+                elif self.spare_mode:
+                    X = np.where(np.isnan(X), np.nan, np.clip(self._spare_rho(p), 0.02, 1.0)[None, :])
+                elif self.pathmin and pc.get("logdelay", False):
+                    # opt-in loss "logdelay": no inversion; the loss is ln((q̂ + q0)/(q̄ + q0)), q0 = w(0)
+                    X = np.where(np.isnan(X), np.nan, np.nan_to_num(X) * self.X_max + float(self.w_s[0]))
+                elif self.pathmin:
                     off = float(self.w_s[0]) if self.pc.get("pm_offset", False) else 0.0   # opt-in: add back the low-load floor w(0)
                     X = np.where(np.isnan(X), np.nan, np.clip(np.interp(np.nan_to_num(X) * self.X_max + off, self.w_s, self.w_rho), 0.02, 1.0))
                 else:
                     X = np.where(np.isnan(X), np.nan, self._rho_hat(np.nan_to_num(X) * self.X_max))
             p.cp_rho = np.where(np.isnan(X), p.cp_rho, X)
-            rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
+            if pc.get("logdelay", False) and pc.get("oracle_reading") is None and not self.spare_mode:
+                rho = p.cp_rho
+            else:
+                rho = np.clip(p.cp_rho, self.rho_floor, 1.0 if self.rho_over is None else float(self.pc.get("rho_over_cap", 4.0)))
             rbar = np.nansum(rho * p.ref[None, :], 1, keepdims=True) / np.maximum(
                 np.sum(np.where(np.isnan(rho), 0.0, p.ref[None, :]), 1, keepdims=True), 1e-300)
             L = np.log(rho / rbar)
@@ -809,7 +848,23 @@ class PaperRegreTor(Scheme):
     def observe(self, t, obs, m, mids, exits):
         pc = self.pc
         qd = obs.qdelay
-        if self.cap_mode == "speedtest" and t > 0:
+        if self.spare_mode and t % self.sp_per == self.sp_slot:
+            y_ = obs.rho * obs.c
+            s_ = np.maximum(obs.c - y_, 0.0)
+            if self.adv_kind == "favor_probes":
+                rec_ = self.env.A & (self.rng_sp.random(self.env.n) < float(self.cfg["adversary"].get("tpr", 0.8)))
+                s_ = np.where(rec_, obs.c, s_)
+            self.sp_s, self.sp_N = s_, float(m.N)
+        if self.spare_mode and t % self.sp_per == self.sp_per - 1:
+            self.sp_slot = int(self.rng_sp.integers(0, self.sp_per))
+        if self.cap_mode == "speedtest" and t > 0 and self.cap_sync:
+            if t == self.st_next:
+                self.st_hist.append(np.log(self._speedtest(np.arange(self.env.n))))
+                del self.st_hist[:-max(1, int(pc.get("cap_avg_n", 1)))]
+                self.st_meas = np.exp(np.mean(self.st_hist, axis=0))
+                self._cap_weights()
+                self.st_next = (t // self.st_period + 1) * self.st_period + int(self.rng_st.integers(0, self.st_period))
+        elif self.cap_mode == "speedtest" and t > 0:
             due = np.flatnonzero((t - self.st_off) % self.st_period == 0)    # staggered re-tests, once per period each
             if len(due):
                 self.st_meas[due] = self._speedtest(due)
@@ -1293,6 +1348,16 @@ class PaperRegreTor(Scheme):
         return out
 
     # ---------------------------------------------------------------- round-5 reading (opt-in)
+    def _spare_rho(self, p):
+        env = self.env
+        gw = self.gw if self.gw is not None else env.wg
+        g = gw / max(gw.sum(), 1e-300)
+        mid = self._mid_ref_full()
+        ex = np.zeros(env.n); ex[self.ex.su] = self.ex.ref
+        yh = self.sp_N * (g + mid + ex)
+        rh = yh / np.maximum(self.sp_s + yh, 1e-300)
+        return rh[p.su]
+
     def _speedtest(self, idx):
         env = self.env
         c = getattr(env, "c", env.c0)[idx]
