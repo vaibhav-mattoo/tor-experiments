@@ -9,7 +9,7 @@
  },
  "w_source": "results/data/r5/w_fit.json (Shadow file absent)",
  "d0": "ALL IDENTICAL (15 configs)",
- "q0": "blocked: shadow/results/w_fit.json does not exist (not in this repo or on any remote branch); Q1–Q4 use the r5 fit",
+ "q0": "done",
  "q1_adopt": true,
  "q1_detail": {
   "leg_joint": 3.1154527328908443,
@@ -45,5 +45,12 @@
    false
   ]
  },
- "w_source_q0": "shadow/results/w_fit.json (arrived 2026-11-29)"
+ "w_source_q0": "shadow/results/w_fit.json (arrived 2026-11-29)",
+ "q0_use_shadow": true,
+ "q0_delta_pp": {
+  "static joint": 4.3662626917163525,
+  "static old": 4.317690245807171,
+  "drop joint": 1.8143234252929688,
+  "drop old": 0.9074820280075073
+ }
 }

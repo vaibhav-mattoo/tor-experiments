@@ -1,0 +1,2996 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 816, in <module>
+    main()
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 812, in main
+    {"D0": d0, "Q0": q0, "Q0F": lambda j: q4_run(j, tags=("F1", "F1lat", "F2", "F2b")), "Q1": q1, "Q2": q2, "Q3": q3, "Q4run": q4_run, "Q4report": q4_report}[a.item](a.jobs)
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 510, in q4_report
+    res = run(q4_groups(), jobs)
+              ^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 432, in q4_groups
+    return _q4_groups()
+           ^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 436, in _q4_groups
+    ov = final_ov()
+         ^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 97, in final_ov
+    ov = q1_ov()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 85, in q1_ov
+    return leg_ov() if st["q1_adopt"] else spec_ov()
+           ^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 78, in leg_ov
+    return dict(spec_ov(), pm_leg_only=True)
+                ^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 74, in spec_ov
+    return P.chosen_ov()
+           ^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 94, in final_ov
+    st = state()
+         ^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/r7.py", line 51, in state
+    return json.load(open(STATE)) if os.path.exists(STATE) else {}
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded
