@@ -101,3 +101,41 @@ Targets (attack targets are scored in the campaign report from F7/F8):
 - recovery old, max over seeds: 8.0 min [10/10]: green
 - overhead: 0.268 % (probes 0.188, tests 0.069, agreement 0.0104): green
 
+
+## CHECKPOINT 3 — FINAL headline on report seeds 3000–3009 (95 % CIs), scored on the pilot targets
+
+FINAL = `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 1.0, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True, 'reading': 'anchored', 'pm_E': 6, 'pm_leg_only': True, 'an_hot_q': 0.0158815, 'an_simple': True, 'an_ot_thr': 0.9, 'an_ot_min': 300.0, 'an_rmax': 5.0, 'an_retest_lo': 150, 'an_retest_hi': 210, 'an_khat': True, 'an_ot_win': 4, 'an_ot_minc': 3, 'an_fp_from': 2160, 'an_ot_check': False}`
+
+| scheme | condition | excess, joint (%) | RTT > 25 s (%) | p90 RTT (s) | mean RTT (s) | excess, delay (%) | excess, old (%) | recovery, 5 %-absolute old (min) [seeds] (headline) | recovery joint / old (min) [seeds] | FINAL − scheme, joint |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ours (FINAL) | σ=0.67 | 1.88 ± 0.02 | 0.002 ± 0.004 | 0.283 ± 0.000 | 0.183 ± 0.001 | 7.04 ± 0.17 | 1.88 ± 0.02 |  |  |  |
+| Ours (FINAL) | switch | 11.96 ± 1.13 | 7.769 ± 1.746 | 6.410 ± 9.076 | 2.862 ± 0.569 | 85.70 ± 22.39 | 9.90 ± 0.80 |  |  |  |
+| Ours (FINAL) | drop | 11.95 ± 0.18 | 27.807 ± 0.394 | 30.481 ± 0.000 | 9.863 ± 0.139 | 255.02 ± 3.60 | 2.04 ± 0.04 | 18.80 ± 0.66 [10/10] | R-rel – [0/10]; R-abs – [0/10] / R-rel 31.30 ± 0.90 [10/10]; R-abs 23.20 ± 0.45 [10/10]; 5 %-abs 18.80 ± 0.66 [10/10] |  |
+| Ours (DELAY-ONLY) | σ=0.67 | 9.16 ± 0.15 | 0.001 ± 0.001 | 0.314 ± 0.004 | 0.222 ± 0.004 | 41.92 ± 1.64 | 9.08 ± 0.14 |  |  | -7.28 pp, p = 0.000 |
+| Ours (DELAY-ONLY) | switch | 16.23 ± 1.03 | 8.547 ± 1.591 | 11.139 ± 10.253 | 3.148 ± 0.500 | 107.92 ± 21.37 | 13.89 ± 0.96 |  |  | -4.27 pp, p = 0.000 |
+| Ours (DELAY-ONLY) | drop | 14.65 ± 0.30 | 33.943 ± 2.238 | 37.071 ± 1.869 | 15.954 ± 1.178 | 307.78 ± 5.69 | 3.61 ± 0.17 | 23.20 ± 1.25 [10/10] | R-rel 36.00 [1/10]; R-abs 36.00 [1/10] / R-rel 8.00 ± 0.00 [10/10]; R-abs 8.00 ± 0.00 [10/10]; 5 %-abs 23.20 ± 1.25 [10/10] | -2.70 pp, p = 0.000 |
+| FlashFlow (24 h, all at once) | σ=0.67 | 1.43 ± 0.02 | 0.116 ± 0.108 | 0.293 ± 0.000 | 0.229 ± 0.031 | 12.19 ± 0.35 | 1.43 ± 0.02 |  |  | +0.45 pp, p = 0.000 |
+| FlashFlow (24 h, all at once) | switch | 23.80 ± 1.75 | 31.817 ± 1.909 | 30.481 ± 0.000 | 11.366 ± 0.748 | 360.56 ± 27.14 | 21.61 ± 1.74 |  |  | -11.84 pp, p = 0.000 |
+| FlashFlow (24 h, all at once) | drop | 62.10 ± 0.89 | 57.689 ± 0.305 | 59.471 ± 0.000 | 22.668 ± 0.165 | 1187.92 ± 15.62 | 47.56 ± 0.48 | never in 10/10 seeds | R-rel – [0/10]; R-abs – [0/10] / R-rel – [0/10]; R-abs – [0/10]; 5 %-abs never in 10/10 seeds | -50.15 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | σ=0.67 | 1.40 ± 0.02 | 0.072 ± 0.066 | 0.293 ± 0.000 | 0.219 ± 0.024 | 11.48 ± 0.47 | 1.40 ± 0.02 |  |  | +0.49 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | switch | 20.68 ± 1.43 | 26.579 ± 1.397 | 30.481 ± 0.000 | 9.343 ± 0.514 | 318.18 ± 27.02 | 18.54 ± 1.33 |  |  | -8.71 pp, p = 0.000 |
+| FlashFlow (hourly, staggered) | drop | 48.86 ± 1.36 | 34.154 ± 0.321 | 30.481 ± 0.000 | 17.906 ± 0.501 | 938.31 ± 25.53 | 35.51 ± 1.39 | 137.50 ± 38.61 [10/10] | R-rel – [0/10]; R-abs – [0/10] / R-rel – [0/10]; R-abs – [0/10]; 5 %-abs 137.50 ± 38.61 [10/10] | -36.91 pp, p = 0.000 |
+| PeerFlow | σ=0.67 | 4.37 ± 0.30 | 0.189 ± 0.144 | 0.299 ± 0.004 | 0.274 ± 0.052 | 20.96 ± 1.09 | 4.37 ± 0.30 |  |  | -2.48 pp, p = 0.000 |
+| PeerFlow | switch | 67.25 ± 5.60 | 69.630 ± 1.387 | 59.471 ± 0.000 | 30.719 ± 0.825 | 1248.98 ± 140.60 | 49.97 ± 2.47 |  |  | -55.29 pp, p = 0.000 |
+| PeerFlow | drop | 91.26 ± 8.92 | 75.848 ± 1.683 | 59.471 ± 0.000 | 34.006 ± 1.082 | 1618.09 ± 138.56 | 58.57 ± 1.66 | never in 10/10 seeds | R-rel 46.25 ± 73.99 [4/10]; R-abs 46.25 ± 73.99 [4/10] / R-rel 35.00 ± 27.15 [10/10]; R-abs 35.00 ± 27.15 [10/10]; 5 %-abs never in 10/10 seeds | -79.31 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | σ=0.67 | 33.19 ± 2.68 | 64.429 ± 2.346 | 59.471 ± 0.000 | 26.772 ± 1.332 | 714.07 ± 67.52 | 29.95 ± 1.90 |  |  | -31.30 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | switch | 82.51 ± 7.33 | 78.165 ± 1.171 | 59.471 ± 0.000 | 36.538 ± 0.984 | 1550.76 ± 178.12 | 63.49 ± 4.38 |  |  | -70.55 pp, p = 0.000 |
+| Tor (sbws, 5-day averaging) | drop | 62.48 ± 7.56 | 84.706 ± 1.231 | 86.967 ± 7.049 | 51.124 ± 1.490 | 1124.69 ± 120.17 | 34.75 ± 2.67 | never in 10/10 seeds | R-rel 53.00 ± 36.48 [10/10]; R-abs 53.00 ± 36.48 [10/10] / R-rel 23.00 ± 0.00 [10/10]; R-abs 23.00 ± 0.00 [10/10]; 5 %-abs never in 10/10 seeds | -50.54 pp, p = 0.000 |
+| Tor (fixed weights) | σ=0.67 | 58.38 ± 5.37 | 80.991 ± 1.749 | 60.330 ± 1.079 | 38.964 ± 1.524 | 1327.34 ± 128.88 | 50.32 ± 4.30 |  |  | -56.50 pp, p = 0.000 |
+| Tor (fixed weights) | switch | 88.74 ± 10.18 | 80.078 ± 1.835 | 59.897 ± 0.642 | 38.333 ± 1.561 | 1721.80 ± 251.76 | 68.03 ± 5.05 |  |  | -76.78 pp, p = 0.000 |
+| Tor (fixed weights) | drop | 76.70 ± 6.82 | 91.444 ± 0.464 | 90.707 ± 0.000 | 50.897 ± 0.996 | 1400.93 ± 110.51 | 46.11 ± 4.48 | never in 10/10 seeds | R-rel 23.00 ± 0.00 [7/10]; R-abs 23.00 ± 0.00 [7/10] / R-rel 23.00 ± 0.00 [10/10]; R-abs 23.00 ± 0.00 [10/10]; 5 %-abs never in 10/10 seeds | -64.76 pp, p = 0.000 |
+
+
+Targets (attack targets are scored in the campaign report from F7/F8):
+
+- static joint vs FlashFlow 24 h: 1.88 ± 0.02 vs 1.43 ± 0.02 (+0.45 pp; paired p = 0.000): amber
+- RTT > 25 s static vs FlashFlow 24 h: 0.002 vs 0.116 %: green
+- switching joint vs FlashFlow hourly: 11.96 ± 1.13 vs 20.68 ± 1.43 (-8.71 pp): green
+- recovery old, max over seeds: 33.0 min [10/10]: amber
+- overhead: 0.231 % (probes 0.188, tests 0.033, agreement 0.0104): green
+
