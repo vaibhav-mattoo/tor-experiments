@@ -346,6 +346,41 @@ class PaperRegreTor(Scheme):
                 self.an_grp = np.full(env.n, -1, np.int64)
                 self.an_grp[ia] = np.arange(len(ia)) // max(1, int(cn))
             self.an_favt = bool(adv_.get("favor_tests", False))
+            # ---- final round, Douceur-style test options (user, 2026-11-29 ~21:30 CT; absent: old behaviour bit for bit).
+            # Co-resident relays tested in the SAME slot share their machine: each reads its own share (capacity-proportional).
+            # (a) an_group24: relays sharing a /24 are tested in the same slot (scheduled tests and retests: the whole /24).
+            #     Only the MirageFlow clusters share a /24 here, under placement (i) (adversary key subnet absent); with
+            #     subnet = "spread" no two attacker relays share one. Honest relays' /24s are not in the data; as separate
+            #     machines, a shared slot would not change their readings.
+            # (b) an_sync: no staggered tests; once per 24 h, at a random round revealed as it starts, every relay is tested in
+            #     the same 10-s round by an_sync_k peer testers drawn ∝ consensus weight from the public seed (never itself),
+            #     idealised to saturate it; each tester reads the relay's spare capacity under its user load (its whole share
+            #     when it prioritises tests) with error LN(an_err); ĉ = median report + ŷ. The window adds the test traffic
+            #     (each relay's capacity) as load for that round: the users' 10-s capacity loss. Dishonest testers (adversary
+            #     key dishonest_testers: the attacker relays, A) report 3× for accomplices (A) and 0.3× for honest relays.
+            #     Hot-relay retests are unchanged but cannot raise ĉ above the last synchronised value. The first test at
+            #     round 0 is a synchronised test without window load. an_sync_first: force the first window's round.
+            self.an_g24 = bool(pc.get("an_group24", False))
+            self.an_sync = bool(pc.get("an_sync", False))
+            self.an_sg = None
+            if self.an_g24 and self.an_grp is not None and adv_.get("subnet") != "spread":
+                self.an_sg = self.an_grp
+                ia = np.flatnonzero(self.an_grp >= 0)
+                first = {}
+                for i in ia:
+                    first.setdefault(int(self.an_grp[i]), int(self.an_off[i]))
+                self.an_off[ia] = [first[int(g)] for g in self.an_grp[ia]]
+            if self.an_sync:
+                self.an_sync_k = int(pc.get("an_sync_k", 3))
+                self.rng_sync = rng_for(self.cfg["seed"], "probe", 61)
+                self.rng_win = rng_for(self.cfg["seed"], "probe", 62)
+                f0 = pc.get("an_sync_first")
+                self.an_win = int(f0) if f0 is not None else int(self.rng_win.integers(0, self.an_per))
+                self.an_capc = None
+                self.an_dt = bool(adv_.get("dishonest_testers", False))
+                w = np.asarray(env.cw0, float)
+                self.an_tw = w / w.sum()
+                self.an_sync_stats = dict(windows=0, win_t=[], framed=0, boosted=0, honest_tested=0, acc_tested=0, win_load=0.0)
             # ---- final-round opt-in (A6s, "anchored, simple"): the committee lowers ĉ when the MEDIAN over members that read u
             # finds u hot by its probe check (reading > w(0.85)) or by its own-traffic check (share of the member's own carried
             # bytes through u ÷ u's list share < an_ot_thr, skipped when the member's expected circuits to u < an_ot_min);
@@ -589,6 +624,11 @@ class PaperRegreTor(Scheme):
             return None
         self.dummy_last = (0.0, float(load.sum()) * self.ps, 0.0)  # probe load = relays crossed × probe_size
         self._dummy_vec = load * self.ps
+        if self.anch and self.an_sync and t == self.an_win:
+            # the daily synchronised window: every relay saturated by test traffic for this round
+            cw_ = np.asarray(self.env.c, float)
+            self.an_sync_stats["win_load"] += float(cw_.sum())
+            return load * self.ps + cw_
         return load * self.ps
 
     def dummy_counts(self):
@@ -938,12 +978,33 @@ class PaperRegreTor(Scheme):
             self.an_N = float(m.N) if not pc.get("an_khat") else self._khat(obs)
             if self.an_c is None:
                 self.an_c = np.zeros(self.env.n)
-                self._anch_test(np.arange(self.env.n), obs)
+                if self.an_sync:
+                    self._anch_sync(obs, window=False)
+                else:
+                    self._anch_test(np.arange(self.env.n), obs, simul=self.an_sg is not None)
             else:
-                due = np.flatnonzero(((t - self.an_off) % self.an_per == 0) | (self.an_due == t))
+                if self.an_sync:
+                    if t == self.an_win:
+                        self._anch_sync(obs, window=True)
+                        self.an_win = (t // self.an_per + 1) * self.an_per + int(self.rng_win.integers(0, self.an_per))
+                    due = np.flatnonzero(self.an_due == t)
+                else:
+                    due = np.flatnonzero(((t - self.an_off) % self.an_per == 0) | (self.an_due == t))
                 if len(due):
-                    self._anch_test(due, obs)
+                    if self.an_sg is not None:
+                        gd = np.unique(self.an_sg[due])
+                        gd = gd[gd >= 0]
+                        if len(gd):
+                            due = np.union1d(due, np.flatnonzero(np.isin(self.an_sg, gd)))
+                    self._anch_test(due, obs, simul=self.an_sg is not None)
                     self.an_due[due] = -1
+            if self.pc.get("an_relshare") and t >= int(self.pc.get("an_fp_from", 0)):
+                if not hasattr(self, "an_rel"):
+                    self.an_rel = {p.name: np.zeros(self.env.n) for p in self.pools}
+                    self.an_rel_n = 0
+                for p in self.pools:
+                    self.an_rel[p.name][p.su] += p.ref
+                self.an_rel_n += 1
         if self.fm_on and t > 0 and t % int(pc["ref_period"]) == 0:
             for p in self.pools:
                 p.fm_id = self.rng_fm.random(p.C) < float(self.cfg["adversary"].get("tpr", 0.5))
@@ -1435,6 +1496,12 @@ class PaperRegreTor(Scheme):
             out["anch_hot"] = int(self.an_nhot)
             if getattr(self, "an_simple", False):
                 out["anch_ots"] = dict(self.an_ots)
+            if getattr(self, "an_sync", False):
+                out["anch_sync"] = dict(self.an_sync_stats)
+            if hasattr(self, "an_rel"):
+                out["anch_rel"] = {k_: v_ / max(self.an_rel_n, 1) for k_, v_ in self.an_rel.items()}
+                out["anch_rel"]["A"] = np.asarray(self.env.A, bool).copy()
+                out["anch_rel"]["c0"] = np.asarray(self.env.c0, float).copy()
         return out
 
     def _group_pool(self, p, cnt):
@@ -1503,10 +1570,13 @@ class PaperRegreTor(Scheme):
         ex = np.zeros(env.n); ex[self.ex.su] = self.ex.ref
         return self.an_N * (g + self._mid_ref_full() + ex)
 
-    def _anch_test(self, idx, obs):
-        """Spare-capacity test of relays idx under their current load: ĉ = s + ŷ."""
+    def _anch_read(self, idx, obs, simul=False, window=False):
+        """Raw spare-capacity reading of relays idx under their current load (no error). simul: the relays in idx are tested in
+        the same slot, so co-resident ones share their machine (capacity-proportional). window: this round carries the
+        synchronised test load (each relay's capacity), which the reading excludes."""
         c = np.asarray(obs.c, float)
-        sp = np.maximum(c - obs.rho * c, 0.0)
+        y_ = obs.rho * c - (c if window else 0.0)
+        sp = np.maximum(c - y_, 0.0)
         s = sp[idx].copy()
         cc = c[idx].copy()
         if self.an_grp is not None:
@@ -1516,13 +1586,55 @@ class PaperRegreTor(Scheme):
                 ga = self.an_grp >= 0
                 gs = np.bincount(self.an_grp[ga], weights=sp[ga])
                 gc = np.bincount(self.an_grp[ga], weights=c[ga])
-                s[k] = gs[g[k]]
-                cc[k] = gc[g[k]]
+                if simul:
+                    ct = np.bincount(g[k], weights=c[idx][k], minlength=len(gs))
+                    fr = c[idx][k] / np.maximum(ct[g[k]], 1e-300)
+                    s[k] = gs[g[k]] * fr
+                    cc[k] = gc[g[k]] * fr
+                else:
+                    s[k] = gs[g[k]]
+                    cc[k] = gc[g[k]]
         if self.an_favt:
             s = np.where(self.env.A[idx], cc, s)
+        return s
+
+    def _anch_test(self, idx, obs, simul=False):
+        """Spare-capacity test of relays idx under their current load: ĉ = s + ŷ."""
+        s = self._anch_read(idx, obs, simul=simul)
         s = s * np.exp(self.rng_an.normal(0.0, self.an_err, len(idx)))
         self.an_c[idx] = s + self._anch_yhat()[idx]
+        if getattr(self, "an_sync", False) and self.an_capc is not None:
+            self.an_c[idx] = np.minimum(self.an_c[idx], self.an_capc[idx])
         self.an_ntests += len(idx)
+
+    def _anch_sync(self, obs, window):
+        """(b) an_sync: every relay tested in the same round by an_sync_k peer testers; ĉ = median report + ŷ."""
+        n = self.env.n
+        idx = np.arange(n)
+        s = self._anch_read(idx, obs, simul=True, window=window)
+        k = self.an_sync_k
+        T = self.rng_sync.choice(n, size=(n, k), p=self.an_tw)
+        same = T == idx[:, None]
+        while same.any():
+            T[same] = self.rng_sync.choice(n, size=int(same.sum()), p=self.an_tw)
+            same = T == idx[:, None]
+        rep = s[:, None] * np.exp(self.rng_an.normal(0.0, self.an_err, (n, k)))
+        st = self.an_sync_stats
+        if self.an_dt:
+            A = self.env.A
+            bad = A[T]
+            rep = np.where(bad, np.where(A, 3.0, 0.3)[:, None] * s[:, None], rep)
+            maj = 2 * bad.sum(1) > k
+            st["framed"] += int((maj & ~A).sum())
+            st["boosted"] += int((maj & A).sum())
+            st["honest_tested"] += int((~A).sum())
+            st["acc_tested"] += int(A.sum())
+        self.an_c[:] = np.median(rep, axis=1) + self._anch_yhat()
+        self.an_capc = self.an_c.copy()
+        self.an_ntests += n
+        if window:
+            st["windows"] += 1
+            st["win_t"].append(int(obs.t))
 
     def _anch_rho(self, p, X):
         """ρ̂ = ŷ/ĉ for the pool's successors, after the hot-relay rule on the committee's median probe reading."""

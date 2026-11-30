@@ -720,8 +720,9 @@ def reduce_f4(path):
     with open(path, "rb") as f:
         o = pickle.load(f)
     ss = o.get("scheme_stats") or {}
-    if "anch_ots" in ss:
-        r["anch_ots"] = ss["anch_ots"]
+    for k_ in ("anch_ots", "anch_sync", "anch_rel"):
+        if k_ in ss:
+            r[k_] = ss[k_]
     return r
 
 

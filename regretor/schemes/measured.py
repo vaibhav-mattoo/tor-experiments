@@ -48,6 +48,11 @@ def _inflate(sim):
     adv = sim.cfg["adversary"]
     if adv["kind"] == "mirageflow":
         return np.where(sim.env.A, float(adv.get("cluster_n", 10)), 1.0)
+    if adv.get("mirage_n") and adv.get("scanner_infl", False):
+        # fix (2026-11-29): a combined attack run by a MirageFlow cluster (adversary key mirage_n) inflates the scanner too, as
+        # env.directory already does for the consensus. Without this, the F8 "MirageFlow + favour probes" baseline rows had NO
+        # inflation (FlashFlow 4.86 % vs 50.5 % for MirageFlow alone). Opt-in key so the cached old rows stay reproducible.
+        return np.where(sim.env.A, float(adv["mirage_n"]), 1.0)
     return np.ones(sim.env.n)
 
 
