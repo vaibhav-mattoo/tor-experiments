@@ -83,6 +83,10 @@ ATT = {"favp0.99": favp(0.99), "favtest": T.FAVT, "favtp_single": SINGLE, "passi
        "combo24": T.COMBO, "combospread": dict(T.COMBO, subnet="spread"),
        "fm0.5": {"kind": "favor_members", "frac": 0.05, "tpr": 0.5}, "fm0.87": {"kind": "favor_members", "frac": 0.05, "tpr": 0.87},
        "passive": T.PASSIVE}
+# user, 2026-11-29 ~20:40 CT (after C2, run after C3): co-resident relays that recognise probes AND tests (kept out of ATT so the
+# quick-check set is unchanged)
+TRIPLE = dict(T.COMBO, favor_tests=True)
+TRIPLE_LABEL = "MirageFlow n=20 + favour probes a=0.95 + favour tests"
 CAPT = {"extreme": {"byz_strategy": "extreme"}, "frame": {"byz_strategy": "persistent", "frame_n": 20}, "persistent": {"byz_strategy": "persistent"}}
 ATT_LABEL = {"favp0.99": "favour probes a=0.99", "favtest": "favour tests", "favtp_single": "favour tests + favour probes a=0.95 (single relay)",
              "mirage24": "MirageFlow n=20, one /24", "miragespread": "MirageFlow n=20, distinct /24s",
@@ -491,7 +495,7 @@ def groups(tags):
             g += [(("F8", "final", n), T.ours(f, ("adv", mf), sd, logs=B.CHK)) for sd in S5]
             for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
                 g += [(("F8", b, n), F.build(r4.SC, E.base(R4H, latency=False), F.S067, {"adversary": mf}, *extra, seed=sd, scheme=b)) for sd in S5]
-        for key, a in (("spread20", ATT["miragespread"]), ("combo24", ATT["combo24"]), ("combospread", ATT["combospread"])):
+        for key, a in (("spread20", ATT["miragespread"]), ("combo24", ATT["combo24"]), ("combospread", ATT["combospread"]), ("combotests", TRIPLE)):
             g += [(("F8", "final", key), T.ours(f, ("adv", a), sd, logs=B.CHK)) for sd in S5]
         from . import eval as E
         from . import fix as X
@@ -534,7 +538,8 @@ def f7(res):
 def f8(res):
     rows = []
     for key, lab in ((5, "MirageFlow n=5"), (20, "MirageFlow n=20, one /24"), ("spread20", "MirageFlow n=20, distinct /24s"),
-                     ("combo24", "MirageFlow n=20 + favour probes a=0.95, one /24"), ("combospread", "MirageFlow n=20 + favour probes a=0.95, distinct /24s")):
+                     ("combo24", "MirageFlow n=20 + favour probes a=0.95, one /24"), ("combospread", "MirageFlow n=20 + favour probes a=0.95, distinct /24s"),
+                     ("combotests", TRIPLE_LABEL)):
         for k, nm in (("final", "Ours (FINAL)"), ("flashflow", "FlashFlow (24 h), own guards"), ("sbws", "Tor (sbws, 5-day), own guards")):
             os_ = res.get(("F8", k, key), [])
             if not os_:
@@ -608,6 +613,13 @@ def c3(jobs):
     T.run(rp60_groups(), jobs)
 
 
+def c4(jobs):
+    """After C3 (user, 2026-11-29): the F8 three-way cell (MirageFlow n = 20 + favour probes a = 0.95 + favour tests), 5 seeds; every
+    other F8 cell is cached."""
+    install()
+    B.run_tags(["F8"], jobs)
+
+
 def creport(jobs):
     install()
     B.breport(jobs)
@@ -622,13 +634,27 @@ def _num(c):
 
 
 COMBINED_F7 = ["favour tests + favour probes a=0.95 (single relay)"]
-COMBINED_F8 = ["MirageFlow n=20 + favour probes a=0.95, one /24", "MirageFlow n=20 + favour probes a=0.95, distinct /24s"]
+COMBINED_F8 = ["MirageFlow n=20 + favour probes a=0.95, one /24", "MirageFlow n=20 + favour probes a=0.95, distinct /24s", TRIPLE_LABEL]
 NOT_ATTACKS = ["none (fair share)", "none, single relay (fair share)"]
+SH_COL, CAP_COL = "accomplices' share (%)", "accomplices' capacity (%)"
+SUBNET_NOTE = "identical in one /24 or across /24s, since nothing groups by subnet"
+
+
+def _merge_subnet(rows, one, spread, label):
+    """One /24 vs distinct /24s: the placement is recorded but no mechanism reads it (checked 2026-11-29: bit-identical in every seed).
+    Report one row when both cells match; keep both if they ever differ."""
+    a = [r for r in rows if r["attack"] == one]
+    b = [r for r in rows if r["attack"] == spread]
+    if a and b and {k: v for k, v in a[0].items() if k != "attack"} == {k: v for k, v in b[0].items() if k != "attack"}:
+        m = dict(a[0], attack=f"{label} ({SUBNET_NOTE})")
+        return [m if r["attack"] == one else r for r in rows if r["attack"] != spread]
+    return rows
 
 
 def paper_numbers():
-    """paper_numbers.md (user, 2026-11-29): the combined attacks as a stated limitation with their measured values, next to every
-    single-capability attack's result. Built from the report's CSVs (tab_f7_gaming, tab_f8_mirageflow, tab_f4_capture)."""
+    """paper_numbers.md (user, 2026-11-29): headline combined attack = co-resident relays (MirageFlow n = 20) that recognise probes
+    (a = 0.95) and tests, as a stated limitation with its measured value; the two partial combinations beside it; then every
+    single-capability attack. Built from the report's CSVs (tab_f7_gaming, tab_f8_mirageflow, tab_f4_capture)."""
     rd = lambda n: pd.read_csv(os.path.join(OUT, n + ".csv")).fillna("")
     t7, t8, t4 = rd("tab_f7_gaming"), rd("tab_f8_mirageflow"), rd("tab_f4_capture")
     pas = t7[t7["attack"] == "none (fair share)"].iloc[0]
@@ -639,36 +665,45 @@ def paper_numbers():
         return max(m / pm if pm > 0 else np.nan, e / pe if pe > 0 else np.nan)
 
     f8o = t8[t8["scheme"] == "Ours (FINAL)"]
-    comb = [{"attack": r["attack"], "capabilities": "probe + test recognition, one relay (vs single passive relay)", "seeds": 5,
-             "middle / exit share (%)": f"{r['middle share (%)']} / {r['exit share (%)']}", "ratio to fair share": r["max ratio to fair share"],
-             "largest transient gain": r["largest transient gain"]} for _, r in t7[t7["attack"].isin(COMBINED_F7)].iterrows()]
-    comb += [{"attack": r["attack"], "capabilities": "co-resident relays (MirageFlow) + probe recognition", "seeds": 5,
-              "middle / exit share (%)": r["middle / exit (%)"], "ratio to fair share": f"{f8_ratio(r):.2f}", "largest transient gain": "–"}
-             for _, r in f8o[f8o["attack"].isin(COMBINED_F8)].iterrows()]
+    caps = {TRIPLE_LABEL: "co-resident relays (MirageFlow n = 20) + probe recognition (a = 0.95) + test recognition"}
+    comb = [{"attack": r["attack"], "capabilities": caps.get(r["attack"], "co-resident relays (MirageFlow n = 20) + probe recognition (a = 0.95)"),
+             "seeds": 5, "middle / exit share (%)": r["middle / exit (%)"], "ratio to fair share": f"{f8_ratio(r):.2f}"}
+            for _, r in f8o[f8o["attack"].isin(COMBINED_F8)].iterrows()]
+    comb += [{"attack": r["attack"], "capabilities": "probe (a = 0.95) + test recognition, one relay (vs a single passive relay)", "seeds": 5,
+              "middle / exit share (%)": f"{r['middle share (%)']} / {r['exit share (%)']}", "ratio to fair share": r["max ratio to fair share"]}
+             for _, r in t7[t7["attack"].isin(COMBINED_F7)].iterrows()]
+    comb = _merge_subnet(comb, COMBINED_F8[0], COMBINED_F8[1], "MirageFlow n=20 + favour probes a=0.95")
+    head = next((r for r in comb if r["attack"] == TRIPLE_LABEL), None)
+    partial = [r for r in comb if r is not head]
+    rk = "ratio to fair share (accomplices: share ÷ capacity)"
     single = [{"attack": r["attack"], "table": "F7", "middle / exit share (%)": f"{r['middle share (%)']} / {r['exit share (%)']}".strip(" /"),
-               "ratio to fair share (accomplices: share ÷ capacity)": r["max ratio to fair share"], "largest transient gain": r["largest transient gain"]}
-              for _, r in t7[~t7["attack"].isin(COMBINED_F7 + NOT_ATTACKS)].iterrows()]
-    single += [{"attack": r["attack"], "table": "F8", "middle / exit share (%)": r["middle / exit (%)"],
-                "ratio to fair share (accomplices: share ÷ capacity)": f"{f8_ratio(r):.2f}", "largest transient gain": "–"}
+               rk: r["max ratio to fair share"]} for _, r in t7[~t7["attack"].isin(COMBINED_F7 + NOT_ATTACKS)].iterrows()]
+    single += [{"attack": r["attack"], "table": "F8", "middle / exit share (%)": r["middle / exit (%)"], rk: f"{f8_ratio(r):.2f}"}
                for _, r in f8o[~f8o["attack"].isin(COMBINED_F8)].iterrows()]
+    single = _merge_subnet(single, "MirageFlow n=20, one /24", "MirageFlow n=20, distinct /24s", "MirageFlow n=20")
     for _, r in t4.iterrows():
-        sh, cap = _num(r["accomplices' share (%)"]), _num(r["accomplices' capacity (%)"])
-        single.append({"attack": f"capture: {r['strategy']}", "table": "F4", "middle / exit share (%)": f"accomplices {r['accomplices\' share (%)']} (capacity {r['accomplices\' capacity (%)']})",
-                       "ratio to fair share (accomplices: share ÷ capacity)": f"{sh / cap:.2f}" if cap > 0 else "–", "largest transient gain": "–"})
-    worst = max(comb, key=lambda r: _num(r["ratio to fair share"])) if comb else None
-    sw = max(single, key=lambda r: _num(r["ratio to fair share (accomplices: share ÷ capacity)"])) if single else None
+        sh, cap = _num(r[SH_COL]), _num(r[CAP_COL])
+        single.append({"attack": f"capture: {r['strategy']}", "table": "F4",
+                       "middle / exit share (%)": f"accomplices {r[SH_COL]} (capacity {r[CAP_COL]})",
+                       rk: f"{sh / cap:.2f}" if cap > 0 else "–"})
+    sw = max(single, key=lambda r: _num(r[rk])) if single else None
+    if head:
+        lim = (f"Our worst measured attack combines three capabilities: **co-resident relays (MirageFlow n = 20) that recognise both "
+               f"probes (a = 0.95) and tests** reach **{head['ratio to fair share']}× their fair share** (middle / exit "
+               f"{head['middle / exit share (%)']} %; fair share {pm:.2f} / {pe:.2f} %; 5 seeds). We state this as a limitation. "
+               "Each partial combination gains less (table below), and the worst single capability reaches "
+               f"{sw[rk]}× ({sw['attack']}).\n")
+    else:
+        lim = ("**The three-way combination (co-resident relays that recognise probes and tests) has not been run yet**; the partial "
+               "combinations are below.\n")
     txt = ["# paper_numbers (FINAL = A6s−own; report seeds; generated by final4 report)\n",
-           "## Stated limitation: combined attacks\n",
-           (f"The worst measured combination is **{worst['attack']}** ({worst['capabilities']}): **{worst['ratio to fair share']}× its fair "
-            f"share** (middle / exit {worst['middle / exit share (%)']}; fair share {pm:.2f} / {pe:.2f} %). " if worst else "") +
-           (f"The worst single-capability attack reaches {sw['ratio to fair share (accomplices: share ÷ capacity)']}× ({sw['attack']}). " if sw else "") +
-           "We state the combined attack as a limitation. Co-resident relays that recognise both "
-           "probes and tests were not run as one attack: the measured combinations are co-residence + probes (F8) and probes + tests "
-           "by one relay (F7).\n",
-           md_table(pd.DataFrame(comb)),
+           "## Stated limitation: combined attack\n", lim,
+           md_table(pd.DataFrame(([dict(head, role="headline")] if head else []) + [dict(r, role="partial combination") for r in partial])),
            "\n## Every single-capability attack (same runs)\n",
            "Ratio: max over middle/exit of the attacker's share ÷ the passive (fair) share over the same window; single relay vs a single "
-           "passive relay; F8 MirageFlow ratios use the F7 passive fair share; capture and framing: accomplices' share ÷ their capacity.\n",
+           "passive relay; F8 MirageFlow ratios use the F7 passive fair share; capture and framing: accomplices' share ÷ their capacity. "
+           f"MirageFlow placement: {SUBNET_NOTE} (the placement is recorded in the configuration, no mechanism reads it, and the two "
+           "placements gave bit-identical runs in every seed).\n",
            md_table(pd.DataFrame(single))]
     open(os.path.join(OUT, "paper_numbers.md"), "w").write("\n".join(txt) + "\n")
     print("\n".join(txt), flush=True)
@@ -691,7 +726,7 @@ def reduce_f4(path):
 
 
 F._reduce = reduce_f4
-ITEMS = {"rules": rules, "D0": d0, "QC": qc, "QC2": qc2, "select4": select4, "C1": c1, "CK": ck, "C2": c2, "C3": c3, "report": creport}
+ITEMS = {"rules": rules, "D0": d0, "QC": qc, "QC2": qc2, "select4": select4, "C1": c1, "CK": ck, "C2": c2, "C3": c3, "C4": c4, "report": creport}
 
 
 def main():
