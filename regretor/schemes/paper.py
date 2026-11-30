@@ -381,6 +381,12 @@ class PaperRegreTor(Scheme):
                 w = np.asarray(env.cw0, float)
                 self.an_tw = w / w.sum()
                 self.an_sync_stats = dict(windows=0, win_t=[], framed=0, boosted=0, honest_tested=0, acc_tested=0, win_load=0.0)
+                # synctest-r (user, 2026-11-29 ~22:20 CT): FlashFlow's reservation rule in the window. Honest relays limit user traffic
+                # to r·c (the test gets c − min(y, r·c)); a relay that prioritises tests (favor_tests) drops its users (the test gets
+                # its whole share). ĉ = median over testers of (test rate ÷ (1 − r)), no ŷ term. Window load: (1 − r)·c per honest
+                # relay, c per test-favouring relay. r = 0: synctest as before.
+                self.an_sync_r = float(pc.get("an_sync_r", 0.0))
+                self.an_win_dummy = None
             # ---- final-round opt-in (A6s, "anchored, simple"): the committee lowers ĉ when the MEDIAN over members that read u
             # finds u hot by its probe check (reading > w(0.85)) or by its own-traffic check (share of the member's own carried
             # bytes through u ÷ u's list share < an_ot_thr, skipped when the member's expected circuits to u < an_ot_min);
@@ -627,6 +633,9 @@ class PaperRegreTor(Scheme):
         if self.anch and self.an_sync and t == self.an_win:
             # the daily synchronised window: every relay saturated by test traffic for this round
             cw_ = np.asarray(self.env.c, float)
+            if self.an_sync_r > 0:
+                cw_ = np.where(self.env.A & self.an_favt, cw_, (1.0 - self.an_sync_r) * cw_)
+            self.an_win_dummy = cw_
             self.an_sync_stats["win_load"] += float(cw_.sum())
             return load * self.ps + cw_
         return load * self.ps
@@ -1575,7 +1584,7 @@ class PaperRegreTor(Scheme):
         the same slot, so co-resident ones share their machine (capacity-proportional). window: this round carries the
         synchronised test load (each relay's capacity), which the reading excludes."""
         c = np.asarray(obs.c, float)
-        y_ = obs.rho * c - (c if window else 0.0)
+        y_ = obs.rho * c - ((c if getattr(self, "an_win_dummy", None) is None else self.an_win_dummy) if window else 0.0)
         sp = np.maximum(c - y_, 0.0)
         s = sp[idx].copy()
         cc = c[idx].copy()
@@ -1607,11 +1616,36 @@ class PaperRegreTor(Scheme):
             self.an_c[idx] = np.minimum(self.an_c[idx], self.an_capc[idx])
         self.an_ntests += len(idx)
 
+    def _anch_read_r(self, obs, window, r_):
+        """synctest-r test rate of every relay in the synchronised window: c − min(y_user, r·c); co-resident relays share their
+        machine's test rate (capacity-proportional, all tested at once); a test-favouring attacker relay gets its whole share."""
+        c = np.asarray(obs.c, float)
+        dm = (c if self.an_win_dummy is None else self.an_win_dummy) if window else 0.0
+        y_ = np.maximum(obs.rho * c - dm, 0.0)
+        tr = c - np.minimum(y_, r_ * c)
+        cc = c.copy()
+        if self.an_grp is not None:
+            ga = self.an_grp >= 0
+            if ga.any():
+                g = self.an_grp[ga]
+                gt = np.bincount(g, weights=tr[ga])
+                gc = np.bincount(g, weights=c[ga])
+                fr = c[ga] / np.maximum(gc[g], 1e-300)
+                tr[ga] = gt[g] * fr
+                cc[ga] = gc[g] * fr
+        if self.an_favt:
+            tr = np.where(self.env.A, cc, tr)
+        return tr
+
     def _anch_sync(self, obs, window):
         """(b) an_sync: every relay tested in the same round by an_sync_k peer testers; ĉ = median report + ŷ."""
         n = self.env.n
         idx = np.arange(n)
-        s = self._anch_read(idx, obs, simul=True, window=window)
+        r_ = self.an_sync_r
+        if r_ > 0:
+            s = self._anch_read_r(obs, window, r_)
+        else:
+            s = self._anch_read(idx, obs, simul=True, window=window)
         k = self.an_sync_k
         T = self.rng_sync.choice(n, size=(n, k), p=self.an_tw)
         same = T == idx[:, None]
@@ -1629,7 +1663,10 @@ class PaperRegreTor(Scheme):
             st["boosted"] += int((maj & A).sum())
             st["honest_tested"] += int((~A).sum())
             st["acc_tested"] += int(A.sum())
-        self.an_c[:] = np.median(rep, axis=1) + self._anch_yhat()
+        if r_ > 0:
+            self.an_c[:] = np.maximum(np.median(rep, axis=1) / (1.0 - r_), 1e-9)
+        else:
+            self.an_c[:] = np.median(rep, axis=1) + self._anch_yhat()
         self.an_capc = self.an_c.copy()
         self.an_ntests += n
         if window:

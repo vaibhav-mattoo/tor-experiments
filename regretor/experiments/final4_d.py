@@ -75,6 +75,37 @@ RULES_D = {
 }
 
 
+RULES_DR = {
+    "DR_option": "synctest-r (user, 2026-11-29 ~22:20 CT, after the D result; FINAL unchanged unless it passes) = synctest plus FlashFlow's "
+                 "reservation rule (key an_sync_r = 0.25): in the daily synchronised 10-s window every relay limits user traffic to r = 0.25 of "
+                 "its capacity (honest relays comply: the test gets c − min(y, r·c); a relay that prioritises tests drops its users: the test "
+                 "gets its whole share, co-resident relays sharing their machine); ĉ_u = median over the k = 3 testers of (test rate ÷ (1 − r)), "
+                 "no ŷ term; window load (1 − r)·c per honest relay, c per test-favouring relay; hot-relay retests cannot raise ĉ above the last "
+                 "synchronised value; probes, committee, learner and step limit unchanged. An idle relay (y < r·c) reads up to c/(1 − r) by the "
+                 "same rule.",
+    "DR_metric": "Metric correction (user-approved 2026-11-29 ~22:20 CT, made after seeing the synctest result), for synctest and synctest-r: "
+                 "the window round is left out of the efficiency metrics (each per-round series takes the preceding round's value there, "
+                 "equivalent to leaving the round out) so test traffic does not count as user load; the rounds after it stay in. The "
+                 "literal-rule figures are reported alongside; the window's user-visible cost is reported separately.",
+    "DR_tests": "Tests (report seeds 3000–3004): three-way attack (MirageFlow n = 20 + favour probes a = 0.95 + favour tests) under (i) one /24 "
+                "and (ii) distinct /24s; favour probes a = 0.95 + favour tests by the attacker's relays (frac 0.05) without co-residence, also "
+                "run for FINAL to replace the single-relay proxy; dishonest testers (paired with passive frac 0.2); MirageFlow n = 20 alone; "
+                "passive (fair share). Honest check (3000–3002): static σ = 0.67, switching, drop, window excluded. Window cost: static "
+                "σ = 0.67, first window forced at 7 h, 3 seeds.",
+    "DR_adopt": "Adopt synctest-r into FINAL if the three-way attack ≤ 2× fair share under both (i) and (ii); dishonest testers ≤ 1.5× for "
+                "accomplices and honest loss ≤ 10 %; static and switching joint excess ≤ FINAL + 0.1 pp and worst-seed 5 %-absolute "
+                "recovery ≤ FINAL + 1 min (window excluded). If adopted: FINAL's F1/F2/F4/F7 kept if the honest check confirms them, F8 rows "
+                "replaced, DESIGN.md and paper_numbers.md updated with the bound (inflation ≤ 1/(1 − r) = 1.33×, following FlashFlow; "
+                "simultaneity following Douceur 2002). If not: the three options side by side in paper_numbers.md with the baselines, FINAL "
+                "unchanged.",
+}
+PT = dict(T.favp(0.95), favor_tests=True)
+
+
+def syncr_ov():
+    return dict(sync_ov(), an_sync_r=0.25)
+
+
 def g24_ov():
     return dict(F4.final_ov(), an_group24=True)
 
@@ -83,7 +114,7 @@ def sync_ov():
     return dict(F4.final_ov(), an_sync=True, an_sync_k=3, an_relshare=True)
 
 
-OVS = {"FINAL": F4.final_ov, "group24": g24_ov, "synctest": sync_ov}
+OVS = {"FINAL": F4.final_ov, "group24": g24_ov, "synctest": sync_ov, "synctest-r": syncr_ov}
 
 
 def bl(b, adv, sd):
@@ -113,6 +144,18 @@ def groups():
         g += [(("DB", b, "three-way"), bl(b, dict(F4.TRIPLE, scanner_infl=True), sd)) for sd in S5]
         g += [(("DB", b, "MirageFlow + favour probes"), bl(b, dict(T.COMBO, scanner_infl=True), sd)) for sd in S5]
     g += [(("DB", "ff1h", "MirageFlow n=20"), bl("ff1h", MF20, sd)) for sd in S5]
+    # synctest-r (DR)
+    ro = syncr_ov()
+    for pn, pl in PLACE:
+        g += [(("D", "synctest-r", ATTS[2][0], pn), T.ours(ro, ("adv", dict(F4.TRIPLE, **pl)), sd, logs=B.CHK)) for sd in S5]
+    g += [(("D", "synctest-r", ATTS[0][0], PLACE[0][0]), T.ours(ro, ("adv", MF20), sd, logs=B.CHK)) for sd in S5]
+    for o in ("synctest-r", "FINAL"):
+        g += [(("D", o, "probes + tests"), T.ours(OVS[o](), ("adv", PT), sd, logs=B.CHK)) for sd in S5]
+    g += [(("D", "synctest-r", "passive"), T.ours(ro, ("adv", T.PASSIVE), sd, logs=B.CHK)) for sd in S5]
+    g += [(("D", "synctest-r", "dishonest testers"), T.ours(ro, ("adv", DT), sd, logs=B.CHK)) for sd in S5]
+    g += [(("D", "synctest-r", "passive 0.2"), T.ours(ro, ("adv", P20), sd, logs=B.CHK)) for sd in S5]
+    g += [(("DH", "synctest-r", c), T.tcfg(ro, c, sd)) for c in HONEST for sd in S3]
+    g += [(("DW", "synctest-r"), T.tcfg(dict(ro, an_sync_first=W6 + R1H), "σ=0.67", sd)) for sd in S3]
     return g
 
 
@@ -265,12 +308,113 @@ def report(jobs=None):
     print("\n".join(out), flush=True)
 
 
+def wx(o):
+    """Window excluded (metric correction DR_metric): every per-round series takes the preceding round's value in the window rounds."""
+    wt = [t for t in (o.get("anch_sync") or {}).get("win_t", []) if t > 0]
+    if not wt:
+        return o
+    o = dict(o)
+    n = len(o["excess"])
+    for k_, v in list(o.items()):
+        if isinstance(v, np.ndarray) and v.ndim >= 1 and len(v) == n:
+            v = v.copy()
+            for t in wt:
+                v[t] = v[t - 1]
+            o[k_] = v
+    return o
+
+
+def hcheck(res, o, excl):
+    f = (lambda L: [wx(x) for x in L]) if excl else (lambda L: L)
+    s = {c: T.osum(f(res.get(("DH", o, c), [])), c) for c in HONEST}
+    wr, mr = worst_rec(f(res.get(("DH", o, "drop"), [])))
+    return s, wr, mr
+
+
+def report_r(jobs=None):
+    res = results()
+    f8 = B.results(["F7", "F8"])
+    pasF = f8.get(("F7", "none (fair share)"), [])
+    out = ["# DR: synctest-r (FlashFlow's reservation rule in the synchronised window)\n"] + [f"Rule: {RULES_DR[k]}\n" for k in RULES_DR]
+    rows, tw = [], {}
+    cells = [("three-way", ATTS[2][0], PLACE[0][0]), ("three-way", ATTS[2][0], PLACE[1][0]), ("MirageFlow n=20 alone", ATTS[0][0], PLACE[0][0]),
+             ("probes + tests, no co-residence (attacker's relays)", "probes + tests", None)]
+    fin = {ATTS[2][0]: f8.get(("F8", "final", "combotests")), ATTS[0][0]: f8.get(("F8", "final", 20)), "probes + tests": res.get(("D", "FINAL", "probes + tests"))}
+    for lab, an, pn in cells:
+        r = {"attack": lab, "placement": pn or "–"}
+        if fin.get(an) and pasF:
+            r["FINAL"] = f"{ratio(fin[an], pasF)[0]:.2f}×"
+        for o in ("group24", "synctest", "synctest-r"):
+            os_ = res.get(("D", o, an, pn) if pn else ("D", o, an), [])
+            pas = res.get(("D", o, "passive"), [])
+            if os_ and pas:
+                rt, m, e = ratio(os_, pas)
+                r[o] = f"{rt:.2f}× ({cell(m)} / {cell(e)})"
+                tw[(o, lab, pn)] = rt
+        rows.append(r)
+    ta = pd.DataFrame(rows).fillna("–")
+    save("tab_dr_attacks", ta)
+    out += ["\n## Attacks (5 seeds; ratio = max over middle/exit of share ÷ the scheme's passive share)\n", md_table(ta)]
+    dt, p20 = res.get(("D", "synctest-r", "dishonest testers"), []), res.get(("D", "synctest-r", "passive 0.2"), [])
+    acc, m, e = ratio(dt, p20)
+    hl, hf = honest_loss(dt, p20)
+    tdt = pd.DataFrame([{"accomplices: share ÷ passive share": f"{acc:.2f}× ({cell(m)} / {cell(e)})", "honest loss, capacity-weighted (%)": f"{hl:.2f}",
+                         "honest relays losing > 10 % (%)": f"{hf:.1f}"}])
+    save("tab_dr_dishonest_testers", tdt)
+    out += ["\n## synctest-r: dishonest testers (5 seeds, paired with passive frac 0.2)\n", md_table(tdt)]
+    rows, ok = [], {}
+    fs, fw, _ = hcheck(res, "FINAL", False)
+    for o in ("FINAL", "synctest", "synctest-r"):
+        for excl in ((False,) if o == "FINAL" else (True, False)):
+            s, wr, mr = hcheck(res, o, excl)
+            ds = s["σ=0.67"]["excess_j"][0] - fs["σ=0.67"]["excess_j"][0]
+            dw = s["switch"]["excess_j"][0] - fs["switch"]["excess_j"][0]
+            good = ds <= 0.1 + 1e-9 and dw <= 0.1 + 1e-9 and np.isfinite(wr) and wr <= fw + 1 + 1e-9
+            if excl or o == "FINAL":
+                ok[o] = good
+            rows.append({"version": o, "metric": "window excluded (rule)" if excl else ("literal" if o != "FINAL" else "–"),
+                         "static σ=0.67 joint (%)": f"{cell(s['σ=0.67']['excess_j'])} ({ds:+.2f} pp)",
+                         "switching joint (%)": f"{cell(s['switch']['excess_j'])} ({dw:+.2f} pp)",
+                         "drop: 5 %-abs recovery, worst / mean (min)": f"{wr:.1f} / {mr:.1f} (FINAL {fw:.1f})",
+                         "RTT > 25 s static (%)": cell(s["σ=0.67"].get("overloaded h3-4"), 3),
+                         "within 0.1 pp / 1 min": "yes" if good else "no"})
+    th = pd.DataFrame(rows)
+    save("tab_dr_honest", th)
+    out += ["\n## Honest check (3000–3002; same configs for FINAL)\n", md_table(th)]
+    rows = []
+    for o in res.get(("DW", "synctest-r"), []):
+        wt = (o.get("anch_sync") or {}).get("win_t", [])
+        if not wt:
+            continue
+        t = wt[0]
+        ej, eo = np.asarray(o["excess_joint"], float), np.asarray(o["excess"], float)
+        rows.append({"seed": o["cfg"]["seed"], "joint excess in the window round, literal (%)": f"{100 * ej[t]:.1f}",
+                     "joint excess, 10 min after − 10 min before (pp)": f"{100 * (np.nanmean(ej[t + 1:t + 61]) - np.nanmean(ej[t - 60:t])):+.3f}",
+                     "old excess, 10 min after − 10 min before (pp)": f"{100 * (np.nanmean(eo[t + 1:t + 61]) - np.nanmean(eo[t - 60:t])):+.3f}"})
+    twc = pd.DataFrame(rows)
+    save("tab_dr_window_cost", twc)
+    tt = 2 * 10.0 * 0.75 / (0.5 * 86400.0) * 100
+    out += ["\n## synctest-r: the window's user-visible cost (static σ = 0.67, window forced at 7 h, 3 seeds)\n", md_table(twc),
+            f"\nUsers keep r = 25 % of capacity for 10 s per 24 h: 0.75 × 10 s / 86400 s = {100 * 0.75 * 10 / 86400:.4f} % of capacity-time lost. "
+            f"Test traffic ≈ 2 × 0.75 × Σc × 10 s ÷ relay-carried bytes = {tt:.4f} %.\n"]
+    t3 = "three-way"
+    a_ok = tw.get(("synctest-r", t3, PLACE[0][0]), np.inf) <= 2 and tw.get(("synctest-r", t3, PLACE[1][0]), np.inf) <= 2
+    adopt = a_ok and acc <= 1.5 and hl <= 10 and ok.get("synctest-r", False)
+    why = (f"three-way {tw.get(('synctest-r', t3, PLACE[0][0]), np.nan):.2f}× (i) / {tw.get(('synctest-r', t3, PLACE[1][0]), np.nan):.2f}× (ii); "
+           f"dishonest testers {acc:.2f}×, honest loss {hl:.2f} %; honest check (window excluded) {'ok' if ok.get('synctest-r') else 'fails'}")
+    set_state(dr_decision="adopt synctest-r" if adopt else "not adopted", dr_why=why)
+    out += [f"\n## Decision\n\n{why}.\n\n**SYNCTEST-R: {'ADOPT' if adopt else 'NOT ADOPTED (FINAL unchanged)'}**\n"]
+    open(os.path.join(OUT, "DR_REPORT.md"), "w").write("\n".join(out) + "\n")
+    print("\n".join(out), flush=True)
+
+
 def rules(jobs=None):
     st = state()
     r = dict(st.get("rules", {}))
     r.update(RULES_D)
+    r.update(RULES_DR)
     set_state(rules=r)
-    print(json.dumps(RULES_D, indent=1, ensure_ascii=False))
+    print(json.dumps({**RULES_D, **RULES_DR}, indent=1, ensure_ascii=False))
 
 
 def run(jobs):
@@ -278,7 +422,7 @@ def run(jobs):
     T.run(groups(), jobs)
 
 
-ITEMS = {"rules": rules, "run": run, "report": report}
+ITEMS = {"rules": rules, "run": run, "report": report, "report_r": report_r}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
