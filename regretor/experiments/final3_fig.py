@@ -31,6 +31,16 @@ def _logy(ax):
         ax.set_yscale("log")
 
 
+GLONG = {"drop φ=0.2": "drops 1/5 of circuits", "drop φ=0.5": "drops 1/2 of circuits", "selective DoS": "selective DoS",
+         "favour-new f=0.5": "favors young circuits (50%)", "favour-new f=0.8": "favors young circuits (80%)",
+         "favour probes a=0.8": "serves probes first (0.8)", "favour probes a=0.95": "serves probes first (0.95)",
+         "favour probes a=0.99": "serves probes first (0.99)", "favour tests": "serves tests first",
+         "favour tests + favour probes a=0.95 (single relay)": "probes + tests, one relay",
+         "favour members a=0.5": "serves members first (0.5)", "favour members a=0.87": "serves members first (0.87)",
+         "dishonest members (framing)": "framing honest relays", "geo spoof +50 ms": "spoofs location (+50 ms)",
+         "baseline inflation +150 ms (first 2 h)": "inflates baseline early"}
+
+
 def figures(res, S):
     os.makedirs(FIGD, exist_ok=True)
     RR.FIGD = FIGD
@@ -73,7 +83,12 @@ def figures(res, S):
         t = (np.arange(len(m)) - STEP) * 10 / 60
         ax.plot(t, 100 * m, color=COL[k], label=SH[k], lw=1.4 if k == "final" else 0.8)
         rows += [{"scheme": SH[k], "min_after_drop": a, "old_excess_pct": 100 * b, "joint_excess_pct": 100 * c_} for a, b, c_ in zip(t[::6], m[::6], mj[::6])]
+        if k == "final":
+            t_end = t[-1]
     ax.axvline(0, color="k", lw=0.4, ls=":"); _logy(ax); ax.set_xlim(-30, 120)
+    if "t_end" in locals():
+        ax.axvline(t_end, color=COL["final"], lw=0.4, ls=":")
+        ax.text(t_end + 1, ax.get_ylim()[0] * 1.15, "end of\nour runs", fontsize=4, color=COL["final"], va="bottom")
     ax.set_xlabel("minutes after the drop"); ax.set_ylabel("excess, old (%)")
     legend_right(ax)
     issues["fig_drop"] = RR.savefig(fig, "fig_drop", pd.DataFrame(rows))
@@ -93,7 +108,7 @@ def figures(res, S):
         rows.append({"attack": r_["attack"], "ratio_to_fair_share": v, "middle_share_pct": r_.get("middle share (%)", ""),
                      "exit_share_pct": r_.get("exit share (%)", "")})
     ax.axvline(1.0, color="k", lw=0.5, ls="--"); ax.axvline(2.0, color="k", lw=0.4, ls=":")
-    ax.set_yticks(range(len(t7))); ax.set_yticklabels([B.GSHORT.get(n, n) for n in t7["attack"]], fontsize=5)
+    ax.set_yticks(range(len(t7))); ax.set_yticklabels([GLONG.get(n, B.GSHORT.get(n, n)) for n in t7["attack"]], fontsize=5)
     ax.invert_yaxis()
     ax.set_xlabel("attacker share ÷ fair share", fontsize=5)
     fig.tight_layout(pad=0.2)
@@ -105,10 +120,9 @@ def figures(res, S):
     sm = json.load(open(T.SMOOTH_F))
     lo, hi = np.asarray(cv["low"]["w_s"]), np.asarray(cv["high"]["w_s"])
     ax.fill_between(cv["central"]["w_rho"], 1000 * lo, 1000 * hi, color="#7fa3d6", alpha=0.35, lw=0, label="bootstrap band")
-    ax.plot(cv["central"]["w_rho"], 1000 * np.asarray(cv["central"]["w_s"]), color=COL["final"], lw=1.2, label="central (spline)")
+    ax.plot(cv["central"]["w_rho"], 1000 * np.asarray(cv["central"]["w_s"]), color=COL["final"], lw=1.2, label="smooth fit (used)")
     ax.plot(cv["isotonic"]["w_rho"], 1000 * np.asarray(cv["isotonic"]["w_s"]), color="#999999", lw=0.8, ls="--", label="isotonic")
     old = json.load(open(os.path.join(T.common.DATA_DIR, "r5", "w_fit.json")))
-    ax.plot(old["w_rho"], 1000 * np.asarray(old["w_s"]), color="#D55E00", lw=0.7, ls=":", label="r5 model")
     for n in ("central", "low", "high", "isotonic"):
         rows += [{"curve": n, "rho": a, "w_ms": 1000 * b} for a, b in zip(cv[n]["w_rho"], cv[n]["w_s"])]
     rows += [{"curve": "r5 model (replaced)", "rho": a, "w_ms": 1000 * b} for a, b in zip(old["w_rho"], old["w_s"])]
@@ -117,9 +131,9 @@ def figures(res, S):
         bx = [np.mean([float(z) for z in b_["rho_bin"].split("-")]) for b_ in bins]
         by = [1000 * b_["mean_q_s"] for b_ in bins]
         be = [[1000 * (b_["mean_q_s"] - b_["ci95"][0]) for b_ in bins], [1000 * (b_["ci95"][1] - b_["mean_q_s"]) for b_ in bins]]
-        ax.errorbar(bx, by, yerr=be, fmt="o", ms=1.8, color="k", lw=0.5, capsize=1, label="Shadow cells (bin mean)")
+        ax.errorbar(bx, by, yerr=be, fmt="o", ms=1.8, color="k", lw=0.5, capsize=1, label="Shadow (bin mean, 95% CI)")
         rows += [{"curve": "Shadow binned cells", "rho": a, "w_ms": b, "n": b_["n"]} for a, b, b_ in zip(bx, by, bins)]
-    ax.set_xlabel("utilisation ρ"); ax.set_ylabel("w(ρ) (ms)"); ax.set_ylim(0, 75)
+    ax.set_xlabel("utilization ρ"); ax.set_ylabel("w(ρ) (ms)"); ax.set_ylim(0, 75)
     ax.legend(frameon=False, loc="upper left", handlelength=1.4, fontsize=4.2)
     issues["fig_queue_model"] = RR.savefig(fig, "fig_queue_model", pd.DataFrame(rows))
 
