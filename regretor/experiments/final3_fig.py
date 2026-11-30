@@ -78,19 +78,25 @@ def figures(res, S):
     legend_right(ax)
     issues["fig_drop"] = RR.savefig(fig, "fig_drop", pd.DataFrame(rows))
 
-    # gaming (F7, middle share)
+    # gaming (F7): each attack's ratio to its own fair share (as in the F7 table: max over middle/exit of share ÷ passive share;
+    # single relay vs a single passive relay; framing: accomplices' share ÷ capacity), horizontal bars, one row per attack
     fig, ax = new(); rows = []
-    gm = B.games()
-    for i, (nm, _) in enumerate(gm):
-        sl = slice(2 * R1H, None) if nm.startswith("baseline inflation") else slice(W6, None)
-        v = ms([100 * np.nanmean(o["att_mid"][sl]) for o in res.get(("F7", nm), [])])
-        ve = ms([100 * np.nanmean(o["att_exit"][sl]) for o in res.get(("F7", nm), [])])
-        ax.bar(i, v[0], yerr=v[1], color=COL["final"], width=0.6, error_kw={"lw": 0.5, "capsize": 1})
-        rows.append({"attack": nm, "middle_share_pct": v[0], "ci95": v[1], "exit_share_pct": ve[0], "exit_ci95": ve[1]})
-    fair = rows[-1]["middle_share_pct"] if rows else 5.0
-    ax.axhline(fair, color="k", lw=0.5, ls="--"); ax.axhline(2 * fair, color="k", lw=0.4, ls=":"); _logy(ax)
-    ax.set_xticks(range(len(gm))); ax.set_xticklabels([B.GSHORT[n] for n, _ in gm], fontsize=3.6, rotation=45, ha="right", rotation_mode="anchor")
-    ax.set_ylabel("attacker middle\nshare (%)", fontsize=5)
+    t7 = B.f7(res)
+    t7 = t7[~t7["attack"].astype(str).str.startswith("none")]
+    fig.set_size_inches(3.15, 0.14 * len(t7) + 0.45)
+    for i, (_, r_) in enumerate(t7.iterrows()):
+        try:
+            v = float(r_["max ratio to fair share"])
+        except (TypeError, ValueError):
+            v = np.nan
+        ax.barh(i, v, color=COL["final"], height=0.6)
+        rows.append({"attack": r_["attack"], "ratio_to_fair_share": v, "middle_share_pct": r_.get("middle share (%)", ""),
+                     "exit_share_pct": r_.get("exit share (%)", "")})
+    ax.axvline(1.0, color="k", lw=0.5, ls="--"); ax.axvline(2.0, color="k", lw=0.4, ls=":")
+    ax.set_yticks(range(len(t7))); ax.set_yticklabels([B.GSHORT.get(n, n) for n in t7["attack"]], fontsize=5)
+    ax.invert_yaxis()
+    ax.set_xlabel("attacker share ÷ fair share", fontsize=5)
+    fig.tight_layout(pad=0.2)
     issues["fig_gaming"] = RR.savefig(fig, "fig_gaming", pd.DataFrame(rows))
 
     # queue model: curves, band, Shadow binned cell means
