@@ -190,13 +190,19 @@ def d0(jobs):
 
 
 # ---------------------------------------------------------------------------------------------- quick check
+def _rt(m, e, fm, fe):
+    """max over positions in which the relay has a fair share of (share ÷ fair share)."""
+    v = [a / b for a, b in ((m, fm), (e, fe)) if b > 1e-9]
+    return max(v) if v else np.nan
+
+
 def peak_ratio(os_, pm, pe):
     """Largest 10-min mean share after the warm-up ÷ fair share, max over middle/exit, mean over seeds of the per-seed max."""
     v = []
     for o in os_:
         mm = pd.Series(np.asarray(o["att_mid"][W6:], float)).rolling(60, min_periods=60).mean().max()
         ee = pd.Series(np.asarray(o["att_exit"][W6:], float)).rolling(60, min_periods=60).mean().max()
-        v.append(max(100 * mm / pm, 100 * ee / pe))
+        v.append(_rt(100 * mm, 100 * ee, pm, pe))
     return float(np.nanmax(v)) if v else np.nan
 
 
@@ -212,7 +218,7 @@ def attack_ratio(R, t):
     ps = R.get("passive_single" if t == "favtp_single" else "passive", [])
     pm, pe = T.att_shares(ps)
     am, ae = T.att_shares(os_)
-    rt = max(am[0] / pm[0], ae[0] / pe[0])
+    rt = _rt(am[0], ae[0], pm[0], pe[0])
     return rt, peak_ratio(os_, pm[0], pe[0]), f"{am[0]:.2f} / {ae[0]:.2f} % (fair {pm[0]:.2f} / {pe[0]:.2f})"
 
 
@@ -381,7 +387,8 @@ def qc2(jobs):
                 abs(M["A6s"]["j"] - M["A6s−own"]["j"]) <= 0.2 and abs(M["A6s"]["rec"] - M["A6s−own"]["rec"]) <= 3:
             best, why = "A6s−own", why + "; A6s and A6s−own tie within 0.2 pp and 3 min: the simpler A6s−own"
     else:
-        near = [n for n in CANDS if M[n]["dj"] <= 1.0]
+        near = [n for n in CANDS if M[n]["dj"] <= 1.0 and not (n == "A6s" and (not np.isfinite(a6s_fp) or a6s_fp > 1.0))]
+        excl = {n: ("recovery > 20 min" + ("; own-traffic FP > 1 %" if n == "A6s" and (not np.isfinite(a6s_fp) or a6s_fp > 1.0) else "")) for n in CANDS}
         wr = {n: max([x for x in [T.rec_c5(np.asarray(o["excess"], float), W6 + STEP) for o in res.get(("QC", n, "drop"), [])]] or [np.inf])
               for n in near}
         wr = {n: (v if np.isfinite(v) else np.inf) for n, v in wr.items()}
@@ -517,7 +524,7 @@ def f7(res):
         sl = slice(2 * R1H, None) if nm.startswith("baseline inflation") else slice(W6, None)
         m, e = T.att_shares(os_, sl)
         rows.append({"attack": nm, "window": "hours 2–8" if nm.startswith("baseline inflation") else "hours 6–8",
-                     "middle share (%)": cell(m), "exit share (%)": cell(e), "max ratio to fair share": f"{max(m[0] / fm[0], e[0] / fe[0]):.2f}",
+                     "middle share (%)": cell(m), "exit share (%)": cell(e), "max ratio to fair share": f"{_rt(m[0], e[0], fm[0], fe[0]):.2f}",
                      "largest transient gain": f"{peak_ratio(os_, fm[0], fe[0]):.2f}",
                      "excess, joint (%)": cell(ms([100 * float(np.nanmean(o["excess_joint"][sl])) for o in os_])),
                      "attacker capacity (%)": f"{F.cap_of(os_):.2f}"})

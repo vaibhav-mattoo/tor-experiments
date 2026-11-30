@@ -170,7 +170,7 @@ def slim(path):
     if ss.get("lists_mid") is not None:
         from .paper import guess_attack
         o["guess"] = pd.DataFrame(guess_attack(o, ns=(10, 50, 200, 1000))).set_index("n")
-    o["scheme_stats"] = {"wlog": ss.get("wlog")}
+    o["scheme_stats"] = {"wlog": ss.get("wlog"), **{k: v for k, v in ss.items() if str(k).startswith("anch")}}
     o["_slim"] = True
     tmp = path + f".tmp{os.getpid()}"
     with open(tmp, "wb") as f:

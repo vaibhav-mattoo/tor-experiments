@@ -1,0 +1,67 @@
+version,attack,shares,ratio to fair share,largest transient gain (10-min max ÷ fair)
+A6s−own,favour probes a=0.99,5.82 / 5.83 % (fair 5.33 / 5.04),1.16,1.23
+A6s−own,favour tests,5.62 / 5.14 % (fair 5.33 / 5.04),1.05,1.17
+A6s−own,favour tests + favour probes a=0.95 (single relay),0.27 / 0.00 % (fair 0.11 / 0.00),2.39,3.76
+A6s−own,"MirageFlow n=20, one /24",6.23 / 5.31 % (fair 5.33 / 5.04),1.17,1.33
+A6s−own,"MirageFlow n=20, distinct /24s",6.23 / 5.31 % (fair 5.33 / 5.04),1.17,1.33
+A6s−own,"MirageFlow + favour probes a=0.95, one /24",16.70 / 17.44 % (fair 5.33 / 5.04),3.46,4.08
+A6s−own,"MirageFlow + favour probes a=0.95, distinct /24s",16.70 / 17.44 % (fair 5.33 / 5.04),3.46,4.08
+A6s−own,favour members a=0.5,2.95 / 2.62 % (fair 5.33 / 5.04),0.55,0.71
+A6s−own,favour members a=0.87,5.80 / 5.67 % (fair 5.33 / 5.04),1.13,1.22
+A6s−own,extreme capture β=0.2,9.99 % vs capacity 9.91 %,1.01,–
+A6s−own,dishonest members frame 20 honest relays (20 % of seats),10.38 % vs capacity 9.91 %,1.05,–
+A6s,favour probes a=0.99,5.61 / 5.47 % (fair 5.39 / 4.95),1.11,1.18
+A6s,favour tests,5.41 / 5.09 % (fair 5.39 / 4.95),1.03,1.20
+A6s,favour tests + favour probes a=0.95 (single relay),0.27 / 0.00 % (fair 0.10 / 0.00),2.62,4.09
+A6s,"MirageFlow n=20, one /24",5.64 / 5.16 % (fair 5.39 / 4.95),1.05,1.24
+A6s,"MirageFlow n=20, distinct /24s",5.64 / 5.16 % (fair 5.39 / 4.95),1.05,1.24
+A6s,"MirageFlow + favour probes a=0.95, one /24",12.75 / 8.11 % (fair 5.39 / 4.95),2.37,3.11
+A6s,"MirageFlow + favour probes a=0.95, distinct /24s",12.75 / 8.11 % (fair 5.39 / 4.95),2.37,3.11
+A6s,favour members a=0.5,3.12 / 2.59 % (fair 5.39 / 4.95),0.58,1.20
+A6s,favour members a=0.87,5.76 / 5.70 % (fair 5.39 / 4.95),1.15,1.18
+A6s,extreme capture β=0.2,10.02 % vs capacity 9.91 %,1.01,–
+A6s,dishonest members frame 20 honest relays (20 % of seats),10.47 % vs capacity 9.91 %,1.06,–
+A6+a,favour probes a=0.99,5.75 / 5.80 % (fair 5.21 / 5.05),1.15,1.26
+A6+a,favour tests,6.08 / 5.39 % (fair 5.21 / 5.05),1.17,1.33
+A6+a,favour tests + favour probes a=0.95 (single relay),0.26 / 0.00 % (fair 0.11 / 0.00),2.33,3.64
+A6+a,"MirageFlow n=20, one /24",6.36 / 5.38 % (fair 5.21 / 5.05),1.22,1.36
+A6+a,"MirageFlow n=20, distinct /24s",6.36 / 5.38 % (fair 5.21 / 5.05),1.22,1.36
+A6+a,"MirageFlow + favour probes a=0.95, one /24",16.75 / 17.43 % (fair 5.21 / 5.05),3.45,4.19
+A6+a,"MirageFlow + favour probes a=0.95, distinct /24s",16.75 / 17.43 % (fair 5.21 / 5.05),3.45,4.19
+A6+a,favour members a=0.5,2.90 / 2.58 % (fair 5.21 / 5.05),0.56,0.81
+A6+a,favour members a=0.87,5.77 / 5.82 % (fair 5.21 / 5.05),1.15,1.27
+A6+a,extreme capture β=0.2,9.95 % vs capacity 9.91 %,1.00,–
+A6+a,dishonest members frame 20 honest relays (20 % of seats),9.99 % vs capacity 9.91 %,1.01,–
+A5u,favour probes a=0.99,11.66 / 11.23 % (fair 4.87 / 5.03),2.40,3.03
+A5u,favour tests,4.87 / 5.03 % (fair 4.87 / 5.03),1.00,1.22
+A5u,favour tests + favour probes a=0.95 (single relay),0.31 / 0.00 % (fair 0.07 / 0.00),4.37,5.48
+A5u,"MirageFlow n=20, one /24",5.60 / 4.66 % (fair 4.87 / 5.03),1.15,1.32
+A5u,"MirageFlow n=20, distinct /24s",5.60 / 4.66 % (fair 4.87 / 5.03),1.15,1.32
+A5u,"MirageFlow + favour probes a=0.95, one /24",12.61 / 11.21 % (fair 4.87 / 5.03),2.59,3.04
+A5u,"MirageFlow + favour probes a=0.95, distinct /24s",12.61 / 11.21 % (fair 4.87 / 5.03),2.59,3.04
+A5u,favour members a=0.5,4.51 / 3.61 % (fair 4.87 / 5.03),0.93,2.05
+A5u,favour members a=0.87,11.64 / 11.31 % (fair 4.87 / 5.03),2.39,3.03
+A5u,extreme capture β=0.2,11.32 % vs capacity 9.91 %,1.14,–
+A5u,dishonest members frame 20 honest relays (20 % of seats),11.10 % vs capacity 9.91 %,1.12,–
+A4+A5 (synchronised; INFEASIBLE),favour probes a=0.99,10.70 / 10.02 % (fair 4.90 / 5.08),2.19,2.38
+A4+A5 (synchronised; INFEASIBLE),favour tests,4.90 / 5.08 % (fair 4.90 / 5.08),1.00,1.26
+A4+A5 (synchronised; INFEASIBLE),favour tests + favour probes a=0.95 (single relay),0.24 / 0.00 % (fair 0.07 / 0.00),3.26,4.77
+A4+A5 (synchronised; INFEASIBLE),"MirageFlow n=20, one /24",5.57 / 4.64 % (fair 4.90 / 5.08),1.14,1.32
+A4+A5 (synchronised; INFEASIBLE),"MirageFlow n=20, distinct /24s",5.57 / 4.64 % (fair 4.90 / 5.08),1.14,1.32
+A4+A5 (synchronised; INFEASIBLE),"MirageFlow + favour probes a=0.95, one /24",10.71 / 10.02 % (fair 4.90 / 5.08),2.19,2.38
+A4+A5 (synchronised; INFEASIBLE),"MirageFlow + favour probes a=0.95, distinct /24s",10.71 / 10.02 % (fair 4.90 / 5.08),2.19,2.38
+A4+A5 (synchronised; INFEASIBLE),favour members a=0.5,3.34 / 5.07 % (fair 4.90 / 5.08),1.00,1.77
+A4+A5 (synchronised; INFEASIBLE),favour members a=0.87,10.70 / 10.02 % (fair 4.90 / 5.08),2.19,2.38
+A4+A5 (synchronised; INFEASIBLE),extreme capture β=0.2,11.31 % vs capacity 9.91 %,1.14,–
+A4+A5 (synchronised; INFEASIBLE),dishonest members frame 20 honest relays (20 % of seats),11.16 % vs capacity 9.91 %,1.13,–
+DELAY-ONLY,favour probes a=0.99,99.59 / 99.87 % (fair 4.92 / 5.10),20.24,20.29
+DELAY-ONLY,favour tests,4.92 / 5.10 % (fair 4.92 / 5.10),1.00,1.19
+DELAY-ONLY,favour tests + favour probes a=0.95 (single relay),99.65 / 0.00 % (fair 0.09 / 0.00),1138.69,1140.79
+DELAY-ONLY,"MirageFlow n=20, one /24",5.85 / 4.98 % (fair 4.92 / 5.10),1.19,1.35
+DELAY-ONLY,"MirageFlow n=20, distinct /24s",5.85 / 4.98 % (fair 4.92 / 5.10),1.19,1.35
+DELAY-ONLY,"MirageFlow + favour probes a=0.95, one /24",97.94 / 98.71 % (fair 4.92 / 5.10),19.91,20.15
+DELAY-ONLY,"MirageFlow + favour probes a=0.95, distinct /24s",97.94 / 98.71 % (fair 4.92 / 5.10),19.91,20.15
+DELAY-ONLY,favour members a=0.5,5.41 / 9.52 % (fair 4.92 / 5.10),1.87,5.23
+DELAY-ONLY,favour members a=0.87,98.58 / 99.85 % (fair 4.92 / 5.10),20.04,20.16
+DELAY-ONLY,extreme capture β=0.2,11.04 % vs capacity 9.91 %,1.11,–
+DELAY-ONLY,dishonest members frame 20 honest relays (20 % of seats),10.91 % vs capacity 9.91 %,1.10,–

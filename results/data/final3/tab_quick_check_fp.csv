@@ -1,0 +1,4 @@
+version,run,own-traffic false positives (measurement phase)
+A6s,σ=0.67,"6.06 % of 297 evaluated honest relay-periods (18 false, 18 fired); 0.014 % of all 124992 honest relay-periods"
+A6s,switch,"8.86 % of 440 evaluated honest relay-periods (39 false, 39 fired); 0.031 % of all 124992 honest relay-periods"
+A6s,σ=0,"5.43 % of 276 evaluated honest relay-periods (15 false, 15 fired); 0.012 % of all 124992 honest relay-periods"
