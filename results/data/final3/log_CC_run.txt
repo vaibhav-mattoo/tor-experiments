@@ -3,3 +3,5 @@ running 94 / 338 configs
   done 20/94  13.1 min
   done 40/94  24.6 min
   done 60/94  35.7 min
+  done 80/94  41.5 min
+  done 94/94  44.0 min
