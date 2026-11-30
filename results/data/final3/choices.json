@@ -310,5 +310,7 @@
  },
  "a6s_fp_pct": 7.734056987788331,
  "d_decision": "neither",
- "d_why": "synctest: three-way 4.56× (i) / 4.56× (ii), dishonest testers 1.01× / honest loss 3.84 %, honest check fails; group24: three-way 3.73× (i) / 12.56× (ii), honest check ok"
+ "d_why": "synctest: three-way 4.56× (i) / 4.56× (ii), dishonest testers 1.01× / honest loss 3.84 %, honest check fails; group24: three-way 3.73× (i) / 12.56× (ii), honest check ok",
+ "dr_decision": "not adopted",
+ "dr_why": "three-way 1.44× (i) / 1.44× (ii); dishonest testers 1.07×, honest loss 7.67 %; honest check (window excluded) fails"
 }

@@ -1,0 +1,6 @@
+version,metric,static σ=0.67 joint (%),switching joint (%),"drop: 5 %-abs recovery, worst / mean (min)",RTT > 25 s static (%),within 0.1 pp / 1 min
+FINAL,–,1.87 ± 0.09 (+0.00 pp),12.41 ± 6.02 (+0.00 pp),19.0 / 18.3 (FINAL 19.0),0.000 ± 0.000,yes
+synctest,window excluded (rule),1.92 ± 0.45 (+0.05 pp),11.25 ± 3.91 (-1.17 pp),21.0 / 19.7 (FINAL 19.0),0.002 ± 0.003,no
+synctest,literal,2.38 ± 1.33 (+0.50 pp),11.54 ± 4.03 (-0.87 pp),41.0 / 27.3 (FINAL 19.0),0.002 ± 0.003,no
+synctest-r,window excluded (rule),1.86 ± 0.23 (-0.01 pp),11.60 ± 5.63 (-0.81 pp),21.0 / 19.7 (FINAL 19.0),0.000 ± 0.000,no
+synctest-r,literal,2.16 ± 0.78 (+0.29 pp),11.80 ± 5.44 (-0.61 pp),41.0 / 27.3 (FINAL 19.0),0.000 ± 0.000,no
