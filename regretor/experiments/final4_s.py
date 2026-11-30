@@ -2,7 +2,7 @@
 Ablate four pieces of FINAL (3 report seeds; static σ = 0.67, switching, drop, the three-way attack, favour probes a = 0.99, passive)
 and drop every piece whose removal changes static and switching joint excess by ≤ 0.1 pp, worst-seed recovery by ≤ 1 min and no
 attack ratio by more than 0.1× fair share. If anything is dropped, F1/F2 (10 seeds) are rerun for the simplified FINAL and both
-versions are reported. FINAL = A6s−own, or A6s−own + synctest-rf if DF adopted it. Outputs: S_REPORT.md, tab_s_*.csv.
+versions are reported. FINAL = the CHOICE rule's pick (D.choose). Outputs: S_REPORT.md, tab_s_*.csv.
 
 python -m regretor.experiments.final4_s --item rules | run | report | run10 | report
 """
@@ -46,10 +46,11 @@ HON = ["σ=0.67", "switch", "drop"]
 
 
 def base_ov():
+    """The FINAL chosen by the CHOICE rule (D.choose), before simplification; FINAL-v1 until a choice is recorded."""
     st = state()
-    if str(st.get("df_decision", "")).startswith("adopt"):
-        return D.syncrf_ov()
-    return F4.final_ov()
+    if st.get("final_choice_spec"):
+        return dict(st["final_choice_spec"])
+    return dict(st.get("final4_spec_v1") or F4.final_ov())
 
 
 def variants():
@@ -162,7 +163,16 @@ def run10(jobs):
     T.run(groups(True), jobs)
 
 
-ITEMS = {"rules": rules, "run": run, "report": report, "run10": run10}
+def finalize(jobs=None):
+    """Install the chosen and simplified FINAL as final4_spec (FINAL-v1 kept as final4_spec_v1). Prints CHANGED / UNCHANGED."""
+    st = state()
+    v1 = dict(st.get("final4_spec_v1") or F4.final_ov())
+    new = simplified()
+    set_state(final4_spec_v1=v1, final4_spec=new, final4=st.get("final_choice", "FINAL-v1") + (" simplified (" + ", ".join(st.get("s_drop", [])) + ")" if st.get("s_drop") else ""))
+    print("CHANGED" if new != v1 else "UNCHANGED", new, flush=True)
+
+
+ITEMS = {"rules": rules, "run": run, "report": report, "run10": run10, "finalize": finalize}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

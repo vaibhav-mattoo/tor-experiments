@@ -397,6 +397,12 @@ class PaperRegreTor(Scheme):
                 # tester traffic is not counted against the machine), so a cluster split across halves claims the machine once per half.
                 # Testers are assigned from the public seed in proportion to their remaining test capacity (balanced assignment).
                 self.an_sync_feas = bool(pc.get("an_sync_feas", False))
+                # synctest-cc (user, 2026-11-29 ~23:10 CT; key an_sync_cc = r): the feasible window without user throttling. Honest
+                # relays carry test traffic at the lowest priority (users first): the test reads spare capacity s = c − y and users
+                # see no test load; an attacker that prioritises tests drops its users (s up to its whole share, window load c).
+                # ĉ = median over the k testers of [s + min(ŷ, r/(1 − r)·s)], ŷ from the public lists (K̂ scale).
+                self.an_sync_cc = pc.get("an_sync_cc")
+                self.an_thr_hist = []
                 if self.an_sync_feas:
                     st_ = self.an_sync_stats
                     st_.update(coref=[], att_chat_over_c=[], tester_short=0, tester_n=0)
@@ -646,7 +652,9 @@ class PaperRegreTor(Scheme):
         if self.anch and self.an_sync and t == self.an_win:
             # the daily synchronised window: every relay saturated by test traffic for this round
             cw_ = np.asarray(self.env.c, float)
-            if self.an_sync_r > 0:
+            if getattr(self, "an_sync_cc", None) is not None:
+                cw_ = np.where(self.env.A & self.an_favt, cw_, 0.0)
+            elif self.an_sync_r > 0:
                 cw_ = np.where(self.env.A & self.an_favt, cw_, (1.0 - self.an_sync_r) * cw_)
             self.an_win_dummy = cw_
             self.an_sync_stats["win_load"] += float(cw_.sum())
@@ -1006,6 +1014,16 @@ class PaperRegreTor(Scheme):
                     self._anch_test(np.arange(self.env.n), obs, simul=self.an_sg is not None)
             else:
                 if self.an_sync:
+                    c_ = np.asarray(obs.c, float)
+                    if t == self.an_win:
+                        dmw = self.an_win_dummy if self.an_win_dummy is not None else 0.0
+                        yu = np.maximum(obs.rho * c_ - dmw, 0.0)
+                        thr_w = float(np.sum(np.minimum(yu, np.maximum(c_ - dmw, 0.0))))
+                        if self.an_thr_hist if hasattr(self, "an_thr_hist") else False:
+                            self.an_sync_stats.setdefault("thr_ratio", []).append(thr_w / max(np.mean(self.an_thr_hist), 1e-300))
+                    elif hasattr(self, "an_thr_hist"):
+                        self.an_thr_hist.append(float(np.sum(np.minimum(obs.rho * c_, c_))))
+                        del self.an_thr_hist[:-60]
                     if t == self.an_win:
                         self._anch_sync(obs, window=True)
                         self.an_win = (t // self.an_per + 1) * self.an_per + int(self.rng_win.integers(0, self.an_per))
@@ -1660,7 +1678,11 @@ class PaperRegreTor(Scheme):
         c = np.asarray(obs.c, float)
         dm = (c if self.an_win_dummy is None else self.an_win_dummy) if window else 0.0
         y_ = np.maximum(obs.rho * c - dm, 0.0)
-        avail = c - np.minimum(y_, r_ * c)                   # honest available test capacity (users limited to r·c)
+        cc_r = getattr(self, "an_sync_cc", None)
+        if cc_r is not None:
+            avail = np.maximum(c - y_, 0.0)                  # synctest-cc: lowest-priority test reads the spare capacity
+        else:
+            avail = c - np.minimum(y_, r_ * c)               # honest available test capacity (users limited to r·c)
         fav = A & bool(self.an_favt)
         half = self.rng_sync.random(n) < 0.5                 # public seed, redrawn each window
         w = self.an_tw
@@ -1714,7 +1736,13 @@ class PaperRegreTor(Scheme):
                 st["honest_tested"] += int((~A[te]).sum())
                 st["acc_tested"] += int(A[te].sum())
             est[te] = e
-        self.an_c[:] = np.maximum(np.nanmedian(est, axis=1) / (1.0 - r_), 1e-9)
+        if cc_r is not None:
+            yh = self._anch_yhat()
+            rr_ = float(cc_r)
+            per = est + np.minimum(yh[:, None], rr_ / (1.0 - rr_) * est)
+            self.an_c[:] = np.maximum(np.nanmedian(per, axis=1), 1e-9)
+        else:
+            self.an_c[:] = np.maximum(np.nanmedian(est, axis=1) / (1.0 - r_), 1e-9)
         if A.any():
             st["att_chat_over_c"].append([float(np.median(self.an_c[A] / c[A])), float(np.max(self.an_c[A] / c[A]))])
         self.an_capc = self.an_c.copy()

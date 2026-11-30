@@ -119,6 +119,26 @@ RULES_DF = {
                    "and the share of honest relays losing > 10 %. If the three-way attack exceeds 3× fair share it is stated prominently; "
                    "the paper reports the feasible number, not the idealised one.",
 }
+RULES_CC = {
+    "CC_option": "synctest-cc (user, 2026-11-29 ~23:10 CT, pre-registered before its runs): the feasible two-half-round window with k = 7 "
+                 "testers assigned in proportion to remaining capacity (as DF), but no user throttling: honest relays carry test traffic at "
+                 "the lowest priority (users first), so the test reads spare capacity s = c − y and users see no test load (the model's "
+                 "strict priority is idealised); an attacker may prioritise tests, dropping its users (s up to its whole share; window load "
+                 "c at its relays). ĉ_u = median over the 7 testers of [s + min(ŷ_u, r/(1 − r)·s)], ŷ_u from the public lists (K̂ "
+                 "scale); retest cap kept; probes, committee, learner unchanged. r ∈ {0.5, 0.6}: take 0.5 unless its static or switching "
+                 "joint excess (window excluded, 3 seeds) is more than 0.1 pp worse than 0.6's. Run on the DF tests for both r. User "
+                 "throughput in the window: users' carried traffic in the window round ÷ its mean over the previous 60 rounds (static "
+                 "σ = 0.67, window forced at 7 h).",
+    "CHOICE": "Choice of FINAL (user, 2026-11-29 ~23:10 CT, pre-registered before the synctest-cc runs; replaces DR_adopt for this choice): "
+              "candidates synctest-cc (chosen r), the reservation version synctest-rf (DF), FINAL-v1 (A6s−own). A synchronised candidate "
+              "qualifies if, on report seeds: three-way attack ≤ 3× fair share under both cluster models ((i) one /24, (ii) distinct /24s); "
+              "dishonest testers: accomplices ≤ 1.5× and honest relays' capacity-weighted mean loss ≤ 10 %; static and switching joint excess "
+              "≤ FINAL-v1 + 0.1 pp and worst-seed 5 %-absolute recovery ≤ FINAL-v1 + 2 min (3 seeds, window excluded); synctest-cc only: "
+              "user throughput in the window within 5 % of outside it. Choose synctest-cc if it qualifies; else synctest-rf if it qualifies "
+              "(its user-visible window cost reported prominently); else FINAL-v1, with the best synchronised candidate reported as an "
+              "evaluated defence. Then the registered simplification rule (S_simplify) on the chosen FINAL, and F1/F2 (10 seeds) rerun if "
+              "anything is dropped or FINAL changed; then the campaign for the chosen FINAL (cached runs reused where identical).",
+}
 PT = dict(T.favp(0.95), favor_tests=True)
 
 
@@ -130,6 +150,13 @@ def syncrf_ov():
     return dict(syncr_ov(), an_sync_feas=True, an_sync_k=7)
 
 
+def synccc_ov(r):
+    return dict(sync_ov(), an_sync_feas=True, an_sync_k=7, an_sync_cc=float(r))
+
+
+CC = {"synctest-cc r=0.5": lambda: synccc_ov(0.5), "synctest-cc r=0.6": lambda: synccc_ov(0.6)}
+
+
 def g24_ov():
     return dict(F4.final_ov(), an_group24=True)
 
@@ -138,7 +165,8 @@ def sync_ov():
     return dict(F4.final_ov(), an_sync=True, an_sync_k=3, an_relshare=True)
 
 
-OVS = {"FINAL": F4.final_ov, "group24": g24_ov, "synctest": sync_ov, "synctest-r": syncr_ov, "synctest-rf": syncrf_ov}
+OVS = {"FINAL": lambda: dict(state().get("final4_spec_v1") or F4.final_ov()), "group24": g24_ov, "synctest": sync_ov, "synctest-r": syncr_ov,
+       "synctest-rf": syncrf_ov, **CC}
 
 
 def bl(b, adv, sd):
@@ -170,7 +198,7 @@ def groups():
     g += [(("DB", "ff1h", "MirageFlow n=20"), bl("ff1h", MF20, sd)) for sd in S5]
     # synctest-r (DR) and synctest-rf (DF)
     g += [(("D", "FINAL", "probes + tests"), T.ours(F4.final_ov(), ("adv", PT), sd, logs=B.CHK)) for sd in S5]
-    for nm in ("synctest-r", "synctest-rf"):
+    for nm in ("synctest-r", "synctest-rf") + tuple(CC):
         ro = OVS[nm]()
         for pn, pl in PLACE:
             g += [(("D", nm, ATTS[2][0], pn), T.ours(ro, ("adv", dict(F4.TRIPLE, **pl)), sd, logs=B.CHK)) for sd in S5]
@@ -456,14 +484,71 @@ def report_r(jobs=None, opt="synctest-r", tag="DR", rules_=None):
     print("\n".join(out), flush=True)
 
 
+def cand_eval(res, nm, fs, fw):
+    t = {pn: ratio(res.get(("D", nm, ATTS[2][0], pn), []), res.get(("D", nm, "passive"), []))[0] for pn, _ in PLACE}
+    acc, _, _ = ratio(res.get(("D", nm, "dishonest testers"), []), res.get(("D", nm, "passive 0.2"), []))
+    hl, hf = honest_loss(res.get(("D", nm, "dishonest testers"), []), res.get(("D", nm, "passive 0.2"), []))
+    s, wr, mr = hcheck(res, nm, True)
+    sl, wl, ml = hcheck(res, nm, False)
+    ds, dw = s["σ=0.67"]["excess_j"][0] - fs["σ=0.67"]["excess_j"][0], s["switch"]["excess_j"][0] - fs["switch"]["excess_j"][0]
+    thr = [v for o in res.get(("DW", nm), []) for v in (o.get("anch_sync") or {}).get("thr_ratio", [])]
+    thr_m = float(np.mean(thr)) if thr else np.nan
+    pt = ratio(res.get(("D", nm, "probes + tests"), []), res.get(("D", nm, "passive"), []))[0]
+    mf = ratio(res.get(("D", nm, ATTS[0][0], PLACE[0][0]), []), res.get(("D", nm, "passive"), []))[0]
+    q = (t[PLACE[0][0]] <= 3 and t[PLACE[1][0]] <= 3 and acc <= 1.5 and hl <= 10 and ds <= 0.1 + 1e-9 and dw <= 0.1 + 1e-9
+         and np.isfinite(wr) and wr <= fw + 2 + 1e-9 and (not nm.startswith("synctest-cc") or (np.isfinite(thr_m) and abs(1 - thr_m) <= 0.05)))
+    return dict(t1=t[PLACE[0][0]], t2=t[PLACE[1][0]], acc=acc, hl=hl, hf=hf, static=s["σ=0.67"]["excess_j"][0], switch=s["switch"]["excess_j"][0],
+                ds=ds, dw=dw, rec=wr, rec_lit=wl, thr=thr_m, pt=pt, mf=mf, q=q, s=s)
+
+
+def choose(jobs=None):
+    res = results()
+    fs, fw, _ = hcheck(res, "FINAL", False)
+    ev = {nm: cand_eval(res, nm, fs, fw) for nm in ["synctest-rf"] + list(CC)}
+    a, b = ev["synctest-cc r=0.5"], ev["synctest-cc r=0.6"]
+    rpick = "synctest-cc r=0.5" if not (a["static"] > b["static"] + 0.1 or a["switch"] > b["switch"] + 0.1) else "synctest-cc r=0.6"
+    if ev[rpick]["q"]:
+        ch = rpick
+    elif ev["synctest-rf"]["q"]:
+        ch = "synctest-rf"
+    else:
+        ch = "FINAL-v1"
+    rows = []
+    for nm, e in ev.items():
+        rows.append({"candidate": nm + (" (chosen r)" if nm == rpick else ""), "three-way (i) / (ii) (× fair)": f"{e['t1']:.2f} / {e['t2']:.2f}",
+                     "probes + tests, no co-res. (×)": f"{e['pt']:.2f}", "MirageFlow alone (×)": f"{e['mf']:.2f}",
+                     "dishonest testers: accomplices (×) / honest loss (%) / losing > 10 % (%)": f"{e['acc']:.2f} / {e['hl']:.2f} / {e['hf']:.1f}",
+                     "static joint (%) vs FINAL-v1": f"{e['static']:.2f} ({e['ds']:+.2f})", "switching joint (%)": f"{e['switch']:.2f} ({e['dw']:+.2f})",
+                     "recovery worst (min), window excl. / literal": f"{e['rec']:.1f} / {e['rec_lit']:.1f} (FINAL-v1 {fw:.1f})",
+                     "user throughput in window ÷ outside": f"{e['thr']:.3f}" if np.isfinite(e["thr"]) else "–",
+                     "qualifies": "yes" if e["q"] else "no"})
+    tc = pd.DataFrame(rows)
+    save("tab_choice", tc)
+    spec = {"FINAL-v1": OVS["FINAL"](), "synctest-rf": syncrf_ov(), **{k: v() for k, v in CC.items()}}[ch]
+    st = state()
+    v1 = st.get("final4_spec_v1") or F4.final_ov()
+    set_state(final_choice=ch, final_choice_spec=spec, final4_spec_v1=v1, cc_r=rpick)
+    best = max((k for k in ev if k == rpick or k == "synctest-rf"), key=lambda k: (ev[k]["q"], -max(ev[k]["t1"], ev[k]["t2"])))
+    out = ["# CHOICE of FINAL\n", f"Rule: {RULES_CC['CHOICE']}\n", f"Rule: {RULES_CC['CC_option']}\n",
+           f"\nr for synctest-cc: **{rpick}** (0.5 static {a['static']:.2f} / switching {a['switch']:.2f}; 0.6 {b['static']:.2f} / {b['switch']:.2f}).\n",
+           md_table(tc)]
+    if ch == "synctest-rf" or best == "synctest-rf":
+        out += ["\n> **synctest-rf's window throttles users to r = 25 % of capacity for 10 s a day (DF_REPORT.md: window cost).**\n"]
+    out += [f"\n**FINAL = {ch}**" + (f" (best synchronised candidate, reported as an evaluated defence: {best})" if ch == "FINAL-v1" else "") + "\n",
+            f"\n`{spec}`\n"]
+    open(os.path.join(OUT, "CHOICE_REPORT.md"), "w").write("\n".join(out) + "\n")
+    print("\n".join(out), flush=True)
+
+
 def rules(jobs=None):
     st = state()
     r = dict(st.get("rules", {}))
     r.update(RULES_D)
     r.update(RULES_DR)
     r.update(RULES_DF)
+    r.update(RULES_CC)
     set_state(rules=r)
-    print(json.dumps({**RULES_D, **RULES_DR, **RULES_DF}, indent=1, ensure_ascii=False))
+    print(json.dumps({**RULES_D, **RULES_DR, **RULES_DF, **RULES_CC}, indent=1, ensure_ascii=False))
 
 
 def run(jobs):
@@ -471,7 +556,7 @@ def run(jobs):
     T.run(groups(), jobs)
 
 
-ITEMS = {"rules": rules, "run": run, "report": report, "report_r": report_r,
+ITEMS = {"rules": rules, "run": run, "report": report, "report_r": report_r, "choose": choose,
          "report_f": lambda jobs=None: report_r(jobs, opt="synctest-rf", tag="DF", rules_={**RULES_DR, **RULES_DF})}
 
 if __name__ == "__main__":

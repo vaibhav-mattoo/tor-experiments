@@ -495,7 +495,8 @@ def groups(tags):
             g += [(("F8", "final", n), T.ours(f, ("adv", mf), sd, logs=B.CHK)) for sd in S5]
             for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
                 g += [(("F8", b, n), F.build(r4.SC, E.base(R4H, latency=False), F.S067, {"adversary": mf}, *extra, seed=sd, scheme=b)) for sd in S5]
-        for key, a in (("spread20", ATT["miragespread"]), ("combo24", ATT["combo24"]), ("combospread", ATT["combospread"]), ("combotests", TRIPLE)):
+        for key, a in (("spread20", ATT["miragespread"]), ("combo24", ATT["combo24"]), ("combospread", ATT["combospread"]), ("combotests", TRIPLE),
+                       ("combotestsspread", dict(TRIPLE, subnet="spread"))):
             g += [(("F8", "final", key), T.ours(f, ("adv", a), sd, logs=B.CHK)) for sd in S5]
         from . import eval as E
         from . import fix as X
@@ -543,7 +544,7 @@ def f8(res):
     rows = []
     for key, lab in ((5, "MirageFlow n=5"), (20, "MirageFlow n=20, one /24"), ("spread20", "MirageFlow n=20, distinct /24s"),
                      ("combo24", "MirageFlow n=20 + favour probes a=0.95, one /24"), ("combospread", "MirageFlow n=20 + favour probes a=0.95, distinct /24s"),
-                     ("combotests", TRIPLE_LABEL)):
+                     ("combotests", TRIPLE_LABEL), ("combotestsspread", TRIPLE_LABEL + ", distinct /24s")):
         for k, nm in (("final", "Ours (FINAL)"), ("flashflow", "FlashFlow (24 h), own guards"), ("ff1h", "FlashFlow (hourly), own guards"),
                       ("sbws", "Tor (sbws, 5-day), own guards")):
             os_ = res.get(("F8", k, key), [])
