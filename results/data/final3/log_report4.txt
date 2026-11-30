@@ -17,6 +17,7 @@ Our worst measured attack combines three capabilities: **co-resident relays (Mir
 |---|---|---|---|---|---|
 | MirageFlow n=20 + favour probes a=0.95 + favour tests | co-resident relays (MirageFlow n = 20) + probe recognition (a = 0.95) + test recognition | 5 | 61.74 ± 2.79 / 56.86 ± 4.53 | 12.55 | headline |
 | MirageFlow n=20 + favour probes a=0.95 (identical in one /24 or across /24s, since nothing groups by subnet) | co-resident relays (MirageFlow n = 20) + probe recognition (a = 0.95) | 5 | 15.20 ± 3.52 / 14.48 ± 4.20 | 3.09 | partial combination |
+| favour probes a=0.95 + favour tests (the attacker's relays, 5 % of capacity) | probe (a = 0.95) + test recognition, no co-residence | 5 | see DR_REPORT.md | 1.91 | partial combination |
 | favour tests + favour probes a=0.95 (single relay) | probe (a = 0.95) + test recognition, one relay (vs a single passive relay) | 5 | 0.17 ± 0.14 / 0.00 ± 0.00 | 1.46 | partial combination |
 
 
@@ -66,6 +67,32 @@ For the scanner-based baselines, a MirageFlow cluster already gives the measured
 | MirageFlow n=20 | FlashFlow (24 h), own guards | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.21 |
 | MirageFlow n=20 | FlashFlow (hourly), own guards | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.25 |
 | MirageFlow n=20 | Tor (sbws, 5-day), own guards | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.52 |
+
+
+## Test options side by side (attack ratio to each scheme's own fair share; 5 seeds)
+
+group24: relays sharing a /24 tested in the same slot; synctest: all relays tested in one daily 10-s window by 3 peer testers (median); synctest-r: synctest with FlashFlow's reservation rule (users limited to r = 0.25 of capacity in the window, ĉ = test rate ÷ (1 − r), so a relay that drops its users gains at most 1/(1 − r) = 1.33×). Pre-registered adopt rules: D_REPORT.md, DR_REPORT.md. synctest-r: **not adopted** — three-way 1.44× (i) / 1.44× (ii); dishonest testers 1.07×, honest loss 7.67 %; honest check (window excluded) fails.
+
+| attack | placement | FINAL | group24 | synctest | synctest-r |
+|---|---|---|---|---|---|
+| three-way | (i) one /24 | 12.56× | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
+| three-way | (ii) distinct /24s | 12.56× | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
+| MirageFlow n=20 alone | (i) one /24 | 1.13× | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) | 1.05× (5.05 ± 0.46 / 5.09 ± 0.25) |
+| probes + tests, no co-residence (attacker's relays) | – | 1.91× | – | – | 1.42× (6.83 ± 0.75 / 6.97 ± 0.58) |
+
+
+Baselines against the three-way attack (scanner-based: equal to MirageFlow alone): FlashFlow (24 h), own guards 10.21×, FlashFlow (hourly), own guards 10.25×, Tor (sbws, 5-day), own guards 9.52×.
+
+
+Honest check (3 seeds; the window round left out under the user-approved metric correction, literal figures beside):
+
+| version | metric | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min |
+|---|---|---|---|---|---|---|
+| FINAL | – | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes |
+| synctest | window excluded (rule) | 1.92 ± 0.45 (+0.05 pp) | 11.25 ± 3.91 (-1.17 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest | literal | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest-r | window excluded (rule) | 1.86 ± 0.23 (-0.01 pp) | 11.60 ± 5.63 (-0.81 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-r | literal | 2.16 ± 0.78 (+0.29 pp) | 11.80 ± 5.44 (-0.61 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.000 ± 0.000 | no |
 
 
 ## Douceur-style test options (tested, adopt rule pre-registered; D_REPORT.md)

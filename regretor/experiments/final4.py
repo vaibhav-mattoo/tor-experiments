@@ -677,6 +677,14 @@ def paper_numbers():
     comb += [{"attack": r["attack"], "capabilities": "probe (a = 0.95) + test recognition, one relay (vs a single passive relay)", "seeds": 5,
               "middle / exit share (%)": f"{r['middle share (%)']} / {r['exit share (%)']}", "ratio to fair share": r["max ratio to fair share"]}
              for _, r in t7[t7["attack"].isin(COMBINED_F7)].iterrows()]
+    rp_ = os.path.join(OUT, "tab_dr_attacks.csv")
+    if os.path.exists(rp_):
+        tr_ = pd.read_csv(rp_).fillna("")
+        row_ = tr_[tr_["attack"].astype(str).str.startswith("probes + tests")]
+        if len(row_) and str(row_.iloc[0].get("FINAL", "")):
+            comb.insert(len(comb) - len(COMBINED_F7), {"attack": "favour probes a=0.95 + favour tests (the attacker's relays, 5 % of capacity)",
+                         "capabilities": "probe (a = 0.95) + test recognition, no co-residence", "seeds": 5, "middle / exit share (%)": "see DR_REPORT.md",
+                         "ratio to fair share": str(row_.iloc[0]["FINAL"]).rstrip("×")})
     comb = _merge_subnet(comb, COMBINED_F8[0], COMBINED_F8[1], "MirageFlow n=20 + favour probes a=0.95")
     head = next((r for r in comb if r["attack"] == TRIPLE_LABEL), None)
     partial = [r for r in comb if r is not head]
@@ -721,6 +729,23 @@ def paper_numbers():
                 "For the scanner-based baselines, a MirageFlow cluster already gives the measured relay the whole link, so probe and "
                 "test recognition add nothing: their three-way rows equal MirageFlow alone. The earlier 'MirageFlow + favour probes' "
                 "baseline rows had no scanner inflation (fixed 2026-11-29).\n", md_table(pd.DataFrame(bl_))]
+    rp = os.path.join(OUT, "tab_dr_attacks.csv")
+    if os.path.exists(rp):
+        st_ = state()
+        tr = pd.read_csv(rp).fillna("–")
+        bl3 = {r["scheme"]: f"{f8_ratio(r):.2f}×" for _, r in t8[t8["attack"] == TRIPLE_LABEL].iterrows() if r["scheme"] != "Ours (FINAL)"}
+        txt += ["\n## Test options side by side (attack ratio to each scheme's own fair share; 5 seeds)\n",
+                "group24: relays sharing a /24 tested in the same slot; synctest: all relays tested in one daily 10-s window by 3 peer "
+                "testers (median); synctest-r: synctest with FlashFlow's reservation rule (users limited to r = 0.25 of capacity in the "
+                "window, ĉ = test rate ÷ (1 − r), so a relay that drops its users gains at most 1/(1 − r) = 1.33×). Pre-registered adopt "
+                f"rules: D_REPORT.md, DR_REPORT.md. synctest-r: **{st_.get('dr_decision', '?')}** — {st_.get('dr_why', '')}.\n",
+                md_table(tr),
+                "\nBaselines against the three-way attack (scanner-based: equal to MirageFlow alone): "
+                + ", ".join(f"{k} {v}" for k, v in bl3.items()) + ".\n"]
+        hp = os.path.join(OUT, "tab_dr_honest.csv")
+        if os.path.exists(hp):
+            txt += ["\nHonest check (3 seeds; the window round left out under the user-approved metric correction, literal figures beside):\n",
+                    md_table(pd.read_csv(hp).fillna(""))]
     dp = os.path.join(OUT, "tab_d_attacks.csv")
     if os.path.exists(dp):
         st_ = state()
