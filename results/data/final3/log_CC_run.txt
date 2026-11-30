@@ -1,0 +1,5 @@
+=== CC-run start 23:15
+running 94 / 338 configs
+  done 20/94  13.1 min
+  done 40/94  24.6 min
+  done 60/94  35.7 min

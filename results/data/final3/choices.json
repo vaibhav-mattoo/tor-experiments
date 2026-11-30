@@ -319,5 +319,6 @@
  "dr_decision": "not adopted",
  "dr_why": "three-way 1.44× (i) / 1.44× (ii); dishonest testers 1.07×, honest loss 7.67 %; honest check (window excluded) fails",
  "df_decision": "not adopted",
- "df_why": "three-way 2.26× (i) / 2.26× (ii); dishonest testers 1.05×, honest loss 7.02 % (15.7 % of honest relays lose > 10 %); honest check (window excluded) fails"
+ "df_why": "three-way 2.26× (i) / 2.26× (ii); dishonest testers 1.05×, honest loss 7.02 % (15.7 % of honest relays lose > 10 %); honest check (window excluded) fails",
+ "s_drop": []
 }
