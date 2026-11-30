@@ -38,3 +38,46 @@ Ratio: max over middle/exit of the attacker's share ÷ the passive (fair) share 
 | capture: extreme β=0.2 | F4 | accomplices 9.92 ± 0.20 (capacity 9.94) | 1.00 |
 | capture: extreme β=0.3 | F4 | accomplices 9.83 ± 0.18 (capacity 9.94) | 0.99 |
 
+
+## The three-way attack beside the baselines (5 seeds; ratio vs FINAL's passive share)
+
+For the scanner-based baselines, a MirageFlow cluster already gives the measured relay the whole link, so probe and test recognition add nothing: their three-way rows equal MirageFlow alone. The earlier 'MirageFlow + favour probes' baseline rows had no scanner inflation (fixed 2026-11-29).
+
+| attack | scheme | attacker share (%) | middle / exit (%) | ratio to fair share |
+|---|---|---|---|---|
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | Ours (FINAL) | 59.30 ± 2.19 | 61.74 ± 2.79 / 56.86 ± 4.53 | 12.55 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | FlashFlow (24 h), own guards | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.21 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | FlashFlow (hourly), own guards | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.25 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | Tor (sbws, 5-day), own guards | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.52 |
+| MirageFlow n=20 + favour probes a=0.95 | Ours (FINAL) | 14.84 ± 3.81 | 15.20 ± 3.52 / 14.48 ± 4.20 | 3.09 |
+| MirageFlow n=20 + favour probes a=0.95 | FlashFlow (24 h), own guards | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.21 |
+| MirageFlow n=20 + favour probes a=0.95 | FlashFlow (hourly), own guards | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.25 |
+| MirageFlow n=20 + favour probes a=0.95 | Tor (sbws, 5-day), own guards | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.52 |
+| MirageFlow n=20 | Ours (FINAL) | 5.45 ± 0.60 | 5.54 ± 0.93 / 5.36 ± 0.37 | 1.13 |
+| MirageFlow n=20 | FlashFlow (24 h), own guards | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.21 |
+| MirageFlow n=20 | FlashFlow (hourly), own guards | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.25 |
+| MirageFlow n=20 | Tor (sbws, 5-day), own guards | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.52 |
+
+
+## Douceur-style test options (tested, adopt rule pre-registered; D_REPORT.md)
+
+Decision: **neither** — synctest: three-way 4.56× (i) / 4.56× (ii), dishonest testers 1.01× / honest loss 3.84 %, honest check fails; group24: three-way 3.73× (i) / 12.56× (ii), honest check ok.
+
+| attack | placement | FINAL (A6s−own) | group24 | synctest |
+|---|---|---|---|---|
+| MirageFlow n=20 | (i) one /24 | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) |
+| MirageFlow n=20 | (ii) distinct /24s | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) [= (i): nothing groups by subnet] | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) |
+| MirageFlow n=20 + favour probes a=0.95 | (i) one /24 | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) | 2.38× (11.68 ± 2.91 / 10.79 ± 1.98) | 3.02× (14.70 ± 5.73 / 15.05 ± 5.98) |
+| MirageFlow n=20 + favour probes a=0.95 | (ii) distinct /24s | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) [= (i): nothing groups by subnet] | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) | 3.02× (14.70 ± 5.73 / 15.05 ± 5.98) |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (i) one /24 | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (ii) distinct /24s | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) [= (i): nothing groups by subnet] | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) |
+
+
+Honest check (3 seeds):
+
+| version | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min of FINAL | windows in hours 6–8 [seeds] | static joint, window rounds left out (%) (not the rule; the window's test load counts as load in that round) |
+|---|---|---|---|---|---|---|---|
+| FINAL | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| group24 | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| synctest | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no | 2 | 1.92 |
+

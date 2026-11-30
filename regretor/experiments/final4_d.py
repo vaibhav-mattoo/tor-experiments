@@ -204,7 +204,11 @@ def report(jobs=None):
         rows.append({"version": o, "static σ=0.67 joint (%)": f"{cell(s['σ=0.67']['excess_j'])} ({ds:+.2f} pp)",
                      "switching joint (%)": f"{cell(s['switch']['excess_j'])} ({dw:+.2f} pp)",
                      "drop: 5 %-abs recovery, worst / mean (min)": f"{wr:.1f} / {mr:.1f} (FINAL {frec[0]:.1f})",
-                     "RTT > 25 s static (%)": cell(s["σ=0.67"].get("overloaded h3-4"), 3), "within 0.1 pp / 1 min of FINAL": "yes" if ok else "no"})
+                     "RTT > 25 s static (%)": cell(s["σ=0.67"].get("overloaded h3-4"), 3), "within 0.1 pp / 1 min of FINAL": "yes" if ok else "no",
+                     "windows in hours 6–8 [seeds]": sum(any(t >= W6 for t in (o_.get("anch_sync") or {}).get("win_t", []))
+                                                         for o_ in res.get(("DH", o, "σ=0.67"), [])),
+                     "static joint, window rounds left out (%) (not the rule; the window's test load counts as load in that round)":
+                         f"{100 * np.mean([np.nanmean(np.delete(np.asarray(o_['excess_joint'], float)[W6:], [t - W6 for t in (o_.get('anch_sync') or {}).get('win_t', []) if t >= W6])) for o_ in res.get(('DH', o, 'σ=0.67'), [])]):.2f}"})
     th = pd.DataFrame(rows)
     save("tab_d_honest", th)
     out += ["\n## Honest check (report seeds 3000–3002, same configs for FINAL)\n", md_table(th)]

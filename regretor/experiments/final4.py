@@ -499,9 +499,13 @@ def groups(tags):
             g += [(("F8", "final", key), T.ours(f, ("adv", a), sd, logs=B.CHK)) for sd in S5]
         from . import eval as E
         from . import fix as X
-        for b, extra in (("flashflow", [X.OWN]), ("sbws", [{"sbws": {"avg_days": 5.0}}, X.OWN])):
-            g += [(("F8", b, "combo24"), F.build(r4.SC, E.base(R4H, latency=False), F.S067, {"adversary": dict(T.COMBO)}, *extra, seed=sd, scheme=b))
-                  for sd in S5]
+        # baselines against combined attacks: scanner inflation fixed (key scanner_infl; the earlier combo24 baseline rows had none),
+        # FlashFlow hourly added, and the three-way attack (user, 2026-11-29; runs in final4_d, same configs)
+        from . import final4_d as Dm
+        for b in ("flashflow", "ff1h", "sbws"):
+            g += [(("F8", b, "combo24"), Dm.bl(b, dict(T.COMBO, scanner_infl=True), sd)) for sd in S5]
+            g += [(("F8", b, "combotests"), Dm.bl(b, dict(TRIPLE, scanner_infl=True), sd)) for sd in S5]
+        g += [(("F8", "ff1h", 20), Dm.bl("ff1h", Dm.MF20, sd)) for sd in S5]
     return g
 
 
@@ -540,7 +544,8 @@ def f8(res):
     for key, lab in ((5, "MirageFlow n=5"), (20, "MirageFlow n=20, one /24"), ("spread20", "MirageFlow n=20, distinct /24s"),
                      ("combo24", "MirageFlow n=20 + favour probes a=0.95, one /24"), ("combospread", "MirageFlow n=20 + favour probes a=0.95, distinct /24s"),
                      ("combotests", TRIPLE_LABEL)):
-        for k, nm in (("final", "Ours (FINAL)"), ("flashflow", "FlashFlow (24 h), own guards"), ("sbws", "Tor (sbws, 5-day), own guards")):
+        for k, nm in (("final", "Ours (FINAL)"), ("flashflow", "FlashFlow (24 h), own guards"), ("ff1h", "FlashFlow (hourly), own guards"),
+                      ("sbws", "Tor (sbws, 5-day), own guards")):
             os_ = res.get(("F8", k, key), [])
             if not os_:
                 continue
@@ -705,6 +710,26 @@ def paper_numbers():
            f"MirageFlow placement: {SUBNET_NOTE} (the placement is recorded in the configuration, no mechanism reads it, and the two "
            "placements gave bit-identical runs in every seed).\n",
            md_table(pd.DataFrame(single))]
+    # the baselines beside the limitation (user, 2026-11-29: "the three-way attack is the stated limitation, beside the baselines' numbers")
+    bl_ = []
+    for an in (TRIPLE_LABEL, "MirageFlow n=20 + favour probes a=0.95, one /24", "MirageFlow n=20, one /24"):
+        for _, r in t8[t8["attack"] == an].iterrows():
+            bl_.append({"attack": an.replace(", one /24", ""), "scheme": r["scheme"], "attacker share (%)": r["attacker share (%)"],
+                        "middle / exit (%)": r["middle / exit (%)"], "ratio to fair share": f"{f8_ratio(r):.2f}"})
+    if bl_:
+        txt += ["\n## The three-way attack beside the baselines (5 seeds; ratio vs FINAL's passive share)\n",
+                "For the scanner-based baselines, a MirageFlow cluster already gives the measured relay the whole link, so probe and "
+                "test recognition add nothing: their three-way rows equal MirageFlow alone. The earlier 'MirageFlow + favour probes' "
+                "baseline rows had no scanner inflation (fixed 2026-11-29).\n", md_table(pd.DataFrame(bl_))]
+    dp = os.path.join(OUT, "tab_d_attacks.csv")
+    if os.path.exists(dp):
+        st_ = state()
+        txt += ["\n## Douceur-style test options (tested, adopt rule pre-registered; D_REPORT.md)\n",
+                f"Decision: **{st_.get('d_decision', '?')}** — {st_.get('d_why', '')}.\n",
+                md_table(pd.read_csv(dp).fillna(""))]
+        hp = os.path.join(OUT, "tab_d_honest.csv")
+        if os.path.exists(hp):
+            txt += ["\nHonest check (3 seeds):\n", md_table(pd.read_csv(hp).fillna(""))]
     open(os.path.join(OUT, "paper_numbers.md"), "w").write("\n".join(txt) + "\n")
     print("\n".join(txt), flush=True)
 

@@ -1,5 +1,5 @@
 running 0 / 145 configs
-running 0 / 145 configs
+running 0 / 170 configs
 # D: Douceur-style test options and baselines against the three-way attack
 
 Rule: Douceur-style options (user, 2026-11-29 ~21:30 CT; Douceur 2002: resource tests must be simultaneous to resist Sybil identities), alternatives to FINAL's daily staggered tests; co-resident relays tested in the same slot share their machine (each reads its capacity-proportional share, also when prioritising tests). (a) group24 (key an_group24): relays sharing a /24 (IPv6 /48) are tested in the same slot (scheduled tests and retests take the whole /24); otherwise unchanged. Only the MirageFlow clusters share a /24 in the model (placement (i)); honest relays' /24s are not in the data and, as separate machines, would read the same. (b) synctest (key an_sync): once per 24 h at a random round revealed as it starts, all relays are tested in the same 10-s round by k = 3 peer testers drawn ∝ consensus weight from the public seed (idealised to saturate the relay); each reads the relay's spare capacity under its user load (its whole share if it prioritises tests) with error LN(0.056); ĉ = median of the 3 reports + ŷ; the window adds every relay's capacity as test load for that round (the users' 10-s capacity loss); hot-relay retests unchanged but cannot raise ĉ above the last synchronised value (added so retests do not reopen the attack); the round-0 test is synchronised without window load. Dishonest testers (synctest test): the attacker relays, 20 % of relays by weight (adversary frac 0.2), report 3× for accomplices and 0.3× for honest relays. Probes, committee, learner, own-traffic setting and step limit unchanged (= FINAL, A6s−own).
@@ -32,11 +32,11 @@ Rule: Baselines against the three-way attack (report seeds 3000–3004): FlashFl
 
 ## Honest check (report seeds 3000–3002, same configs for FINAL)
 
-| version | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min of FINAL |
-|---|---|---|---|---|---|
-| FINAL | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes |
-| group24 | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes |
-| synctest | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| version | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min of FINAL | windows in hours 6–8 [seeds] | static joint, window rounds left out (%) (not the rule; the window's test load counts as load in that round) |
+|---|---|---|---|---|---|---|---|
+| FINAL | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| group24 | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| synctest | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no | 2 | 1.92 |
 
 
 ## synctest: the daily window's cost to users (static σ = 0.67, 3 seeds, window forced at 7 h)

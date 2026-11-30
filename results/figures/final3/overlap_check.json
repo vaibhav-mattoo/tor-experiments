@@ -1,17 +1,7 @@
 {
  "fig_efficiency": [],
  "fig_drop": [],
- "fig_gaming": [
-  "overlap: 'drop .2' / 'drop .5'",
-  "overlap: 'DoS' / 'new .5'",
-  "overlap: 'new .5' / 'new .8'",
-  "overlap: 'prb .8' / 'prb .95'",
-  "overlap: 'prb .95' / 'prb .99'",
-  "overlap: 'tests' / 'tst+prb'",
-  "overlap: 'tst+prb' / 'mem .5'",
-  "overlap: 'mem .5' / 'mem .87'",
-  "overlap: 'infl.' / 'none 1'"
- ],
+ "fig_gaming": [],
  "fig_queue_model": [],
  "fig_switching": [],
  "fig_long_runs": [],
