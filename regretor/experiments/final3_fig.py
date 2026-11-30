@@ -158,7 +158,8 @@ def figures(res, S):
         rows.append({"strategy": nm, "share_pct": v[0], "ci95": v[1], "capacity_pct": F.cap_of(os_) if os_ else np.nan})
     capv = np.nanmean([r_["capacity_pct"] for r_ in rows]) if rows else P.CAPACITY_ACC
     ax.axhline(capv, color="k", lw=0.5, ls="--")
-    ax.set_xticks(range(len(B.CAPS))); ax.set_xticklabels(["honest", "persist.", "bait-sw.", "extr. .2", "extr. .3"], fontsize=5)
+    CAP_SHORT = {"honest": "honest", "persistent": "persist.", "bait-and-switch": "bait-sw.", "extreme β=0.2": "extr. .2", "extreme β=0.3": "extr. .3"}
+    ax.set_xticks(range(len(B.CAPS))); ax.set_xticklabels([CAP_SHORT.get(nm, nm) for nm, _ in B.CAPS], fontsize=5)
     ax.set_ylabel("accomplices' share (%)")
     issues["fig_capture"] = RR.savefig(fig, "fig_capture", pd.DataFrame(rows))
 
