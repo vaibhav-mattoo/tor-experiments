@@ -1,0 +1,30 @@
+--- F3: 20 configs
+reused 15 cached runs from earlier caches
+running 5 / 20 configs
+  done 5/5  4.6 min
+--- S: 90 configs
+running 90 / 90 configs
+  done 20/90  6.8 min
+  done 40/90  13.5 min
+  done 60/90  14.1 min
+  done 80/90  14.5 min
+  done 90/90  15.7 min
+--- F9: 60 configs
+running 60 / 60 configs
+  done 20/60  6.2 min
+  done 40/60  11.4 min
+  done 60/60  20.0 min
+--- F10: 24 configs
+reused 12 cached runs from earlier caches
+running 12 / 24 configs
+  done 12/12  20.3 min
+running 6 / 6 configs
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:826: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:852: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:826: RuntimeWarning: divide by zero encountered in divide
+  L = np.log(rho / rbar)
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/schemes/paper.py:852: RuntimeWarning: invalid value encountered in multiply
+  neutral = np.nansum(L * p.ref[None, :], 1, keepdims=True) / np.maximum(
+  done 6/6  2.5 min
