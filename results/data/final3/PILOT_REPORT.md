@@ -136,6 +136,6 @@ Targets (attack targets are scored in the campaign report from F7/F8):
 - static joint vs FlashFlow 24 h: 1.88 ± 0.02 vs 1.43 ± 0.02 (+0.45 pp; paired p = 0.000): amber
 - RTT > 25 s static vs FlashFlow 24 h: 0.002 vs 0.116 %: green
 - switching joint vs FlashFlow hourly: 11.96 ± 1.13 vs 20.68 ± 1.43 (-8.71 pp): green
-- recovery old, max over seeds: 33.0 min [10/10]: amber
+- recovery, 5 %-absolute old (headline): mean 18.8 min, worst seed 20.0 min [10/10]: green (alongside: R-rel 31.30 ± 0.90 [10/10]; R-abs 23.20 ± 0.45 [10/10]) — rescored 2026-11-29 with the registered 5 %-absolute rule (amendment 4); CK first printed the pre-amendment R-rel line "recovery old, max over seeds: 33.0 min [10/10]: amber", see log_CK.txt
 - overhead: 0.231 % (probes 0.188, tests 0.033, agreement 0.0104): green
 

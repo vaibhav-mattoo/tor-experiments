@@ -243,9 +243,14 @@ def score_headline(S, res_attacks=None):
         sc["switching joint vs FlashFlow hourly"] = f"{cell(sw['excess_j'])} vs {cell(ff1['excess_j'])} ({dd:+.2f} pp): {'green' if dd < 0 else ('amber' if dd <= 1 else 'red')}"
     if d:
         os_ = res_attacks.get(("F2", "final", "drop"), []) if res_attacks else []
-        rr = T.recs(os_, W6 + STEP) if os_ else []
+        # registered rule (amendment 4): common 5 %-absolute recovery on the old metric; R-rel / R-abs reported alongside
+        rr = [T.rec_c5(np.asarray(o["excess"], float), W6 + STEP) for o in os_]
         mx = max(rr) if rr and all(np.isfinite(rr)) else np.nan
-        sc["recovery old, max over seeds"] = f"{mx:.1f} min [{sum(np.isfinite(rr))}/{len(rr)}]: {T.colour(mx, 20, 45) if np.isfinite(mx) else 'red'}"
+        mn = float(np.mean(rr)) if rr and all(np.isfinite(rr)) else np.nan
+        both = T.rec_both(os_, W6 + STEP, "excess").split("; 5 %-abs")[0] if os_ else ""
+        sc["recovery, 5 %-absolute old (headline)"] = (
+            (f"mean {mn:.1f} min, worst seed {mx:.1f} min [{sum(np.isfinite(rr))}/{len(rr)}]: {T.colour(mx, 20, 45)}" if np.isfinite(mx)
+             else f"never in {sum(~np.isfinite(rr))}/{len(rr)} seeds: red") + (f" (alongside: {both})" if both else ""))
     oh, parts = T.overhead_pct(fo())
     sc["overhead"] = f"{oh:.3f} % (probes {parts['probe']:.3f}, tests {parts['test']:.3f}, agreement {parts['agreement']:.4f}): {T.colour(oh, 0.3, 0.6)}"
     return ref, sc
@@ -490,7 +495,9 @@ def breport(jobs):
     f1 = eff(S, SIGS); save("tab_f1_efficiency", f1); add("F1 Efficiency vs σ (10 seeds)", f1, "Ours: hours 6–8 after the 6-h warm-up; baselines: hours 3–4 of 4 h.")
     f2 = eff(S, ["switch", "drop"]); save("tab_f2_dynamics", f2)
     add("F2 Aligned hourly switching and capacity drop (10 seeds; guards fixed in the measurement phase)", f2,
-        "Recovery: minutes until the 1-min excess stays within 1.5× its mean over the 30 min before the drop.")
+        "Recovery (headline, registered amendment 4): minutes until the smoothed (1-min) old-metric excess falls below 5 % and stays "
+        "below it to the end of the run, else 'never'. Reported alongside: R-rel (stays within 1.5× its mean over the 30 min before the "
+        "drop) and R-abs (within max(1.5× pre-drop, pre-drop + 2 pp)).")
     hd = headline_table(S, res); save("tab_headline", hd); add("Headline (main.tex Table 1 layout)", hd)
     t4 = f4(res); save("tab_f4_capture", t4); add("F4 Capture (10 seeds; 6 h after the warm-up)", t4)
     t5 = f5(res); save("tab_f5_rtt", t5); add("F5 RTT distribution vs FlashFlow (24 h) and Tor fixed weights (paired, 10 seeds)", t5)
