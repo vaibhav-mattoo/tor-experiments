@@ -1,0 +1,1918 @@
+% =============================================================================
+% main.tex for PoPETs 2027 (single file; the bibliography is written to
+% paper.bib by the filecontents block below).
+%
+% NOTES FOR THE AUTHORS (delete before submission)
+%   Design: committee version. Random committees of relays probe, propose one
+%     multiplicative-weights step each, and the network follows the median.
+%     Clients sample one shared distribution per position.
+%   PENDING RESULTS (replace before submission):
+%     - Every number in \prelim{blue} comes from simulator round 5/6
+%       (results/data/r5, r6). Replace from paper_tables.tex of the final
+%       round.
+%     - Capacity cap (Sec. 4.6, Prop. 6.3, eval Sec. 7.4): depends on round-6
+%       item Q3. If Q3 does not adopt the cap, delete Sec. 4.6 and Prop. 6.3,
+%       and state probe indistinguishability as the assumption the
+%       security of measurement rests on (Sec. 6.2).
+%     - Shadow confirmation (T3) and end-to-end comparison (S3): Sec. 7.7.
+%   Status of claims:
+%     PROVED (appendix; re-check line by line): Lemma 5.1, Props. 5.2, 5.3,
+%       Lemma 5.4, Props. 5.5, 6.2, 6.3, 6.5, Lemma 6.4, Thm 6.1, Lemma A.1.
+%     CITED: convergence of mirror descent in nonatomic congestion games
+%       (Sec. 5.5).
+%     MEASURED: Sec. 7.
+%   Figures: copy results/figures/r6/*.pdf to figures/.
+%   Bibliography: verify every entry on DBLP; new this round: chenlu, yin2018,
+%     mirageflow, sbws.
+% =============================================================================
+
+\begin{filecontents*}[overwrite]{paper.bib}
+@inproceedings{tor,
+  author = {Roger Dingledine and Nick Mathewson and Paul Syverson},
+  title = {Tor: The Second-Generation Onion Router},
+  booktitle = {USENIX Security Symposium},
+  year = {2004}
+}
+@inproceedings{torflow,
+  author = {Mike Perry},
+  title = {{TorFlow}: Tor Network Analysis},
+  booktitle = {Hot Topics in Privacy Enhancing Technologies (HotPETs)},
+  year = {2009}
+}
+@misc{sbws,
+  author = {{The Tor Project}},
+  title = {Simple Bandwidth Scanner (sbws)},
+  howpublished = {\url{https://gitlab.torproject.org/tpo/network-health/sbws}},
+  year = {2024}
+}
+@misc{pathspec,
+  author = {{The Tor Project}},
+  title = {Tor Path Specification},
+  howpublished = {\url{https://spec.torproject.org/path-spec}},
+  year = {2024}
+}
+@misc{dirddos,
+  author = {Zhongtang Luo and Jianting Zhang and Akshat Neerati and Aniket Kate},
+  title = {Five Minutes of {DDoS} Brings down {Tor}: {DDoS} Attacks on the {Tor} Directory Protocol and Mitigations},
+  howpublished = {arXiv:2509.10755},
+  year = {2025}
+}
+@inproceedings{lowresource,
+  author = {Kevin Bauer and Damon McCoy and Dirk Grunwald and Tadayoshi Kohno and Douglas Sicker},
+  title = {Low-Resource Routing Attacks Against Tor},
+  booktitle = {ACM Workshop on Privacy in the Electronic Society (WPES)},
+  year = {2007}
+}
+@inproceedings{flashflow,
+  author = {Matthew Traudt and Rob Jansen and Aaron Johnson},
+  title = {{FlashFlow}: A Secure Speed Test for Tor},
+  booktitle = {IEEE International Conference on Distributed Computing Systems (ICDCS)},
+  year = {2021}
+}
+@inproceedings{toraccuracy,
+  author = {Rob Jansen and Aaron Johnson},
+  title = {On the Accuracy of Tor Bandwidth Estimation},
+  booktitle = {Passive and Active Measurement Conference (PAM)},
+  year = {2021}
+}
+@inproceedings{mirageflow,
+  author = {Christoph Sendner and Jasper Stang and Alexandra Dmitrienko and Raveen Wijewickrama and Murtuza Jadliwala},
+  title = {{MirageFlow}: A New Bandwidth Inflation Attack on {Tor}},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  year = {2024}
+}
+@inproceedings{walkingonions,
+  author = {Chelsea H. Komlo and Nick Mathewson and Ian Goldberg},
+  title = {Walking Onions: Scaling Anonymity Networks while Protecting Users},
+  booktitle = {USENIX Security Symposium},
+  pages = {1003--1020},
+  year = {2020}
+}
+@inproceedings{congestionaware,
+  author = {Tao Wang and Kevin Bauer and Clara Forero and Ian Goldberg},
+  title = {Congestion-Aware Path Selection for Tor},
+  booktitle = {Financial Cryptography and Data Security (FC)},
+  year = {2012}
+}
+@article{predictor,
+  author = {Armon Barton and Timothy Walsh and Mohsen Imani and Jiang Ming and Matthew Wright},
+  title = {{PredicTor}: A Global, Machine Learning Approach to {Tor} Path Selection},
+  journal = {ACM Transactions on Privacy and Security},
+  volume = {28},
+  number = {3},
+  year = {2025}
+}
+@inproceedings{claps,
+  author = {Florentin Rochet and Ryan Wails and Aaron Johnson and Prateek Mittal and Olivier Pereira},
+  title = {{CLAPS}: Client-Location-Aware Path Selection in Tor},
+  booktitle = {ACM Conference on Computer and Communications Security (CCS)},
+  year = {2020}
+}
+@article{tempest,
+  author = {Ryan Wails and Yixin Sun and Aaron Johnson and Mung Chiang and Prateek Mittal},
+  title = {Tempest: Temporal Dynamics in Anonymity Systems},
+  journal = {Proceedings on Privacy Enhancing Technologies},
+  volume = {2018},
+  number = {3},
+  year = {2018}
+}
+@inproceedings{torsk,
+  author = {Jon McLachlan and Andrew Tran and Nicholas Hopper and Yongdae Kim},
+  title = {Scalable Onion Routing with {Torsk}},
+  booktitle = {ACM Conference on Computer and Communications Security (CCS)},
+  year = {2009}
+}
+@inproceedings{shadowwalker,
+  author = {Prateek Mittal and Nikita Borisov},
+  title = {{ShadowWalker}: Peer-to-Peer Anonymous Communication Using Redundant Structured Topologies},
+  booktitle = {ACM Conference on Computer and Communications Security (CCS)},
+  year = {2009}
+}
+@article{nymreputation,
+  author = {Xinmu Alexis Cao and Matthew Green},
+  title = {Analysis and Attacks on the Reputation System of {Nym}},
+  journal = {Proceedings on Privacy Enhancing Technologies},
+  volume = {2026},
+  number = {2},
+  pages = {277--298},
+  year = {2026}
+}
+@misc{reliabilityest,
+  author = {Claudia Diaz and Harry Halpin and Aggelos Kiayias},
+  title = {Decentralized Reliability Estimation for Low-Latency Mixnets},
+  howpublished = {arXiv:2406.06760v3},
+  year = {2026}
+}
+@inproceedings{eigenspeed,
+  author = {Robin Snader and Nikita Borisov},
+  title = {{EigenSpeed}: Secure Peer-to-Peer Bandwidth Evaluation},
+  booktitle = {International Workshop on Peer-to-Peer Systems (IPTPS)},
+  year = {2009}
+}
+@article{peerflow,
+  author = {Aaron Johnson and Rob Jansen and Nicholas Hopper and Aaron Segal and Paul Syverson},
+  title = {{PeerFlow}: Secure Load Balancing in Tor},
+  journal = {Proceedings on Privacy Enhancing Technologies},
+  volume = {2017},
+  number = {2},
+  year = {2017}
+}
+@article{hedge,
+  author = {Yoav Freund and Robert E. Schapire},
+  title = {A Decision-Theoretic Generalization of On-Line Learning and an Application to Boosting},
+  journal = {Journal of Computer and System Sciences},
+  volume = {55},
+  number = {1},
+  year = {1997}
+}
+@inproceedings{routingwithoutregret,
+  author = {Avrim Blum and Eyal Even-Dar and Katrina Ligett},
+  title = {Routing Without Regret: On Convergence to {Nash} Equilibria of Regret-Minimizing Algorithms in Routing Games},
+  booktitle = {ACM Symposium on Principles of Distributed Computing (PODC)},
+  year = {2006}
+}
+@article{selfishrouting,
+  author = {Tim Roughgarden and {\'E}va Tardos},
+  title = {How Bad is Selfish Routing?},
+  journal = {Journal of the ACM},
+  volume = {49},
+  number = {2},
+  year = {2002}
+}
+@article{wardrop,
+  author = {John Glen Wardrop},
+  title = {Some Theoretical Aspects of Road Traffic Research},
+  journal = {Proceedings of the Institution of Civil Engineers},
+  volume = {1},
+  number = {3},
+  year = {1952}
+}
+@book{beckmann,
+  author = {Martin Beckmann and C. B. McGuire and Christopher B. Winsten},
+  title = {Studies in the Economics of Transportation},
+  publisher = {Yale University Press},
+  year = {1956}
+}
+@article{krichene,
+  author = {Walid Krichene and Benjamin Drigh{\`e}s and Alexandre M. Bayen},
+  title = {Online Learning of {Nash} Equilibria in Congestion Games},
+  journal = {SIAM Journal on Control and Optimization},
+  volume = {53},
+  number = {2},
+  year = {2015}
+}
+@misc{chenlu,
+  author = {Po-An Chen and Chi-Jen Lu},
+  title = {Generalized Mirror Descents in Congestion Games},
+  howpublished = {arXiv:1605.07774},
+  year = {2016}
+}
+@inproceedings{kpt09,
+  author = {Robert Kleinberg and Georgios Piliouras and {\'E}va Tardos},
+  title = {Multiplicative Updates Outperform Generic No-Regret Learning in Congestion Games},
+  booktitle = {ACM Symposium on Theory of Computing (STOC)},
+  year = {2009}
+}
+@inproceedings{palaiopanos,
+  author = {Gerasimos Palaiopanos and Ioannis Panageas and Georgios Piliouras},
+  title = {Multiplicative Weights Update with Constant Step-Size in Congestion Games: Convergence, Limit Cycles and Chaos},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year = {2017}
+}
+@article{fixedshare,
+  author = {Mark Herbster and Manfred K. Warmuth},
+  title = {Tracking the Best Expert},
+  journal = {Machine Learning},
+  volume = {32},
+  number = {2},
+  year = {1998}
+}
+@inproceedings{hou2024,
+  author = {I-Hong Hou},
+  title = {Distributed No-Regret Learning for Multi-Stage Systems with End-to-End Bandit Feedback},
+  booktitle = {ACM International Symposium on Theory, Algorithmic Foundations, and Protocol Design for Mobile Networks and Mobile Computing (MobiHoc)},
+  year = {2024}
+}
+@inproceedings{qrouting,
+  author = {Justin A. Boyan and Michael L. Littman},
+  title = {Packet Routing in Dynamically Changing Networks: A Reinforcement Learning Approach},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year = {1994}
+}
+@inproceedings{yin2018,
+  author = {Dong Yin and Yudong Chen and Kannan Ramchandran and Peter Bartlett},
+  title = {Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year = {2018}
+}
+@inproceedings{oneguard,
+  author = {Roger Dingledine and Nicholas Hopper and George Kadianakis and Nick Mathewson},
+  title = {One Fast Guard for Life (or 9 Months)},
+  booktitle = {Hot Topics in Privacy Enhancing Technologies (HotPETs)},
+  year = {2014}
+}
+@article{throwingweight,
+  author = {Aaron Johnson and Aaron D. Jaggard and Paul Syverson},
+  title = {Throwing Your Weight Around: Fixing {Tor}'s Positional Weighting},
+  journal = {Proceedings on Privacy Enhancing Technologies},
+  volume = {2023},
+  number = {4},
+  pages = {593--612},
+  year = {2023}
+}
+@article{conflux,
+  author = {Mashael AlSabah and Kevin Bauer and Tariq Elahi and Ian Goldberg},
+  title = {The Path Less Travelled: Overcoming {Tor}'s Bottlenecks with Traffic Splitting},
+  journal = {Proceedings on Privacy Enhancing Technologies (PETS)},
+  year = {2013}
+}
+@misc{prop329,
+  author = {David Goulet and Mike Perry},
+  title = {Overcoming {Tor}'s Bottlenecks with Traffic Splitting},
+  howpublished = {Tor proposal 329, \url{https://spec.torproject.org/proposals/329-traffic-splitting.html}},
+  year = {2020}
+}
+@article{partialsync,
+  author = {Cynthia Dwork and Nancy Lynch and Larry Stockmeyer},
+  title = {Consensus in the Presence of Partial Synchrony},
+  journal = {Journal of the ACM},
+  volume = {35},
+  number = {2},
+  pages = {288--323},
+  year = {1988}
+}
+@inproceedings{merkle,
+  author = {Ralph C. Merkle},
+  title = {A Digital Signature Based on a Conventional Encryption Function},
+  booktitle = {Advances in Cryptology (CRYPTO)},
+  year = {1987}
+}
+@inproceedings{blsmulti,
+  author = {Dan Boneh and Manu Drijvers and Gregory Neven},
+  title = {Compact Multi-Signatures for Smaller Blockchains},
+  booktitle = {Advances in Cryptology (ASIACRYPT)},
+  year = {2018}
+}
+@inproceedings{vrf,
+  author = {Silvio Micali and Michael O. Rabin and Salil P. Vadhan},
+  title = {Verifiable Random Functions},
+  booktitle = {IEEE Symposium on Foundations of Computer Science (FOCS)},
+  pages = {120--130},
+  year = {1999}
+}
+@inproceedings{algorand,
+  author = {Yossi Gilad and Rotem Hemo and Silvio Micali and Georgios Vlachos and Nickolai Zeldovich},
+  title = {Algorand: Scaling {Byzantine} Agreements for Cryptocurrencies},
+  booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
+  year = {2017}
+}
+@inproceedings{vdf,
+  author = {Dan Boneh and Joseph Bonneau and Benedikt B{\"u}nz and Ben Fisch},
+  title = {Verifiable Delay Functions},
+  booktitle = {Advances in Cryptology (CRYPTO)},
+  year = {2018}
+}
+@article{guardplacement,
+  author = {Gerry Wan and Aaron Johnson and Ryan Wails and Sameer Wagh and Prateek Mittal},
+  title = {Guard Placement Attacks on Path Selection Algorithms for {Tor}},
+  journal = {Proceedings on Privacy Enhancing Technologies},
+  volume = {2019},
+  number = {4},
+  pages = {272--291},
+  year = {2019}
+}
+@misc{cgo,
+  author = {Jean Paul Degabriele and Alessandro Melloni and Jean-Pierre M{\"u}nch and Martijn Stam},
+  title = {Counter {Galois} Onion ({CGO}) for {Tor}: Fast Non-Malleable Onion Encryption},
+  howpublished = {Cryptology ePrint Archive, Paper 2025/583},
+  year = {2025}
+}
+@inproceedings{circuitfp,
+  author = {Albert Kwon and Mashael AlSabah and David Lazar and Marc Dacier and Srinivas Devadas},
+  title = {Circuit Fingerprinting Attacks: Passive Deanonymization of {Tor} Hidden Services},
+  booktitle = {USENIX Security Symposium},
+  year = {2015}
+}
+@inproceedings{locatinghs,
+  author = {Lasse {\O}verlier and Paul Syverson},
+  title = {Locating Hidden Servers},
+  booktitle = {IEEE Symposium on Security and Privacy},
+  year = {2006}
+}
+@inproceedings{selectivedos,
+  author = {Nikita Borisov and George Danezis and Prateek Mittal and Parisa Tabriz},
+  title = {Denial of Service or Denial of Security? How Attacks on Reliability can Compromise Anonymity},
+  booktitle = {ACM Conference on Computer and Communications Security (CCS)},
+  pages = {92--102},
+  year = {2007}
+}
+@inproceedings{pointbreak,
+  author = {Rob Jansen and Tavish Vaidya and Micah Sherr},
+  title = {Point Break: A Study of Bandwidth Denial-of-Service Attacks against {Tor}},
+  booktitle = {USENIX Security Symposium},
+  pages = {1823--1840},
+  year = {2019}
+}
+@inproceedings{sniper,
+  author = {Rob Jansen and Florian Tschorsch and Aaron Johnson and Bj{\"o}rn Scheuermann},
+  title = {The Sniper Attack: Anonymously Deanonymizing and Disabling the {Tor} Network},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  year = {2014}
+}
+@inproceedings{sybils,
+  author = {Philipp Winter and Roya Ensafi and Karsten Loesing and Nick Feamster},
+  title = {Identifying and Characterizing {Sybils} in the {Tor} Network},
+  booktitle = {USENIX Security Symposium},
+  pages = {1169--1185},
+  year = {2016}
+}
+@inproceedings{murdochdanezis,
+  author = {Steven J. Murdoch and George Danezis},
+  title = {Low-Cost Traffic Analysis of {Tor}},
+  booktitle = {IEEE Symposium on Security and Privacy},
+  pages = {183--195},
+  year = {2005}
+}
+@inproceedings{shadow,
+  author = {Rob Jansen and Nicholas Hopper},
+  title = {Shadow: Running {Tor} in a Box for Accurate and Efficient Experimentation},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  year = {2012}
+}
+@inproceedings{onceisnever,
+  author = {Rob Jansen and Justin Tracey and Ian Goldberg},
+  title = {Once is Never Enough: Foundations for Sound Statistical Inference in {Tor} Network Experimentation},
+  booktitle = {USENIX Security Symposium},
+  pages = {3415--3432},
+  year = {2021}
+}
+@inproceedings{direquivocation,
+  author = {Zhongtang Luo and Adithya Bhat and Kartik Nayak and Aniket Kate},
+  title = {Attacking and Improving the {Tor} Directory Protocol},
+  booktitle = {IEEE Symposium on Security and Privacy},
+  pages = {3221--3237},
+  year = {2024}
+}
+@inproceedings{pirtor,
+  author = {Prateek Mittal and Femi Olumofin and Carmela Troncoso and Nikita Borisov and Ian Goldberg},
+  title = {{PIR-Tor}: Scalable Anonymous Communication Using Private Information Retrieval},
+  booktitle = {USENIX Security Symposium},
+  year = {2011}
+}
+@misc{vanguards,
+  author = {Mike Perry and George Kadianakis},
+  title = {Mesh-based Vanguards},
+  howpublished = {Tor proposal 292},
+  year = {2018}
+}
+@misc{ando2026expander,
+  author = {Megumi Ando and Hannah Lynn and Anna Lysyanskaya and Eli Upfal},
+  title = {Anonymous Communication on Expander Networks},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1404},
+  year = {2026}
+}
+@inproceedings{loopix,
+  author = {Ania M. Piotrowska and Jamie Hayes and Tariq Elahi and Sebastian Meiser and George Danezis},
+  title = {The {Loopix} Anonymity System},
+  booktitle = {USENIX Security Symposium},
+  year = {2017}
+}
+@inproceedings{sphinx,
+  author = {George Danezis and Ian Goldberg},
+  title = {Sphinx: A Compact and Provably Secure Mix Format},
+  booktitle = {IEEE Symposium on Security and Privacy},
+  year = {2009}
+}
+\end{filecontents*}
+
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{popets}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% Copyright
+\setcopyright{popets}
+\copyrightyear{YYYY}
+
+% Issue info
+\acmYear{YYYY}
+\acmVolume{YYYY}
+\acmNumber{X}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmISBN{}
+\acmConference{Proceedings on Privacy Enhancing Technologies}
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+
+% ---- draft macros -----------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\prelim}[1]{\textcolor{blue}{#1}} % number from round 5/6, to be replaced
+
+\theoremstyle{acmdefinition}
+\newtheorem{assumption}{Assumption}
+
+\newcommand{\refd}{\bar{\pi}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\Xmax}{X_{\max}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ip}[2]{\langle #1, #2\rangle}
+\newcommand{\nc}{n_{\mathrm{c}}}
+\newcommand{\thp}{\theta_{\mathrm{p}}}
+\newcommand{\thc}{\theta_{\mathrm{cap}}}
+\newcommand{\rhoh}{\hat\rho}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\TV}{TV}
+\DeclareMathOperator{\med}{med}
+
+\begin{document}
+
+\title{Decentralized No-Regret Routing for Anonymity Networks}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \city{}
+  \state{}
+  \country{}}
+\email{anonymous@example.org}
+
+\renewcommand{\shortauthors}{Anonymous}
+
+\begin{abstract}
+Tor decides how much traffic each relay receives through a central
+directory: a few authorities measure the relays and publish a weight for
+each. This design is a single point of failure, lets relays inflate their
+measurements, and reacts to a change in the network only at its next
+measurement, which can be a day away. We replace the measurement and
+weighting part of the directory with no-regret learning run by the relays
+themselves. In every period of a few minutes, a committee of relays drawn at
+random measures how loaded the other relays are, using probes that look like
+client circuits, and each member proposes one multiplicative-weights update
+to a shared routing distribution. The network adopts the median of the
+proposals, and clients sample their paths from it as they sample consensus
+weights today. Treating clients as a population in a congestion game gives
+the design its guarantees: the equilibrium of the learning dynamics is the
+optimal routing, every client has bounded regret against any sequence of
+delays up to the committee's measurement error, no update moves a relay's
+share by more than a fixed factor, and hop choice reveals nothing about a
+client's guard. On a 654-relay sample of the Tor network, with a queueing
+model calibrated to real tor in Shadow, the design is within
+\prelim{2}~points of the best central measurement system on a static network,
+is \prelim{2.5}$\times$ better under hourly capacity changes, recovers from the
+loss of a quarter of the capacity in \prelim{15}~minutes where central systems
+wait for their next measurement, and resists the inflation attacks that give
+scanner-based systems up to half of all traffic.
+\end{abstract}
+
+\keywords{anonymous communication, Tor, path selection, online learning, routing games}
+
+\maketitle
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\paragraph{Why Traffic Assignment Matters.}
+Tor protects its users by hiding them among many others, and those others
+stay only if the network is fast enough to use~\cite{tor}. How Tor spreads
+traffic over its relays therefore matters for privacy twice. A relay that
+receives more traffic than it can carry slows every circuit through it, and
+a relay that receives more traffic observes more users.
+
+\paragraph{The Central Directory.}
+Today the assignment is central. Directory authorities measure relays with
+bandwidth scanners and publish a weight for every relay in an hourly
+consensus that every client downloads~\cite{torflow,sbws,pathspec}. Every
+part of this pipeline has been attacked. Flooding a majority of the
+authorities for five minutes prevents a consensus~\cite{dirddos}. Relays that
+recognize the scanners obtain weights far above their capacity, either by
+serving the scanner differently~\cite{lowresource,flashflow} or by sharing one
+machine among many measured relays~\cite{mirageflow}. And the weights react
+only when a relay is measured again: they misbalance traffic by
+15--25\% in steady state~\cite{toraccuracy}, and after a relay loses capacity
+they stay wrong until its next measurement.
+
+\paragraph{Why Decentralizing Is Hard.}
+Letting the network adapt by itself has a difficult history. Schemes that
+adapt each client's choices to measured performance still depend on central
+weights, and client-dependent choices leak information about the client
+over time~\cite{congestionaware,predictor,claps,tempest}. Letting relays
+choose the next hop removes the center but invites route
+capture~\cite{torsk,shadowwalker}. And a decentralized measure of performance
+must resist relays that lie about themselves or frame
+others~\cite{nymreputation}.
+
+\paragraph{Our Approach.}
+We keep the output of the directory, one routing weight per relay and
+position that every client samples, and change how it is computed. In every
+period, a committee of relays drawn at random probes the other relays with
+circuits that look like client circuits, turns the delays into estimates of
+each relay's utilization, and proposes one multiplicative-weights step to the
+shared distribution. The network adopts the median of the proposals, limited
+to a fixed change per period. No relay computes weights for others, no host
+is fixed, and every client samples the same distribution
+(Figure~\ref{fig:overview}).
+
+\paragraph{Why No-Regret Learning.}
+No-regret learning suits this setting because its guarantee holds for every
+sequence of delays, including one an adversary chooses~\cite{hedge}. Because
+Tor's clients are many and interchangeable, the shared distribution is the
+strategy of a population in a congestion game, and the theory of such games
+says when no-regret dynamics reach their
+equilibrium~\cite{wardrop,routingwithoutregret,krichene,chenlu}. We choose the
+cost each relay presents, the logarithm of its utilization, so that this
+equilibrium is the optimal routing rather than an approximation of it.
+
+\paragraph{What Makes It Safe.}
+Two pieces make learning safe without a center. Probes give every member a
+measurement that a relay cannot bias by claiming anything, because nothing
+it claims is read. The median of a randomly drawn committee keeps dishonest
+members from moving the distribution beyond what honest members propose, and
+a fixed limit on each update bounds what any single period can do.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A design that replaces Tor's measurement and weighting with no-regret
+  learning computed by random committees of relays, with probes as the only
+  measurement (Section~\ref{sec:design}).
+  \item Guarantees for the learning dynamics: the equilibrium is the optimal
+  routing, every client's regret is bounded up to the measurement error, and
+  each update is bounded (Section~\ref{sec:perf}).
+  \item A security analysis of the measurement and of the committee,
+  including relays that recognize probes, dishonest members, and guard
+  privacy (Section~\ref{sec:security}).
+  \item An evaluation in a simulator calibrated to real tor and in
+  Shadow, against FlashFlow, PeerFlow and Tor's current weights
+  (Section~\ref{sec:eval}).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.6mm]},
+      relay/.style={draw, circle, minimum size=6mm, inner sep=0pt},
+      mem/.style={draw, circle, minimum size=5mm, inner sep=0pt, fill=black!15},
+      seg/.style={draw, minimum height=2.6mm, inner sep=0pt, anchor=west}]
+    % committee
+    \node[mem] (c1) at (0,1.6) {$v_1$};
+    \node[mem] (c2) at (0,0.8) {$v_2$};
+    \node[mem] (c3) at (0,0.0) {$v_3$};
+    \begin{scope}[on background layer]
+      \node[draw, rounded corners=3pt, fit=(c1)(c3), inner sep=4pt, label={[font=\scriptsize]above:committee}] (com) {};
+    \end{scope}
+    % relays probed
+    \node[relay] (u1) at (2.4,1.6) {$u_1$};
+    \node[relay] (u2) at (2.4,0.8) {$u_2$};
+    \node[relay] (u3) at (2.4,0.0) {$u_3$};
+    \foreach \c in {c1,c2,c3} { \foreach \u in {u1,u2,u3} { \draw[->, dashed, gray] (\c) -- (\u); } }
+    \node[gray, font=\scriptsize] at (1.2,2.1) {probes};
+    % median and reference
+    \node[draw, rounded corners=2pt, align=center, font=\scriptsize] (agg) at (0,-1.2) {median of\\proposals};
+    \draw[->] (com.south) -- (agg.north);
+    \node[seg, minimum width=4.0mm, fill=black!10] (b1) at (1.6,-1.2) {};
+    \node[seg, minimum width=7.0mm, fill=black!35] (b2) at (b1.east) {};
+    \node[seg, minimum width=5.0mm, fill=black!60] (b3) at (b2.east) {};
+    \node[font=\scriptsize, anchor=south] at (b2.north) {reference $\refd$};
+    \draw[->] (agg.east) -- (b1.west);
+    \draw[->, thick] ($(b2.south)+(0.1,-0.35)$) -- ($(b2.south)+(0.1,0)$);
+    \node[font=\scriptsize, anchor=north] at ($(b2.south)+(0.1,-0.35)$) {client's point $r$};
+    % client path
+    \node[draw, rounded corners=2pt, inner sep=3pt] (cl) at (4.6,-1.2) {client};
+    \draw[->, very thick] (cl.north) -- (u2.east);
+  \end{tikzpicture}}
+  \caption{Overview. In every period a random committee probes the relays,
+  each member proposes one update of the shared reference, and the median of
+  the proposals becomes the new reference. A client draws each hop from the
+  reference with its own random point: here $r$ falls in $u_2$'s part.}
+  \Description{Three committee members on the left send dashed probe arrows
+  to three relays. An arrow from the committee leads to a box labelled median
+  of proposals, which feeds a bar divided into three parts labelled
+  reference. An arrow labelled client's point r points into the middle part,
+  and a thick arrow goes from a client to relay u2.}
+  \label{fig:overview}
+\end{figure}
+
+% =============================================================================
+\section{Background}
+\label{sec:background}
+
+\subsection{Path Selection in Tor}
+
+A Tor circuit passes through a guard, a middle and an exit. A client keeps
+its guard for months~\cite{oneguard} and draws a middle and an exit for each
+circuit in proportion to their consensus weights. The authorities scale the
+weights by position so that scarce guard and exit capacity is not spent on
+middle traffic~\cite{throwingweight}. No two relays on a circuit may share a
+declared family or a /16 network, and the exit must allow the destination
+port~\cite{pathspec}. Clients that use Conflux time each circuit's round trip
+with a link handshake before sending data~\cite{conflux,prop329}; our probes
+rely on an exchange of this kind.
+
+\subsection{Measuring Relays}
+
+\paragraph{Scanners.}
+Tor's bandwidth authorities run sbws, which times downloads through each
+relay and scales the bandwidth the relay reports by how fast the relay was
+compared with others~\cite{sbws,torflow}. Relays that recognize the scanner
+can game it, and relays sharing one machine can each be measured at the
+machine's full capacity~\cite{mirageflow}.
+
+\paragraph{Capacity Tests and Peer Reports.}
+FlashFlow measures each relay's capacity with coordinated bursts and bounds
+inflation, because a relay cannot deliver more than it
+has~\cite{flashflow}. PeerFlow lets relays report the traffic they exchange
+with one another and bounds what a minority of liars can
+gain~\cite{peerflow,eigenspeed}. Both still compute weights centrally, and
+both learn about a change only at their next measurement period.
+
+\paragraph{Reputation Without a Center.}
+Mix networks face the same problem. Nym rewards nodes by measured reliability,
+and a few low-stake nodes can frame high-reputation ones~\cite{nymreputation};
+indistinguishable measurement packets make framing cost the framer as much
+as its target~\cite{reliabilityest}.
+
+\subsection{No-Regret Learning and Routing Games}
+
+\paragraph{No-Regret Learning.}
+A learner chooses a distribution over options in every round and then sees
+each option's loss. Multiplicative weights, or Hedge, multiplies each
+option's probability by $e^{-\eta\ell}$ and rescales; against every sequence
+of losses its total loss exceeds that of the best fixed option by an amount
+that grows sublinearly, its \emph{regret}~\cite{hedge}.
+
+\paragraph{Population Games.}
+When many interchangeable users each route a negligible amount of traffic,
+only the population's distribution over routes matters, and an equilibrium
+in which no user could do better by switching is a Wardrop
+equilibrium~\cite{wardrop}. Such games have a potential whose minimizers are
+the equilibria~\cite{beckmann}, and the equilibrium's cost is within a
+bounded factor of the optimum, $4/3$ for affine delays~\cite{selfishrouting}.
+
+\paragraph{No-Regret Dynamics.}
+When the population's distribution follows a no-regret rule, it approaches the
+equilibrium~\cite{routingwithoutregret}, and mirror-descent rules, which
+include multiplicative weights, converge in their actual play rather than
+only on average~\cite{krichene,chenlu,kpt09}. With large constant steps,
+multiplicative weights can instead cycle~\cite{palaiopanos}.
+
+% =============================================================================
+\section{Threat Model and Goals}
+\label{sec:goals}
+
+\subsection{Threat Model}
+
+\paragraph{Relays and Clients.}
+The adversary controls relays holding a fraction $\beta$ of the weight used
+to draw committee seats at each position, and any number of clients. Its
+relays can delay, reorder or drop traffic, treat probes differently if they
+can recognize them, propose any update, refuse requests, and coordinate in
+private.
+
+\paragraph{Network and Cryptography.}
+The adversary can flood any host whose address it knows for a limited time
+and delay messages arbitrarily, but after some unknown time the network
+delivers messages within a known bound~\cite{partialsync}. It cannot break the
+cryptography of Tor or of the signatures, verifiable random functions and
+delay functions we use, and it cannot change an honest relay's clock.
+
+\paragraph{Membership.}
+The list of relays with their keys, flags, families and exit policies is
+published by a process outside our design, today the directory authorities.
+It changes slowly and remains valid for days.
+
+\paragraph{Anonymity Adversary.}
+For anonymity we consider an adversary that observes its own relays and can
+link several circuits of one client. A global passive adversary and
+end-to-end correlation are out of scope beyond bounding how often the
+adversary is selected.
+
+\subsection{Design Goals}
+
+\begin{description}
+  \item[G1 Efficiency.] Approach the optimal routing in steady state, and
+  return to it within minutes after a change.
+  \item[G2 Bounded influence.] Bound what dishonest relays can gain, per
+  update and in total.
+  \item[G3 Anonymity.] Hop choice reveals no more about a client than Tor's
+  does today.
+  \item[G4 No special hosts.] No party measures on behalf of others; no
+  fixed set of hosts can stop or corrupt routing.
+  \item[G5 Low overhead.] Measurement and agreement cost a small fraction of
+  the traffic the network carries.
+\end{description}
+
+% =============================================================================
+\section{Design}
+\label{sec:design}
+
+The design has three parts, which this section presents in order: a
+no-regret learner for the population's routing distribution
+(Sections~\ref{sec:model}--\ref{sec:learner}), measurements that feed it
+(Section~\ref{sec:probes}), and a committee that computes it without a
+fixed host (Section~\ref{sec:committee}). Sections~\ref{sec:cap}
+and~\ref{sec:sampling} add a capacity limit and describe how clients use the
+result.
+
+\subsection{Overview}
+\label{sec:overview}
+
+Time is divided into periods of 150 seconds. In every period, and separately
+for the middle and the exit position, a committee of relays is drawn at
+random. Each member probes the relays it is assigned, estimates each one's
+utilization, and proposes one learning step from the current
+\emph{reference}, the shared distribution for that position. The committee
+agrees on the proposals and takes their median, limited to a bounded change
+from the previous reference. Clients draw each middle and exit from the
+reference with their own randomness. Algorithm~\ref{alg:period} summarizes
+one period.
+
+\subsection{Routing as a Population Game}
+\label{sec:model}
+
+\paragraph{Positions and References.}
+There are two positions to learn: the middle and the exit. For each position
+$P$, the reference $\refd_P$ is a probability for every relay eligible for
+that position, every exit for $P=E$ and every relay for $P=M$. Every client
+draws its middle from $\refd_M$ and its exit from $\refd_E$, independently of
+its guard and of each other, apart from Tor's path rules.
+
+\paragraph{Loads.}
+Let $K$ be the number of circuits per period, $g_u$ the guard traffic of
+relay $u$ and $b_u$ any other traffic. Relay $u$ then carries
+\[
+  y_u=g_u+b_u+K\refd_M(u)+K\refd_E(u)
+\]
+circuits per period and has utilization $\rho_u=y_u/c_u$, where $c_u$ is its
+capacity. A relay eligible for both positions carries both loads, so the two
+positions interact only through each relay's total load.
+
+\paragraph{The Cost a Relay Presents.}
+We let each relay present the cost $\ln\rho_u$, the logarithm of its
+utilization. The game with this cost has the potential
+\[
+  \Psi=\textstyle\sum_uc_u\,(\rho_u\ln\rho_u-\rho_u),
+\]
+whose derivative with respect to $\refd_P(u)$ is $K\ln\rho_u$. Learning on
+$\ln\rho_u$ is therefore descent on one potential for both positions. The
+minimizer of $\Psi$ is the routing that equalizes utilization, which is also
+the minimizer of the standard congestion cost $\sum_uy_u^2/c_u$
+(Proposition~\ref{prop:optimum}). The logarithm also makes the update scale-free:
+it depends only on how much more loaded a relay is than average.
+
+\paragraph{Why One Distribution Per Position.}
+Every client samples the same reference, so a client's middle reveals nothing
+about its guard and its exit nothing about its middle
+(Proposition~\ref{prop:guard}). A relay keeps no list of its own that clients
+use, so no single relay can steer the clients that pass through it.
+
+\subsection{The Learner}
+\label{sec:learner}
+
+\paragraph{One Multiplicative Step per Period.}
+Given estimated utilizations $\rhoh_u$, the reference takes one
+multiplicative-weights step with loss $L(u)=\ln(\rhoh_u/\bar\rho)$, where
+$\bar\rho$ is the reference-weighted mean utilization:
+\[
+  \refd^{t+1}(u)\propto\refd^t(u)\,e^{-\eta L(u)}.
+\]
+With $\eta=1$ this multiplies each share by $\bar\rho/\rhoh_u$. When a relay's
+load is proportional to its share, one such step moves every share to the
+capacity-proportional value (Proposition~\ref{prop:onestep}). Other load on
+the relay, such as guard traffic, makes the step an iteration rather than a
+jump.
+
+\paragraph{A Bounded Step.}
+Each update may change any share by at most a factor $e^{\thp}$, with
+$\thp=0.25$. This limits the damage of a single wrong period, bounds what a
+dishonest majority could do in one period, and keeps the learner from
+overshooting when its estimates are noisy.
+
+\paragraph{A Floor for Unobserved Relays.}
+A relay whose share falls very low is read by few members and could not rise
+again when its capacity returns. No share therefore falls below $e^{-\thp}$
+times its value at the last update in which enough members read it.
+
+\subsection{Measuring Utilization With Probes}
+\label{sec:probes}
+
+\paragraph{Hop Echo.}
+We add one exchange to every Tor circuit. After building a circuit, a client
+sends each relay of the circuit a cell carrying a fresh random value, and the
+relay returns the value in a reply authenticated under the keys it shares
+with the client. The client attaches streams after the replies arrive. Since
+clients build most circuits before they need them, the echoes usually cost
+no user-visible time.
+
+\paragraph{What a Probe Is.}
+A committee member measures relay $u$ by doing what a client does: it builds
+a circuit through $u$, sends the hop echo, and keeps the circuit busy on a
+schedule drawn from client circuits, with padding cells in place of user
+data, so that probes reach no destination outside the network. A member at the middle position, a guard, builds the
+circuit $v\to u\to e$ with an exit $e$ fixed for the pair $(v,u)$. A member at
+the exit position, a middle, builds a circuit that ends at the exit $u$,
+which $u$ sees as a client circuit extended through $v$.
+
+\paragraph{Reading Only the Probed Relay.}
+The reading $X$ is the round trip of the echo addressed to $u$ alone, not of
+the whole circuit. A reading through the whole path would include the queue
+of the relay after $u$, which carries no information about $u$ and swamps
+its signal when other relays change.
+
+\paragraph{Readings at a Random Point of a Circuit's Life.}
+A probe takes its reading at a uniformly random exchange of its usage
+schedule, not at the circuit's first exchange. A relay that treats young
+circuits differently from old ones then treats probe readings in the same
+proportion as user traffic, so the readings average what users experience.
+
+\paragraph{Removing Propagation Delay.}
+A reading mixes propagation, which no routing changes, with queueing, which
+measures load. Each member subtracts a baseline
+\[
+  b_{vu}=\min\bigl(m_{vu},\ \hat r_{vu}\,e^{0.6}\bigr),
+\]
+where $m_{vu}$ is the minimum of its earlier readings of $u$ over the last
+six hours and $\hat r_{vu}$ is the round trip predicted from the relays'
+public locations. The queueing estimate is $\hat q=\max(0,X-b_{vu})$; a pair
+with fewer than eight earlier readings contributes nothing. The running
+minimum removes propagation without trusting any coordinate, which in real
+tor is too inaccurate to reveal queueing on its own (Section~\ref{sec:eval-shadow}).
+The coordinate cap stops a relay that is overloaded from its first readings
+from building its queue into its own baseline.
+
+\paragraph{From Delay to Utilization.}
+A relay's queueing delay grows with its utilization along a curve $w(\rho)$,
+which we measure on real tor (Section~\ref{sec:eval-shadow}): about 5\,ms at low
+load, 11\,ms at half load and over 40\,ms near saturation. A member converts
+its estimate with $\rhoh=w^{-1}(\hat q)$, clipped to $[0.02,1]$.
+
+\paragraph{Averaging Within a Member.}
+Each member takes $k=8$ readings of each assigned relay per period, averages
+the raw estimates $\hat q$, and only then converts the average to
+utilization. Averaging before the nonlinear conversion keeps the estimate
+unbiased when a relay serves a fraction of exchanges faster than others; the
+committee's median across members then guards against dishonest members.
+This combination is the median-of-means estimator of robust
+statistics~\cite{yin2018}.
+
+\paragraph{Who Probes What.}
+Only members of the current committee probe. A member probes relay $u$ with
+probability $q(u)=\min\{1,\max\{B\refd(u),q_{\min}\}\}$, so that measurement
+load follows expected traffic. In addition, each period every relay is
+assigned to $r=15$ members from a public seed, who always probe it, so that
+small relays are read every period.
+
+\subsection{The Committee}
+\label{sec:committee}
+
+\paragraph{Secret Sortition.}
+For each position and period, about $\nc=100$ seats are drawn by sortition:
+each eligible relay evaluates a verifiable random function on the public
+seed and holds seats in proportion to its weight~\cite{vrf,algorand}. Guards
+are eligible for the middle position in proportion to guard weight, and
+middles for the exit position in proportion to their middle share. A member
+learns that it is selected privately and reveals its proof only when it
+proposes, so no relay knows during the period which circuits come from
+members.
+
+\paragraph{Proposals.}
+At the end of the period, each member proposes the update of
+Section~\ref{sec:learner} computed from its own estimates, leaving unread
+relays unchanged. A proposal is the member's vote on every relay's next share.
+
+\paragraph{Agreement.}
+The members agree on the set of signed proposals with the interactive
+consistency protocol of Luo et al., which is safe under any network delay
+and, once messages flow, includes the proposals of at least two thirds of the
+members~\cite{dirddos}.
+
+\paragraph{The Median of Readers.}
+For each relay, the next share is the seat-weighted median of the proposals
+of the members that read the relay in this period. A relay read by fewer than
+$\lceil r/2\rceil$ members keeps its share. The result is rescaled to sum to
+one, clipped to within $e^{\pm\thp}$ of the previous reference, and raised to
+the floor of Section~\ref{sec:learner}. Members holding two thirds of the
+seats sign it.
+
+\paragraph{Seeds and Stalls.}
+The committee derives the next seed by applying a verifiable delay
+function~\cite{vdf} to its members' contributions, so that no member can
+choose its contribution after seeing the result. If the committee cannot
+agree, for example under a flood, the reference stays unchanged.
+
+\begin{algorithm}[t]
+\caption{One period at one position}
+\label{alg:period}
+\begin{algorithmic}[1]
+\Require reference $\refd^t$, seed, step $\eta$, step limit $\thp$
+\State draw seats by sortition; assign each relay to $r$ members
+\For{each member $v$ and each assigned or sampled relay $u$}
+  \State take $k$ readings $X$ at random points of client-like circuits
+  \State $\hat q\gets\max(0,X-b_{vu})$ for each reading; update $m_{vu}$
+  \State $\rhoh_v(u)\gets\clip(w^{-1}(\text{mean of }\hat q),0.02,1)$
+\EndFor
+\State member $v$ proposes $p_v(u)\propto\refd^t(u)\,(\bar\rho_v/\rhoh_v(u))^{\eta}$
+\State agree on the set of proposals
+\State $\refd^{t+1}(u)\gets$ median of $p_v(u)$ over members that read $u$
+\State rescale; clip to $[e^{-\thp}\refd^t,e^{\thp}\refd^t]$; apply the floor
+\State sign $\refd^{t+1}$ and derive the next seed
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{A Capacity Limit}
+\label{sec:cap}
+
+\paragraph{Why a Second Measurement.}
+Probes are designed to look like client circuits, but a relay that recognizes
+them could serve them first and appear idle (Section~\ref{sec:recognized}). A
+measurement that such a relay cannot inflate bounds what it gains.
+
+\paragraph{Speed Tests.}
+Once a day, at a staggered time, members of a committee test each relay's
+capacity with a short burst, as FlashFlow does~\cite{flashflow}. A relay
+cannot deliver more bytes than it has, so recognizing a test does not help
+it. Relays that share an address are tested together.
+
+\paragraph{The Limit.}
+No relay's share may exceed $e^{\thc}$ times its share of measured capacity,
+with $\thc=$~\prelim{0.25}. The limit is applied after the median and the
+step limit, and each leaf of the reference also stores the relay's measured
+capacity share, so that clients can check it. It leaves learning free below the limit, where it reacts within
+minutes, and only caps how far above its capacity a relay can be weighted.
+\todo{keep this subsection only if simulator round 6 (Q3) adopts the cap.}
+
+\subsection{Circuit Construction}
+\label{sec:sampling}
+
+\paragraph{Sampling a Hop.}
+The signed reference is laid out over $[0,1)$, each relay owning an interval
+as long as its share, under a Merkle tree~\cite{merkle} whose leaves also
+store each relay's previous share. To draw a hop, a client sends a random
+point to its guard, which returns the leaf containing it and the path to the
+signed root. The client checks the signature, the path, and that the share
+is within $e^{\pm\thp}$ of the previous one. It never downloads the whole
+reference.
+
+\paragraph{Path Rules.}
+Tor's family, network and exit-policy rules are kept by rejection. For the
+exit, the client asks for $k=3$ points and picks uniformly among acceptable
+leaves, so that its guard does not learn which entries were rejected.
+
+\paragraph{Guards.}
+Guards are chosen in proportion to the average of their middle share over
+the last 30 days, restricted to relays with the Guard flag. Clients keep and
+rotate guards as in Tor today. The long average prevents a relay from
+raising its share briefly and keeping the clients it gains for months, the
+pattern of guard placement attacks~\cite{guardplacement}.
+
+\paragraph{Newcomers.}
+New identities are cheap~\cite{sybils}. Relays that joined in the last week
+share at most 1\% of the reference together, and hold no committee seats.
+
+\paragraph{What Remains Central.}
+Membership is the only function left outside the relays. It neither measures
+nor weighs, changes slowly and remains valid for days, so a flood against it
+for hours does not affect routing.
+
+% =============================================================================
+\section{Guarantees of the Learning Dynamics}
+\label{sec:perf}
+
+This section assumes that all committee members are honest and states what
+the learner achieves with the estimates they produce;
+Section~\ref{sec:security} removes the assumption. Proofs are in
+Appendix~\ref{app:proofs}.
+
+\subsection{One Potential for Both Positions}
+
+\paragraph{The Positions Interact Only Through Load.}
+A middle's cost does not depend on which guard a circuit came from, and an
+exit's cost does not depend on which middle chose it, because every client
+samples the same references. The two positions are coupled only because a
+relay may carry traffic at both.
+
+\begin{lemma}[Potential]
+\label{lem:potential}
+For every position $P$ and relay $u$ eligible at $P$,
+$\partial\Psi/\partial\refd_P(u)=K\ln\rho_u$, and $\Psi$ is strictly convex in
+the loads $y$.
+\end{lemma}
+
+\paragraph{Consequence.}
+The losses the learner uses are exactly the gradient of $\Psi$, so each
+position's update is a mirror-descent step on the same convex function, and
+the two positions together perform block mirror descent on $\Psi$.
+
+\subsection{The Equilibrium Is the Optimal Routing}
+
+\paragraph{Equilibrium and Optimum Coincide.}
+In a Wardrop equilibrium of the game with cost $\ln\rho_u$, every relay that
+receives traffic at a position has the lowest cost among the relays eligible
+there. The cost function was chosen so that this condition is also the
+optimality condition of the standard congestion cost.
+
+\begin{proposition}[Equilibrium is optimal]
+\label{prop:optimum}
+Fix the guard and other loads. A pair of references $(\refd_M,\refd_E)$ is a
+Wardrop equilibrium of the game with cost $\ln\rho_u$ if and only if it
+minimizes $F=\sum_uy_u^2/c_u$. Both equalize the utilization of every relay
+that receives traffic at a position.
+\end{proposition}
+
+\paragraph{No Price of Anarchy.}
+Learning on delay would reach an equilibrium within a factor of the optimum,
+$4/3$ for affine delays~\cite{selfishrouting}. Learning on the logarithm of
+utilization reaches the optimum itself.
+
+\subsection{Fast Steps}
+
+\paragraph{One Step Can Suffice.}
+The logarithmic cost makes a single step with $\eta=1$ a Newton-like move: it
+divides each share by how overloaded the relay is.
+
+\begin{proposition}[One step]
+\label{prop:onestep}
+At one position, suppose relay $u$ carries load $K\refd(u)$ and nothing else,
+and the estimates are exact. Then one update with $\eta=1$ gives
+$\refd'(u)=c_u/\sum_vc_v$, the optimal routing.
+\end{proposition}
+
+\paragraph{With Other Load.}
+Guard traffic and traffic at the other position make the step an iteration
+whose fixed point is still the optimum; the step limit bounds how fast it
+moves. Section~\ref{sec:eval-learning} measures how close it gets.
+
+\subsection{Regret of the Reference}
+\label{sec:regret}
+
+\paragraph{Clients Inherit the Reference's Regret.}
+A client draws each hop from the current reference, so its expected cost in a
+period is the reference's expected cost. A regret bound for the reference is
+therefore a regret bound for every client.
+
+\paragraph{The Committee's Effective Loss.}
+Whatever the committee computes, consecutive references define an
+\emph{implied loss} $\tilde\ell_t(u)=-\eta^{-1}\ln(\refd^{t+1}(u)/\refd^t(u))$,
+for which the update is exactly a multiplicative-weights step. The
+committee's measurement error in period $t$ is how far the implied loss is
+from the true loss $\ell_t(u)=\ln\rho_u^t$, up to a constant:
+$b_t=\min_c\max_u|\ell_t(u)-\tilde\ell_t(u)-c|$.
+
+\begin{lemma}[Regret]
+\label{lem:regret}
+For every interval of $\tau$ periods starting at period $s$ and every fixed
+distribution $p$,
+\[
+  \sum_{t=s}^{s+\tau-1}\ip{\refd^t-p}{\ell_t}\le\frac{\KL(p\,\|\,\refd^s)}{\eta}
+  +\frac{\tau\,\thp\tanh(\thp/2)}{\eta}+2\sum_{t=s}^{s+\tau-1}b_t.
+\]
+\end{lemma}
+
+\paragraph{Reading the Bound.}
+The first term is the distance from the starting reference to the
+comparator, which the bound pays once per interval, so the guarantee renews
+after every change. The second term is the price of a bounded constant step,
+$0.031$ per period at $\thp=0.25$. The third term is the measurement error:
+the guarantee is exactly as good as the committee's estimates, which is why
+the rest of the design is about making them accurate and hard to bias.
+
+\subsection{Convergence}
+\label{sec:convergence}
+
+\paragraph{What Theory Provides.}
+In nonatomic congestion games, mirror-descent dynamics whose step is small
+relative to the slope of the cost functions converge in actual play to the
+equilibrium, not only on average~\cite{krichene,chenlu}. With
+Proposition~\ref{prop:optimum}, this equilibrium is the optimal routing.
+
+\paragraph{What We Rely On in Practice.}
+Our step, $\eta=1$, is larger than these conditions allow in the worst case,
+because the logarithm is steep near zero utilization. The utilization floor
+and the step limit bound the slope the learner sees, and we measure
+convergence directly: the distance to the optimum's potential and the time to
+reach it from Tor's weights (Section~\ref{sec:eval-learning}).
+
+\subsection{Bounded Movement}
+
+\paragraph{No Period Can Move Traffic Far.}
+The step limit holds for every reference clients accept, because clients
+check it.
+
+\begin{proposition}[Bounded movement]
+\label{prop:movement}
+Every reference clients accept satisfies
+$e^{-\thp}\refd^t(u)\le\refd^{t+1}(u)\le e^{\thp}\refd^t(u)$ for every relay $u$.
+Consequently $\TV(\refd^t,\refd^{t+1})\le\tanh(\thp/2)$, which is $12.4\%$ at
+$\thp=0.25$.
+\end{proposition}
+
+% =============================================================================
+\section{Security Analysis}
+\label{sec:security}
+
+Proofs are in Appendix~\ref{app:proofs}.
+
+\subsection{Integrity of Probe Readings}
+\label{sec:probeintegrity}
+
+\paragraph{Two Assumptions.}
+Probes rest on an authentication property, which the design provides by
+construction, and an indistinguishability property, which it approximates.
+
+\begin{assumption}[Authenticated echo]
+\label{as:echo}
+Only the relay an echo is addressed to can produce a valid reply, and only
+after the echo has reached it.
+\end{assumption}
+
+\begin{assumption}[Indistinguishable exchanges]
+\label{as:blind}
+For every relay on a probe's circuit other than the prober, what it observes
+of a probe exchange before the reply leaves it has the same distribution as
+for an exchange of a client circuit from the same neighbor at a uniformly
+random point of that circuit's life.
+\end{assumption}
+
+\paragraph{Why Assumption~\ref{as:echo} Holds.}
+The reply is authenticated with keys that the prober and the addressed relay
+derived in their circuit handshake, which no other relay knows; Counter Galois
+Onion authenticates relay cells fully~\cite{cgo}. The fresh value prevents
+replay. Because every client also echoes every hop, an echo is not itself a
+sign of a probe.
+
+\begin{theorem}[Probe readings]
+\label{thm:probes}
+Under Assumptions~\ref{as:echo} and~\ref{as:blind}, whatever the other relays
+do: (1)~a reading is never smaller than the time the echo and its reply
+really took; (2)~its expectation equals the mean round trip of client
+exchanges through the probed relay; and (3)~if a relay treats some kinds of
+circuits differently, the mean reading for each kind equals the mean delay
+users of that kind experience.
+\end{theorem}
+
+\paragraph{What This Rules Out.}
+A relay cannot claim to be idle, because nothing it claims is read. It
+cannot answer at once and queue afterwards, because the reply comes from the
+addressed relay after the echo has passed. And it cannot gain by favoring
+young or quiet circuits, because probe readings sample those circuits in the
+same proportion as users do: it can lower its readings only by lowering what
+users experience.
+
+\paragraph{Averaging Before Converting.}
+Part~(2) concerns the mean reading, so a member averages its readings before
+converting them to utilization. The committee's median of member averages
+then tolerates dishonest members while keeping the estimate unbiased for
+bimodal service, the median-of-means principle~\cite{yin2018}.
+
+\subsection{Relays That Recognize Probes}
+\label{sec:recognized}
+
+\paragraph{The Threat.}
+Assumption~\ref{as:blind} is the one a real relay can attack: if it recognizes
+a probe circuit, it can serve that circuit ahead of its queue and appear
+idle. Whether this pays depends on its catch rate, the fraction of probes it
+recognizes. In our simulator an attacker gains nothing at a catch rate of
+\prelim{0.8} but exceeds twice its fair share from \prelim{0.85}
+(Section~\ref{sec:eval-attacks}), and in Shadow a relay that logs every
+circuit can separate probes from client circuits well
+(Section~\ref{sec:eval-shadow}).
+
+\paragraph{The Capacity Limit as a Backstop.}
+The capacity limit of Section~\ref{sec:cap} bounds the gain even at a catch
+rate of one, because a speed test measures bytes delivered.
+
+\begin{proposition}[Bounded weight]
+\label{prop:cap}
+Suppose a speed test cannot measure more than $(1+\epsilon)$ times a relay's
+capacity, and let $\hat c_v$ be the measured capacities. Then every accepted
+reference satisfies
+$\refd(u)\le e^{\thc}(1+\epsilon)\,c_u/\sum_v\hat c_v$ for every relay $u$,
+whatever the relay does to probes.
+\end{proposition}
+
+\paragraph{What Remains.}
+Below its limit, a relay that recognizes probes can still look better than
+it is, by at most a factor $e^{\thc}$. Relays sharing one machine must be
+tested together, or each test sees the whole machine~\cite{mirageflow}.
+\todo{Keep Prop.~\ref{prop:cap} only if the cap is adopted; otherwise state
+that measurement security rests on Assumption~\ref{as:blind} and report the
+measured catch rate as the main limitation.}
+
+\subsection{Dishonest Committee Members}
+\label{sec:dishonest}
+
+\paragraph{The Median Stays Within Honest Proposals.}
+A dishonest member can propose anything for a relay it reads, but the median
+cannot move beyond what honest members propose while they hold a majority of
+the readers.
+
+\begin{lemma}[Median of readers]
+\label{lem:median}
+If honest members hold more than half of the reader seats of relay $u$ in a
+period, the median proposal for $u$ lies between the smallest and the largest
+honest proposal for $u$.
+\end{lemma}
+
+\paragraph{How Likely an Honest Majority Is.}
+Seats are drawn independently in proportion to weight, so the number of
+dishonest readers among a relay's $r=15$ assigned readers is binomial. A
+dishonest majority among them occurs with probability $3.4\times10^{-5}$ at
+$\beta=0.1$ and $4.2\times10^{-3}$ at $\beta=0.2$ per relay and period; large
+relays are read by many more members. Breaking agreement requires a third of
+the $\nc=100$ seats, which happens with probability $7\times10^{-11}$ at
+$\beta=0.1$ and $1.8\times10^{-6}$ at $\beta=0.15$ per period.
+
+\paragraph{When the Majority Fails.}
+A period without an honest majority can move a relay's share by at most the
+step limit (Proposition~\ref{prop:movement}), and the next honest period
+pulls it back. We do not prove that repeated failures cannot accumulate; we
+measure capture under persistent, bait-and-switch and extreme strategies
+instead (Section~\ref{sec:eval-attacks}).
+
+\subsection{Guard Privacy}
+\label{sec:guardpriv}
+
+\paragraph{Hop Choice Reveals Nothing About the Guard.}
+Location-aware and per-relay path selection leak information about the
+client over time~\cite{tempest,predictor}, and identifying a client's guard is
+a large step towards identifying the client~\cite{locatinghs}. Here every
+client samples the same references.
+
+\begin{proposition}[Guard privacy]
+\label{prop:guard}
+Given the published references, the middles and exits of a client's circuits
+are independent of its guard, apart from the family and network rules Tor
+applies today. An adversary that links any number of the client's circuits
+learns nothing about its guard from their middles and exits.
+\end{proposition}
+
+\subsection{Other Attacks}
+\label{sec:otherattacks}
+
+\paragraph{Dropping and Selective Denial of Service.}
+A probe that fails or receives no reply reads $\Xmax=1.5$\,s, the worst value.
+A relay that kills circuits unless an accomplice holds the other
+end~\cite{selectivedos} also kills probes, because an honest prober has no
+accomplice.
+
+\paragraph{Inflation by Shared Machines.}
+Relays that share a machine gain against scanners because each is measured
+alone~\cite{mirageflow}. Probes measure delay under the relay's actual load,
+so a cluster that attracts more traffic than its machine can carry becomes
+slow and loses it.
+
+\paragraph{Framing.}
+No relay publishes a score of another. A relay can lower an honest relay's
+readings only by actually slowing it, and its proposals move the median only
+within the range of honest proposals.
+
+\paragraph{Congestion Attacks.}
+Flooding honest relays~\cite{pointbreak,sniper} makes them genuinely slow,
+and learners move traffic away, partly to the attacker. The step limit slows
+the shift, and the capacity limit bounds how much the attacker can receive.
+
+\paragraph{Lying About Location or Baseline.}
+Public coordinates only cap a baseline, so a relay that misstates its
+location changes its readings only when its own minimum exceeds the cap. A
+relay that is slow at first to raise its baseline and fast afterwards gains
+only until slower readings enter its six-hour minimum.
+
+\paragraph{Side Channels.}
+References aggregate many members' readings over a period, and any party can
+time circuits it builds itself to observe congestion more
+sharply~\cite{murdochdanezis}.
+
+% =============================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+We ask five questions. How close does the design come to the best routing,
+and to the best central system, on a stable network? How fast does it
+recover when the network changes? Can relays or committee members game it?
+What does each part contribute? And do its measurements work on real tor?
+\todo{All \prelim{blue} numbers are from simulator rounds 5--6; replace from
+paper\_tables.tex.}
+
+\subsection{Methodology}
+\label{sec:eval-method}
+
+\paragraph{Simulator.}
+A round-based simulator of Tor path selection, with rounds of 10\,s, runs on a
+654-relay stratified sample of the 2~October~2026 consensus that keeps the
+real mix of guard, middle and exit capacity, with 20{,}000 clients placed by
+Tor's per-country user statistics. Each relay is a queue whose delay follows
+the curve $w(\rho)$ we measured on real tor in Shadow
+(Section~\ref{sec:eval-shadow}), with a backlog above saturation.
+
+\paragraph{Metric.}
+The cost of a routing is $F=\sum_uy_u^2/c_u$. We report \emph{excess cost}
+$F/F^\star-1$ against the optimum $F^\star$ in which guard, middle and exit
+traffic are all optimized, recomputed every round and checked against an
+independent solver to $4\times10^{-13}$. We also report the circuit round-trip
+time, its 90th percentile, and the fraction of circuits slower than 25\,s.
+
+\paragraph{Baselines.}
+We compare against FlashFlow, modeled as true capacity with 5.6\% log-normal
+error, re-measured every 24 hours for all relays at once or every hour with
+staggered tests~\cite{flashflow}; PeerFlow with its update rules and a
+favorable one-hour period~\cite{peerflow}; Tor's sbws scaling with five-day
+averaging~\cite{sbws}; and Tor's consensus weights with log-normal error
+$\sigma$, where $\sigma=0.67$ matches the mismatch between consensus weights
+and observed bandwidth in the sampled consensus. Central baselines choose
+guards from their own weights, as they would if deployed. Client-side
+schemes such as CAR, PredicTor and CLAPS adjust path choice given weights
+and are complementary to how the weights are computed (Section~\ref{sec:related}).
+
+\paragraph{Guards and Warm-Up.}
+Our guard weights average the middle reference over 30 days. We emulate this
+steady state with a six-hour warm-up from Tor's consensus weights in which
+clients re-draw their guards every hour, and then keep guards fixed while we
+measure. Section~\ref{sec:eval-learning} reports the warm-up itself.
+
+\paragraph{Statistics.}
+Parameters were chosen on tuning seeds by rules written down before each run;
+results use ten report seeds, with 95\% confidence intervals and paired tests
+across arms, which share random numbers~\cite{onceisnever}.
+
+\subsection{Steady State}
+\label{sec:eval-static}
+
+\begin{table*}[t]
+  \caption{Headline results (654 relays, ten seeds; excess cost against the
+  joint optimum unless noted). Recovery: minutes until excess cost returns
+  within 1.5$\times$ its pre-drop level.}
+  \label{tab:headline}
+  \footnotesize
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & Ours & FlashFlow (24\,h) & FlashFlow (1\,h) & PeerFlow & Tor (sbws) & Tor (weights)\\
+    \midrule
+    Static, $\sigma=0.67$ & \prelim{3.1\%} & \prelim{1.43\%} & \prelim{1.40\%} & \prelim{4.37\%} & \prelim{33.2\%} & \prelim{58.4\%}\\
+    Circuits slower than 25\,s & \prelim{0.00\%} & \prelim{0.12\%} & \prelim{0.07\%} & \prelim{0.19\%} & \prelim{64.4\%} & \prelim{81.0\%}\\
+    Hourly capacity changes & \prelim{8.1\%} & \prelim{23.8\%} & \prelim{20.7\%} & \prelim{67.3\%} & \prelim{82.5\%} & \prelim{88.7\%}\\
+    30--60\,min after a drop (guards fixed) & \prelim{1.6\%} & \prelim{47.6\%} & \prelim{35.5\%} & \prelim{58.6\%} & \prelim{34.8\%} & \prelim{46.1\%}\\
+    Recovery after the drop & \prelim{15\,min} & \prelim{none in 2\,h} & \prelim{none in 2\,h} & \prelim{35\,min} & \prelim{23\,min} & \prelim{23\,min}\\
+    Attacker share, MirageFlow (capacity 4.9\%) & \prelim{4.6\%} & \prelim{50.5\%} & -- & -- & \prelim{46.2\%} & --\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth,height=3.0cm,keepaspectratio]{figures/fig_efficiency.pdf}
+  \caption{Excess cost on a static network against the error $\sigma$ of the
+  consensus weights.}
+  \label{fig:efficiency}
+\end{figure}
+
+\paragraph{Close to the Best Central System.}
+On a static network, our excess cost is \prelim{3.1\%}, against
+\prelim{1.4\%} for FlashFlow, and it does not depend on how wrong the
+consensus weights are (Table~\ref{tab:headline},
+Figure~\ref{fig:efficiency}). Tor's current weights cost \prelim{58\%} at
+$\sigma=0.67$, and PeerFlow is best when weights are nearly exact
+(\prelim{1.10\%} at $\sigma=0$) but degrades as they become wrong.
+
+\paragraph{Where the Gap Comes From.}
+The gap to FlashFlow is the price of learning from a small signal: real
+relays add only milliseconds of queueing below saturation, and probes cost a
+little load themselves. A system that measures capacity directly and never
+sees a change does better on a network that never changes.
+
+\paragraph{Tails.}
+No circuit takes longer than 25\,s under our routing (\prelim{0.00\%}, against
+\prelim{0.12\%} for FlashFlow), and the 90th-percentile round trip is within
+\prelim{10\,ms} of FlashFlow's.
+
+\subsection{Change}
+\label{sec:eval-change}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth,height=3.0cm,keepaspectratio]{figures/fig_drop.pdf}
+  \caption{Excess cost (optimum given guard load) after a quarter of the
+  capacity drops to one fifth.}
+  \label{fig:drop}
+\end{figure}
+
+\paragraph{Hourly Changes.}
+When 30\% of relays change capacity every hour, our excess cost is
+\prelim{8.1\%}, against \prelim{20.7\%} for FlashFlow with hourly
+re-measurement and \prelim{23.8\%} with daily re-measurement.
+
+\paragraph{A Sudden Loss of Capacity.}
+After a quarter of the capacity drops to one fifth, our routing recovers in
+\prelim{15} minutes in every seed, to \prelim{1.6\%} excess 30--60 minutes
+after the drop (Figure~\ref{fig:drop}). FlashFlow does not recover within two
+hours, because its weights change only when it measures again.
+
+\paragraph{The Limit Set by Guards.}
+Measured against the joint optimum, which also moves clients' guards, no
+scheme recovers after the drop: clients keep their guards, so guard traffic
+stays on the relays that lost capacity until guards rotate. The figure
+therefore shows excess against the optimum given the current guards.
+
+\paragraph{Long Runs.}
+Over twelve hours of hourly changes, our excess rises slowly, from
+\prelim{7.3\%} to \prelim{11.4\%} given guard load, while FlashFlow's rises to
+\prelim{48\%}. We have not removed this drift.
+
+\subsection{Attacks}
+\label{sec:eval-attacks}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth,height=3.0cm,keepaspectratio]{figures/fig_gaming.pdf}
+  \caption{Share of middle and exit choices attracted by an attacker with
+  4.9\% of capacity under each attack.}
+  \label{fig:gaming}
+\end{figure}
+
+\paragraph{Capture by Dishonest Members.}
+With 20\% dishonest members proposing extreme updates for accomplices that
+hold \prelim{9.9\%} of capacity, the accomplices receive \prelim{10.3\%} of
+choices.
+
+\paragraph{Gaming the Measurement.}
+A relay that drops a fifth of its circuits falls to \prelim{1.4\%} of
+choices, and one that kills circuits without an accomplice to \prelim{0\%}
+of exit choices. A relay that favors young circuits for up to
+\prelim{80\%} of exchanges stays at its fair share, and so does one that
+inflates its baseline early (Figure~\ref{fig:gaming}).
+
+\paragraph{Shared Machines.}
+Against MirageFlow clusters of 20 co-resident relays, scanner-based systems
+give the attacker \prelim{46--51\%} of choices; our routing gives it
+\prelim{4.6\%}, its capacity share.
+
+\paragraph{Relays That Recognize Probes.}
+A relay that serves recognized probes first gains nothing at a catch rate of
+\prelim{0.8}, but exceeds twice its fair share from \prelim{0.85} and takes
+\prelim{40\%} of middle choices at \prelim{0.95}. With the capacity limit, its
+share is \todo{round-6 Q3 result}.
+
+\subsection{What Each Part Contributes}
+\label{sec:eval-ablation}
+
+\begin{table}[t]
+  \caption{Removing one part at a time (three seeds, $\sigma=0.67$).
+  \todo{numbers from round 6, F9.}}
+  \label{tab:ablation}
+  \footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Removed & static excess & recovery\\
+    \midrule
+    nothing & \prelim{3.1\%} & \prelim{15\,min}\\
+    reading only the probed relay & \todo{} & \prelim{none}\\
+    coordinate cap on the baseline & \prelim{370\%} & --\\
+    step limit & \todo{} & \todo{}\\
+    averaging within a member & \todo{} & \todo{}\\
+    coverage & \todo{} & \todo{}\\
+    logarithmic cost (delay instead) & \todo{} & \todo{}\\
+    capacity limit & \todo{} & \todo{}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Every Part Is Needed.}
+Table~\ref{tab:ablation} removes one part at a time. Timing the whole path
+instead of the probed relay loses recovery, and removing the coordinate cap
+lets overloaded relays build their queue into their own baseline, with
+\prelim{370\%} excess. \todo{Describe the remaining rows.}
+
+\subsection{Learning Behavior}
+\label{sec:eval-learning}
+
+\paragraph{Regret.}
+The measured regret of the reference stays within the bound of
+Lemma~\ref{lem:regret} in every run. The measurement-error term dominates the
+bound \todo{numbers}, as Section~\ref{sec:regret} anticipates.
+
+\paragraph{Distance to the Optimum.}
+On a static network, the potential $\Psi$ ends within \todo{x}\% of its
+minimum, and utilization varies across relays with a coefficient of
+variation of \todo{x}.
+
+\paragraph{Warm-Up From Tor's Weights.}
+Starting from Tor's consensus weights, excess cost falls within one point of
+its final level after \prelim{2--3} hours, most of it in the first hour.
+
+\paragraph{Scale.}
+At 1{,}500 and 3{,}000 relays, static excess is \prelim{1.3\%} and
+\prelim{1.2\%} \todo{rerun with the calibrated queue model} and recovery
+after the drop holds.
+
+\subsection{Real Tor in Shadow}
+\label{sec:eval-shadow}
+
+\paragraph{Setup.}
+We run unmodified tor~0.4.8 in Shadow~\cite{shadow} on networks of 46 relays
+generated from Tor data, two independently generated networks per condition,
+at low load and at mean utilizations of 0.44 and 0.56. Relays run sidecars
+that build probes through their control port; a measurement-only patch logs
+every relayed circuit to label probes. Unmodified tor has no hop echo, so the
+sidecars emulate it with a stream request that the probed relay refuses, and
+emulate client-like use with small streams to a test server.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth,height=3.0cm,keepaspectratio]{figures/fig_queue_model.pdf}
+  \caption{Queueing delay against utilization in real tor (Shadow), the curve
+  $w(\rho)$ used by the simulator and the estimator, and the M/M/1-style model
+  it replaces.}
+  \label{fig:queue}
+\end{figure}
+
+\paragraph{Real Queueing Is Small but Graded.}
+A relay's queueing delay grows with its utilization, from about 5\,ms at low
+load to 10\,ms at high load and over 30\,ms near saturation, three to five
+times less than the queueing models commonly assumed
+(Figure~\ref{fig:queue}). With the exact round trip subtracted, it ranks
+relays by utilization with Spearman correlation 0.64--0.70.
+
+\paragraph{Coordinates Cannot Remove Propagation.}
+Predicting round trips from public locations leaves an error of about 50\,ms,
+which buries the queueing signal: the residual has no correlation with
+utilization. This is why the design removes propagation with each member's
+running minimum.
+
+\paragraph{The Committee's Reading.}
+With client-like probes and the running minimum, the committee's estimates
+rank relays by utilization with Spearman correlation \prelim{0.43} and
+\prelim{0.40} at the two load levels, pooled over networks; within single
+networks the short runs give 0.24--0.53. \todo{Confirmation runs (T3).}
+
+\paragraph{Tor's Scheduler.}
+Tor's scheduler lets 22--33\% of quiet circuits' exchanges skip the queue a
+busy circuit sees, well inside the 80\% the design tolerates.
+
+\paragraph{Recognizing Probes.}
+A relay that logs every circuit separates our probes from client circuits
+with AUC \prelim{0.94}, and committee members from other relays by circuit
+volume with AUC \prelim{0.80}. Part of this comes from unmodified tor: probes
+built through the control port cannot use Conflux, and real clients would
+send hop echoes too. \todo{T3: catch rate at 1\% and 10\% false alarms,
+without the echo-cell feature.}
+
+\paragraph{End to End.}
+\todo{S3: Ours against Tor's weights on three networks, with a capacity drop.}
+
+\subsection{Overhead}
+\label{sec:eval-overhead}
+
+\paragraph{Probes.}
+On the real network, probes cost \prelim{0.19\%} of carried traffic with 100
+seats, $k=8$ readings and $B=1000$; in Shadow they cost 0.08\% of relay
+bytes.
+
+\paragraph{Agreement.}
+Agreeing on 100 proposals per position costs each member about
+\prelim{41}\,KB/s and \prelim{5}\,s of each 150-s period.
+
+\paragraph{Clients.}
+A hop costs one Merkle leaf with its path, about 0.5\,KB for several thousand
+relays, and the exit three; with the signature, a circuit costs about 2\,KB,
+or four cells.
+
+\paragraph{Speed Tests.}
+\todo{Analytic speed-test traffic, if the cap is adopted.}
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Directories and Scaling.}
+Tor's directory protocol allows equivocation by a single
+authority~\cite{direquivocation} and fails under brief floods, for which a
+partially synchronous replacement has been proposed~\cite{dirddos}; we use
+that agreement problem among a committee drawn afresh every period.
+PIR-Tor~\cite{pirtor} and Walking Onions~\cite{walkingonions} reduce what
+clients download but rely on authorities to compute weights.
+Torsk~\cite{torsk} and ShadowWalker~\cite{shadowwalker} decentralize relay
+discovery; we decentralize the weights.
+
+\paragraph{Measuring Relays.}
+Scanners~\cite{torflow,sbws}, capacity tests~\cite{flashflow} and peer
+reports~\cite{eigenspeed,peerflow} all compute weights centrally from
+measurements taken at intervals, and scanners can be fooled by relays that
+recognize them~\cite{lowresource,mirageflow}. Our committees measure
+continuously and decide by median, and we use capacity tests only as a limit.
+
+\paragraph{Path Selection Given Weights.}
+Congestion-aware~\cite{congestionaware}, location-aware~\cite{claps} and
+learned~\cite{predictor} path selection improve client choices for given
+weights, and client-dependent choices leak over time~\cite{tempest}. These
+schemes are complementary to ours, which changes the weights themselves.
+
+\paragraph{Learning in Routing Games.}
+No-regret dynamics approach equilibria of routing
+games~\cite{routingwithoutregret}, and mirror descent converges in actual
+play in nonatomic congestion games~\cite{krichene,chenlu,kpt09}, while large
+constant steps can cycle~\cite{palaiopanos}. Multi-stage learning with
+per-stage agents~\cite{hou2024} and reinforcement learning for
+routing~\cite{qrouting} assume trusted feedback. We run population dynamics
+whose losses come from untrusted measurements.
+
+\paragraph{Robust Aggregation.}
+Coordinate-wise medians and median-of-means aggregate the gradients of
+distributed learners while tolerating Byzantine workers~\cite{yin2018}. Our
+committee applies the same idea to measurements of relays.
+
+\paragraph{Decentralized Coordination.}
+Cryptographic sortition hides committees until they act~\cite{algorand,vrf},
+and delay functions prevent the last contributor from biasing public
+randomness~\cite{vdf}. We use them only to draw committees and seeds.
+
+% =============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Limitations of the Design.}
+Security against measurement manipulation rests on probes being hard to
+recognize, with the capacity limit as a backstop. Relays that misstate their
+location gain a little through the coordinate cap. Guard weights follow the
+middle reference slowly, so guard traffic does not leave a relay that loses
+capacity until guards rotate. The analysis assumes an honest majority of
+seats among each relay's readers; we bound single periods but measure,
+rather than prove, the effect of repeated failures. Onion-service circuits,
+which pin hops for other reasons~\cite{vanguards}, need separate treatment.
+
+\paragraph{Limitations of the Evaluation.}
+The simulator is an abstraction of Tor, calibrated to Shadow measurements of
+small networks; its baselines are idealized, and agreement cost is
+analytic. Our Shadow runs are short and use 46-relay networks.
+
+\paragraph{Toward Removing Membership.}
+Since weight in our design is earned through measurement, admission could
+become permissionless, with the probation pool limiting what newcomers
+obtain. Restricting each relay's possible successors to a sparse expander
+would keep anonymity at the same asymptotic
+efficiency~\cite{ando2026expander} and shrink what each committee measures.
+
+\paragraph{Other Anonymity Networks.}
+In layered mix networks, a probe is a loop packet that returns to its
+sender~\cite{loopix}, and Sphinx packets make it indistinguishable from other
+traffic by construction~\cite{sphinx}, which removes the main limitation of
+the Tor setting.
+
+% =============================================================================
+\section{Conclusion}
+
+Tor's central directory is a single point of failure, a target for
+measurement attacks, and slow to react. We replaced its measurement and
+weighting with no-regret learning computed by random committees of relays,
+which measure the network with probes and decide by median. Treating clients
+as a population in a congestion game made the learner's equilibrium the
+optimal routing and gave every client a regret bound up to the committee's
+measurement error. In a simulator calibrated to real tor, the design stays
+close to the best central system on a stable network and is several times
+better whenever the network changes. Making probes harder to recognize, and
+measuring the design end to end on real tor, are the main open problems.
+
+% =============================================================================
+\begin{acks}
+Omitted for anonymous review.
+\end{acks}
+
+\begin{ethics}
+This work proposes a protocol and studies it through analysis and
+simulation. We ran no experiment on the live Tor network, involved no human
+subjects and collected no user traffic; our network models are built from
+public consensus, relay descriptor and aggregate user statistics, and our
+Shadow experiments run private networks. In a deployment, probes and hop
+echoes stay inside the Tor network, and speed tests load each relay briefly
+once a day; before any live experiment we would seek review by the Tor
+Research Safety Board.
+\end{ethics}
+
+\begin{openscience}
+We will release, under an open-source license, the simulator, the Shadow
+configurations, sidecars and tor patches, the raw results of every run, and
+the scripts that produce every figure and table in this paper. An anonymized
+copy is available to reviewers on request.
+\end{openscience}
+
+\begin{ai}
+Generative AI tools were used to help draft and revise the text of this
+paper, to help develop and check proofs, and to implement and run parts of
+the simulation and Shadow experiments under the authors' direction. We have
+manually verified and are responsible for the accuracy, originality and
+integrity of the output of all AI-based tools.
+\end{ai}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{paper}
+
+% =============================================================================
+\appendix
+
+\section{Proofs}
+\label{app:proofs}
+
+\begin{lemma}[Relative entropy of nearby distributions]
+\label{lem:kl}
+If $e^{-\epsilon}\le p(u)/q(u)\le e^{\epsilon}$ for every $u$, then
+$\KL(p\,\|\,q)\le\epsilon\tanh(\epsilon/2)\le\epsilon^2/2$.
+\end{lemma}
+
+\begin{proof}
+Let $r(u)=p(u)/q(u)$ and $\phi(r)=r\ln r$, so that
+$\KL(p\,\|\,q)=\sum_uq(u)\phi(r(u))$ and $\sum_uq(u)r(u)=1$. Let
+$x=e^{\epsilon}$. Since $\phi$ is convex, on $[1/x,x]$ it lies below its
+chord, $\phi(r)\le\phi(1/x)+(r-1/x)s$ with $s=(\phi(x)-\phi(1/x))/(x-1/x)$.
+Averaging with weights $q(u)$,
+\[
+  \KL(p\,\|\,q)\le-\frac{\epsilon}{x}+\Bigl(1-\frac1x\Bigr)\frac{\epsilon(x+1/x)}{x-1/x}
+  =\epsilon\,\frac{x-1}{x+1}=\epsilon\tanh\frac{\epsilon}{2}.
+\]
+The last inequality is $\tanh z\le z$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:potential}]
+Write $\Psi=\sum_uc_u\phi(\rho_u)$ with $\phi(\rho)=\rho\ln\rho-\rho$, so
+$\phi'(\rho)=\ln\rho$ and $\phi''(\rho)=1/\rho>0$. Since $\rho_u=y_u/c_u$ and
+$\partial y_u/\partial\refd_P(u)=K$, the chain rule gives
+$\partial\Psi/\partial\refd_P(u)=c_u\ln\rho_u\cdot K/c_u=K\ln\rho_u$. Each term
+is strictly convex in $y_u$, and the sum is separable, so $\Psi$ is strictly
+convex in $y$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:optimum}]
+Both $\Psi$ and $F$ are convex functions of the references through the linear
+map to the loads, and the constraints are linear (each reference lies in the
+simplex over its eligible relays $S_P$), so the KKT conditions are necessary
+and sufficient. For $\Psi$ they say that for each position there is a level
+$\lambda_P$ with $K\ln\rho_u\ge\lambda_P$ for all $u\in S_P$, with equality
+where $\refd_P(u)>0$: every relay used at $P$ has the least cost among the
+eligible ones, which is the Wardrop condition. For $F$, since
+$\partial F/\partial\refd_P(u)=2K\rho_u$, they say that there is a level
+$\mu_P$ with $2K\rho_u\ge\mu_P$ for all $u\in S_P$, with equality where
+$\refd_P(u)>0$. At any point satisfying either set of conditions every
+eligible relay has $\rho_u>0$: for $\Psi$ because $\ln0=-\infty$ would violate
+the inequality, and for $F$ because used relays have $\rho_u>0$, so
+$\mu_P>0$. Since $\rho\mapsto K\ln\rho$ and $\rho\mapsto2K\rho$ are strictly
+increasing, a point satisfies the first set with level $\lambda_P$ if and
+only if it satisfies the second with $\mu_P=2Ke^{\lambda_P/K}$. Both sets
+state that every relay used at a position has the same utilization,
+$e^{\lambda_P/K}$, and every unused eligible relay has at least that.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:onestep}]
+With exact estimates, $\rhoh_u=K\refd(u)/c_u$. With $\eta=1$ the update
+multiplies $\refd(u)$ by $\bar\rho/\rhoh_u=\bar\rho\,c_u/(K\refd(u))$, so
+$\refd'(u)\propto c_u$. Normalizing gives $\refd'(u)=c_u/\sum_vc_v$, under
+which every relay has utilization $K/\sum_vc_v$; by
+Proposition~\ref{prop:optimum} this is optimal.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:regret}]
+By the definition of the implied loss,
+$\refd^{t+1}(u)=\refd^t(u)e^{-\eta\tilde\ell_t(u)}$ exactly. For any
+distribution $p$,
+\[
+  \KL(p\,\|\,\refd^t)-\KL(p\,\|\,\refd^{t+1})=\textstyle\sum_up(u)\ln\frac{\refd^{t+1}(u)}{\refd^t(u)}=-\eta\ip{p}{\tilde\ell_t},
+\]
+and, with $p=\refd^t$ in the same computation,
+$\KL(\refd^t\,\|\,\refd^{t+1})=\eta\ip{\refd^t}{\tilde\ell_t}$. Subtracting,
+\[
+  \eta\ip{\refd^t-p}{\tilde\ell_t}=\KL(p\,\|\,\refd^t)-\KL(p\,\|\,\refd^{t+1})+\KL(\refd^t\,\|\,\refd^{t+1}).
+\]
+By Proposition~\ref{prop:movement} the ratio $\refd^{t+1}/\refd^t$ lies in
+$[e^{-\thp},e^{\thp}]$, so Lemma~\ref{lem:kl} gives
+$\KL(\refd^t\,\|\,\refd^{t+1})\le\thp\tanh(\thp/2)$. Summing over the interval,
+the first two terms telescope to at most $\KL(p\,\|\,\refd^s)$. Finally, for
+every constant $c$, $\ip{\refd^t-p}{c}=0$, so
+\[
+  \ip{\refd^t-p}{\ell_t}=\ip{\refd^t-p}{\tilde\ell_t}+\ip{\refd^t-p}{\ell_t-\tilde\ell_t-c}
+  \le\ip{\refd^t-p}{\tilde\ell_t}+2b_t,
+\]
+choosing $c$ to attain $b_t$ and using $\|\refd^t-p\|_1\le2$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:movement}]
+Each leaf of the signed reference stores the relay's share and its previous
+share, under the same root, and a client rejects a leaf whose two shares
+differ by more than $e^{\thp}$. For the second claim, let
+$S=\{u:\refd^{t+1}(u)>\refd^t(u)\}$ and $\alpha=\refd^t(S)$. Then
+$\TV(\refd^t,\refd^{t+1})=\refd^{t+1}(S)-\refd^t(S)\le(e^{\thp}-1)\alpha$, and
+also $\TV=\refd^t(S^c)-\refd^{t+1}(S^c)\le(1-e^{-\thp})(1-\alpha)$. The smaller
+bound is largest at $\alpha=1/(e^{\thp}+1)$, where both equal
+$\tanh(\thp/2)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:probes}]
+(1)~Both timestamps are read on the prober's clock. By
+Assumption~\ref{as:echo}, a valid reply exists only after the echo has reached
+the addressed relay, and it must travel back through the same relays. A
+probe without a valid reply reads $\Xmax$, the largest value. (2)~Fix what
+every other relay does. A relay's treatment of a circuit is a function of
+what it has observed, and by Assumption~\ref{as:blind} its observations of a
+probe exchange, until the reply leaves it, have the same distribution as for
+a client exchange at a uniformly random point of a circuit's life; so the
+delay it adds has the same distribution, and the expected reading is the mean
+round trip of client exchanges. (3)~Repeat the argument conditionally on any
+property of a circuit that a relay can observe before the reply passes.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:cap}]
+The limit sets every share to at most $e^{\thc}\hat c_u/\sum_v\hat c_v$, and
+clients check it against the measured share stored in the leaf. By
+assumption $\hat c_u\le(1+\epsilon)c_u$, whatever the relay does to probes,
+because a speed test counts bytes the relay delivers.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:median}]
+Let $m$ be the seat-weighted median of the readers' proposals for $u$, so
+that readers holding at least half of the reader seats propose at most $m$,
+and readers holding at least half propose at least $m$. If $m$ were below
+every honest proposal, only dishonest readers, holding less than half of the
+seats, would propose at most $m$, a contradiction. The case above every
+honest proposal is symmetric.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:guard}]
+Condition on the published references and seeds. The $i$-th middle is drawn
+from $\refd_M$ in force at the time with the client's fresh randomness, and
+the exit from $\refd_E$, neither depending on the guard except through the
+family and network rules, which Tor applies identically today. The joint
+distribution of the middles and exits given the guard therefore equals their
+distribution without it, and their mutual information with the guard is
+zero.
+\end{proof}
+
+% =============================================================================
+\section{Parameters}
+\label{app:params}
+
+\begin{table}[h]
+  \caption{Parameters and their defaults.}
+  \label{tab:params}
+  \footnotesize
+  \begin{tabular}{p{0.34\columnwidth}p{0.14\columnwidth}p{0.40\columnwidth}}
+    \toprule
+    Parameter & Default & Effect\\
+    \midrule
+    period & 150\,s & references change every 2.5 minutes\\
+    $\nc$, seats per position & 100 & a third must be dishonest to break agreement\\
+    $r$, assigned readers & 15 & every relay read by at least 15 members\\
+    $k$, readings per member and relay & 8 & averaging before conversion\\
+    $B$, $q_{\min}$, probe allocation & 1000, 0.002 & probe load follows expected traffic\\
+    $\eta$, step & 1 & divides each share by relative load\\
+    $\thp$, step limit & 0.25 & shares change by at most 28\% per period\\
+    utilization floor & 0.02 & bounds the logarithm\\
+    baseline window, cap & 6\,h, $e^{0.6}$ & running minimum, capped by coordinates\\
+    readings before use & 8 & per member and relay\\
+    $\Xmax$, failed probe & 1.5\,s & a probe without a reply reads 1.5\,s\\
+    $w(\rho)$ & measured & queueing delay of real tor (Section~\ref{sec:eval-shadow})\\
+    $\thc$, capacity limit & \prelim{0.25} & at most 28\% above measured capacity share\\
+    speed tests & daily & staggered, co-resident relays together\\
+    guard averaging & 30 days & guard weight changes over a month\\
+    probation & 1\%, 1 week & newcomers share at most 1\% of the reference\\
+    points at the exit hop & 3 & hides which entries the path rules reject\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}
+\endinput
