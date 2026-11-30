@@ -1,0 +1,4 @@
+=== C4 start 23:59
+--- F8: 90 configs
+running 5 / 90 configs
+  done 5/5  1.7 min
