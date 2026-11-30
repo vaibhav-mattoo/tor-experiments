@@ -1,0 +1,19 @@
+--- F1: 80 configs
+running 9 / 80 configs
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/paper.py:1127: RuntimeWarning: divide by zero encountered in log
+  lp = np.tile(np.log(prior), (n_clients, 1))
+  done 9/9  3.5 min
+--- F2: 40 configs
+reused 20 cached runs from earlier caches
+running 20 / 40 configs
+  done 20/20  6.4 min
+--- F1b: 200 configs
+reused 200 cached runs from earlier caches
+running 0 / 200 configs
+--- F2b: 100 configs
+reused 100 cached runs from earlier caches
+running 0 / 100 configs
