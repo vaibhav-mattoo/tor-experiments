@@ -1,4 +1,6 @@
 item,runs,cap bound: violating updates / updates,max π̄/cap,movement bound |log(π̄'/π̄)| ≤ θp=0.25: updates over / updates,runs with any movement violation,max |log(π̄'/π̄)|
-F1,40,0/15360,1.000000,219/15360,23/40,3.756
-F2,20,0/7680,1.000000,747/7680,20/20,3.756
-F4,11,0/6336,1.000000,327/6336,11/11,3.756
+F1,40,– (no cap),–,0/15360,0/40,0.250
+F2,20,– (no cap),–,0/7680,0/20,0.250
+F4,40,– (no cap),–,0/23040,0/40,0.250
+F7,85,– (no cap),–,0/33600,0/85,0.250
+F8,25,– (no cap),–,0/9600,0/25,0.250

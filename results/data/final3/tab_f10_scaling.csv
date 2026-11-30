@@ -1,9 +1,9 @@
 relays,condition,scheme,joint (%),old (%),recovery old [seeds]
-1500,σ=0.67,Ours (FINAL),–,–,
+1500,σ=0.67,Ours (FINAL),1.88 ± 0.04,1.88 ± 0.04,
 1500,σ=0.67,FlashFlow (24 h),1.42 ± 0.03,1.42 ± 0.03,
-1500,drop,Ours (FINAL),–,–,
-1500,drop,FlashFlow (24 h),62.49 ± 1.32,48.08 ± 1.15,R-rel – [0/3]; R-abs – [0/3]
-3000,σ=0.67,Ours (FINAL),–,–,
+1500,drop,Ours (FINAL),12.16 ± 1.30,2.02 ± 0.25,R-rel 31.67 ± 2.87 [3/3]; R-abs 23.67 ± 2.87 [3/3]; 5 %-abs 19.33 ± 2.87 [3/3]
+1500,drop,FlashFlow (24 h),62.49 ± 1.32,48.08 ± 1.15,R-rel – [0/3]; R-abs – [0/3]; 5 %-abs never in 3/3 seeds
+3000,σ=0.67,Ours (FINAL),1.76 ± 0.03,1.76 ± 0.04,
 3000,σ=0.67,FlashFlow (24 h),1.41 ± 0.06,1.41 ± 0.06,
-3000,drop,Ours (FINAL),–,–,
-3000,drop,FlashFlow (24 h),62.48 ± 0.12,47.92 ± 0.06,R-rel – [0/3]; R-abs – [0/3]
+3000,drop,Ours (FINAL),11.83 ± 0.35,2.05 ± 0.02,R-rel 33.67 ± 2.87 [3/3]; R-abs 25.33 ± 1.43 [3/3]; 5 %-abs 20.00 ± 0.00 [3/3]
+3000,drop,FlashFlow (24 h),62.48 ± 0.12,47.92 ± 0.06,R-rel – [0/3]; R-abs – [0/3]; 5 %-abs never in 3/3 seeds

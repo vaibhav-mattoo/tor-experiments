@@ -1,15 +1,18 @@
-attack,window,middle share (%),exit share (%),max ratio to fair share,"excess, joint (%)",attacker capacity (%)
-drop φ=0.2,hours 6–8,–,–,nan,–,–
-drop φ=0.5,hours 6–8,–,–,nan,–,–
-selective DoS,hours 6–8,–,–,nan,–,–
-favour-new f=0.5,hours 6–8,–,–,nan,–,–
-favour-new f=0.8,hours 6–8,–,–,nan,–,–
-favour probes a=0.8,hours 6–8,–,–,nan,–,–
-favour probes a=0.9,hours 6–8,–,–,nan,–,–
-favour probes a=0.95,hours 6–8,–,–,nan,–,–
-favour probes a=0.99,hours 6–8,–,–,nan,–,–
-geo spoof +50 ms,hours 6–8,–,–,nan,–,–
-baseline inflation +150 ms (first 2 h),hours 2–8,–,–,nan,–,–
-MirageFlow n=20 + favour probes a=0.95,hours 6–8,–,–,nan,–,–
-favour tests,hours 6–8,–,–,nan,–,–
-none (fair share),hours 6–8,–,–,nan,–,–
+attack,window,middle share (%),exit share (%),max ratio to fair share,largest transient gain,"excess, joint (%)",attacker capacity (%)
+drop φ=0.2,hours 6–8,0.33 ± 0.17,0.00 ± 0.00,0.07,0.14,6.41 ± 0.32,4.92
+drop φ=0.5,hours 6–8,0.00 ± 0.00,0.00 ± 0.00,0.00,0.00,6.66 ± 0.22,4.92
+selective DoS,hours 6–8,4.86 ± 0.56,0.00 ± 0.00,0.99,1.12,3.60 ± 0.13,4.92
+favour-new f=0.5,hours 6–8,2.01 ± 0.14,1.91 ± 0.15,0.41,0.47,3.75 ± 0.10,4.92
+favour-new f=0.8,hours 6–8,3.03 ± 0.37,2.70 ± 0.31,0.62,0.95,2.90 ± 0.09,4.92
+favour probes a=0.8,hours 6–8,5.00 ± 0.45,5.24 ± 0.20,1.04,1.13,1.88 ± 0.05,4.92
+favour probes a=0.95,hours 6–8,5.64 ± 0.93,5.29 ± 0.16,1.15,1.43,2.43 ± 0.80,4.92
+favour probes a=0.99,hours 6–8,5.64 ± 0.93,5.35 ± 0.14,1.15,1.43,2.44 ± 0.80,4.92
+favour tests,hours 6–8,5.17 ± 0.47,5.16 ± 0.30,1.05,1.27,1.93 ± 0.03,4.92
+favour tests + favour probes a=0.95 (single relay),hours 6–8,0.17 ± 0.14,0.00 ± 0.00,1.46,3.24,1.91 ± 0.09,0.05
+favour members a=0.5,hours 6–8,2.41 ± 0.26,2.56 ± 0.15,0.51,0.89,3.17 ± 0.19,4.92
+favour members a=0.87,hours 6–8,5.62 ± 0.98,5.28 ± 0.16,1.14,1.44,2.40 ± 0.79,4.92
+dishonest members (framing),hours 7–12,accomplices 10.52 ± 0.45,,1.05,–,5.38 ± 0.34,10.00
+geo spoof +50 ms,hours 6–8,4.90 ± 0.45,4.97 ± 0.29,1.00,1.11,1.91 ± 0.05,4.92
+baseline inflation +150 ms (first 2 h),hours 2–8,4.83 ± 0.45,3.66 ± 0.28,0.98,1.34,3.20 ± 0.09,4.92
+"none, single relay (fair share)",hours 6–8,0.12 ± 0.15,0.00 ± 0.00,1.00,3.20,1.87 ± 0.04,0.05
+none (fair share),hours 6–8,4.92 ± 0.46,5.02 ± 0.27,1.00,1.12,1.87 ± 0.04,4.92

@@ -1,0 +1,25 @@
+running 0 / 794 configs
+reused 1 cached runs from earlier caches
+running 0 / 1 configs
+/home/vaibhav/optimal-locaware-loadbalancing/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:431: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  return hypotest_fun_in(*args, **kwds)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 741, in <module>
+    main()
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 737, in main
+    ITEMS[a.item](a.jobs)
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final4.py", line 625, in creport
+    B.breport(jobs)
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final3_b.py", line 526, in breport
+    FG.figures(res, S)
+  File "/home/vaibhav/optimal-locaware-loadbalancing/regretor/experiments/final3_fig.py", line 161, in figures
+    ax.set_xticks(range(len(B.CAPS))); ax.set_xticklabels(["honest", "persist.", "bait-sw.", "extr. .2", "extr. .3"], fontsize=5)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/.venv/lib/python3.12/site-packages/matplotlib/axes/_base.py", line 75, in wrapper
+    return get_method(self)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vaibhav/optimal-locaware-loadbalancing/.venv/lib/python3.12/site-packages/matplotlib/axis.py", line 2260, in set_ticklabels
+    raise ValueError(
+ValueError: The number of FixedLocator locations (4), usually from a call to set_ticks, does not match the number of labels (5).
