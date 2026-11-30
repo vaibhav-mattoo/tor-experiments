@@ -99,11 +99,35 @@ RULES_DR = {
                 "simultaneity following Douceur 2002). If not: the three options side by side in paper_numbers.md with the baselines, FINAL "
                 "unchanged.",
 }
+RULES_DF = {
+    "DF_option": "synctest-rf (user amendments, 2026-11-29 ~22:50 CT, pre-registered before running; replaces the idealised testers): "
+                 "synctest-r with a feasible testing model (key an_sync_feas) and k = 7 testers. The daily window has two half-rounds: a "
+                 "random half of relays (public seed, redrawn each window) is tested by the other half, then roles swap. Each testee splits "
+                 "its test traffic over its 7 testers (same total bytes), assigned from the public seed in proportion to their remaining "
+                 "test capacity (balanced assignment; a weight-proportional draw left half the testers over-subscribed and honest relays "
+                 "at median ĉ/c = 0.71 in a pre-registration smoke run); a tester's test traffic counts against its own capacity: it "
+                 "delivers at most c − min(y, r·c) in total, so a testee is limited by what its testers deliver; each tester reports 7 × its stream "
+                 "rate (error LN(0.056)); ĉ = median of the 7 ÷ (1 − r), r = 0.25. Co-resident relays share their machine within each "
+                 "half-round (the cluster's testees in that half split the machine's test capacity; siblings in the other half are free), "
+                 "so a cluster split across halves claims the machine once per half (≈ 2× for an even split; a member alone in its half "
+                 "claims the whole machine, n×, probability n / 2^(n−1) per window). Reported: the co-residence factor (cluster capacity "
+                 "÷ capacity of its members tested in the half) per cluster and half, attackers' ĉ/c, testers short of capacity. "
+                 "Everything else as synctest-r (window load, retest cap, metric correction).",
+    "DF_campaign": "The whole synctest-r campaign (DR_tests, DR_metric) rerun for synctest-rf, with the DR_adopt rule (adopt into FINAL "
+                   "if three-way ≤ 2× under (i) and (ii), dishonest testers ≤ 1.5× and honest loss ≤ 10 %, honest check within 0.1 pp / "
+                   "1 min with the window excluded). Dishonest testers rerun with k = 7: honest loss reported as the capacity-weighted mean "
+                   "and the share of honest relays losing > 10 %. If the three-way attack exceeds 3× fair share it is stated prominently; "
+                   "the paper reports the feasible number, not the idealised one.",
+}
 PT = dict(T.favp(0.95), favor_tests=True)
 
 
 def syncr_ov():
     return dict(sync_ov(), an_sync_r=0.25)
+
+
+def syncrf_ov():
+    return dict(syncr_ov(), an_sync_feas=True, an_sync_k=7)
 
 
 def g24_ov():
@@ -114,7 +138,7 @@ def sync_ov():
     return dict(F4.final_ov(), an_sync=True, an_sync_k=3, an_relshare=True)
 
 
-OVS = {"FINAL": F4.final_ov, "group24": g24_ov, "synctest": sync_ov, "synctest-r": syncr_ov}
+OVS = {"FINAL": F4.final_ov, "group24": g24_ov, "synctest": sync_ov, "synctest-r": syncr_ov, "synctest-rf": syncrf_ov}
 
 
 def bl(b, adv, sd):
@@ -144,18 +168,19 @@ def groups():
         g += [(("DB", b, "three-way"), bl(b, dict(F4.TRIPLE, scanner_infl=True), sd)) for sd in S5]
         g += [(("DB", b, "MirageFlow + favour probes"), bl(b, dict(T.COMBO, scanner_infl=True), sd)) for sd in S5]
     g += [(("DB", "ff1h", "MirageFlow n=20"), bl("ff1h", MF20, sd)) for sd in S5]
-    # synctest-r (DR)
-    ro = syncr_ov()
-    for pn, pl in PLACE:
-        g += [(("D", "synctest-r", ATTS[2][0], pn), T.ours(ro, ("adv", dict(F4.TRIPLE, **pl)), sd, logs=B.CHK)) for sd in S5]
-    g += [(("D", "synctest-r", ATTS[0][0], PLACE[0][0]), T.ours(ro, ("adv", MF20), sd, logs=B.CHK)) for sd in S5]
-    for o in ("synctest-r", "FINAL"):
-        g += [(("D", o, "probes + tests"), T.ours(OVS[o](), ("adv", PT), sd, logs=B.CHK)) for sd in S5]
-    g += [(("D", "synctest-r", "passive"), T.ours(ro, ("adv", T.PASSIVE), sd, logs=B.CHK)) for sd in S5]
-    g += [(("D", "synctest-r", "dishonest testers"), T.ours(ro, ("adv", DT), sd, logs=B.CHK)) for sd in S5]
-    g += [(("D", "synctest-r", "passive 0.2"), T.ours(ro, ("adv", P20), sd, logs=B.CHK)) for sd in S5]
-    g += [(("DH", "synctest-r", c), T.tcfg(ro, c, sd)) for c in HONEST for sd in S3]
-    g += [(("DW", "synctest-r"), T.tcfg(dict(ro, an_sync_first=W6 + R1H), "σ=0.67", sd)) for sd in S3]
+    # synctest-r (DR) and synctest-rf (DF)
+    g += [(("D", "FINAL", "probes + tests"), T.ours(F4.final_ov(), ("adv", PT), sd, logs=B.CHK)) for sd in S5]
+    for nm in ("synctest-r", "synctest-rf"):
+        ro = OVS[nm]()
+        for pn, pl in PLACE:
+            g += [(("D", nm, ATTS[2][0], pn), T.ours(ro, ("adv", dict(F4.TRIPLE, **pl)), sd, logs=B.CHK)) for sd in S5]
+        g += [(("D", nm, ATTS[0][0], PLACE[0][0]), T.ours(ro, ("adv", MF20), sd, logs=B.CHK)) for sd in S5]
+        g += [(("D", nm, "probes + tests"), T.ours(ro, ("adv", PT), sd, logs=B.CHK)) for sd in S5]
+        g += [(("D", nm, "passive"), T.ours(ro, ("adv", T.PASSIVE), sd, logs=B.CHK)) for sd in S5]
+        g += [(("D", nm, "dishonest testers"), T.ours(ro, ("adv", DT), sd, logs=B.CHK)) for sd in S5]
+        g += [(("D", nm, "passive 0.2"), T.ours(ro, ("adv", P20), sd, logs=B.CHK)) for sd in S5]
+        g += [(("DH", nm, c), T.tcfg(ro, c, sd)) for c in HONEST for sd in S3]
+        g += [(("DW", nm), T.tcfg(dict(ro, an_sync_first=W6 + R1H), "σ=0.67", sd)) for sd in S3]
     return g
 
 
@@ -331,11 +356,12 @@ def hcheck(res, o, excl):
     return s, wr, mr
 
 
-def report_r(jobs=None):
+def report_r(jobs=None, opt="synctest-r", tag="DR", rules_=None):
+    rules_ = rules_ or RULES_DR
     res = results()
     f8 = B.results(["F7", "F8"])
     pasF = f8.get(("F7", "none (fair share)"), [])
-    out = ["# DR: synctest-r (FlashFlow's reservation rule in the synchronised window)\n"] + [f"Rule: {RULES_DR[k]}\n" for k in RULES_DR]
+    out = [f"# {tag}: {opt}\n"] + [f"Rule: {rules_[k]}\n" for k in rules_]
     rows, tw = [], {}
     cells = [("three-way", ATTS[2][0], PLACE[0][0]), ("three-way", ATTS[2][0], PLACE[1][0]), ("MirageFlow n=20 alone", ATTS[0][0], PLACE[0][0]),
              ("probes + tests, no co-residence (attacker's relays)", "probes + tests", None)]
@@ -344,7 +370,7 @@ def report_r(jobs=None):
         r = {"attack": lab, "placement": pn or "–"}
         if fin.get(an) and pasF:
             r["FINAL"] = f"{ratio(fin[an], pasF)[0]:.2f}×"
-        for o in ("group24", "synctest", "synctest-r"):
+        for o in ("group24", "synctest", "synctest-r") + ((opt,) if opt != "synctest-r" else ()):
             os_ = res.get(("D", o, an, pn) if pn else ("D", o, an), [])
             pas = res.get(("D", o, "passive"), [])
             if os_ and pas:
@@ -353,18 +379,18 @@ def report_r(jobs=None):
                 tw[(o, lab, pn)] = rt
         rows.append(r)
     ta = pd.DataFrame(rows).fillna("–")
-    save("tab_dr_attacks", ta)
+    save(f"tab_{tag.lower()}_attacks", ta)
     out += ["\n## Attacks (5 seeds; ratio = max over middle/exit of share ÷ the scheme's passive share)\n", md_table(ta)]
-    dt, p20 = res.get(("D", "synctest-r", "dishonest testers"), []), res.get(("D", "synctest-r", "passive 0.2"), [])
+    dt, p20 = res.get(("D", opt, "dishonest testers"), []), res.get(("D", opt, "passive 0.2"), [])
     acc, m, e = ratio(dt, p20)
     hl, hf = honest_loss(dt, p20)
     tdt = pd.DataFrame([{"accomplices: share ÷ passive share": f"{acc:.2f}× ({cell(m)} / {cell(e)})", "honest loss, capacity-weighted (%)": f"{hl:.2f}",
                          "honest relays losing > 10 % (%)": f"{hf:.1f}"}])
-    save("tab_dr_dishonest_testers", tdt)
-    out += ["\n## synctest-r: dishonest testers (5 seeds, paired with passive frac 0.2)\n", md_table(tdt)]
+    save(f"tab_{tag.lower()}_dishonest_testers", tdt)
+    out += [f"\n## {opt}: dishonest testers (5 seeds, paired with passive frac 0.2)\n", md_table(tdt)]
     rows, ok = [], {}
     fs, fw, _ = hcheck(res, "FINAL", False)
-    for o in ("FINAL", "synctest", "synctest-r"):
+    for o in ("FINAL", "synctest", "synctest-r") + ((opt,) if opt != "synctest-r" else ()):
         for excl in ((False,) if o == "FINAL" else (True, False)):
             s, wr, mr = hcheck(res, o, excl)
             ds = s["σ=0.67"]["excess_j"][0] - fs["σ=0.67"]["excess_j"][0]
@@ -379,10 +405,10 @@ def report_r(jobs=None):
                          "RTT > 25 s static (%)": cell(s["σ=0.67"].get("overloaded h3-4"), 3),
                          "within 0.1 pp / 1 min": "yes" if good else "no"})
     th = pd.DataFrame(rows)
-    save("tab_dr_honest", th)
+    save(f"tab_{tag.lower()}_honest", th)
     out += ["\n## Honest check (3000–3002; same configs for FINAL)\n", md_table(th)]
     rows = []
-    for o in res.get(("DW", "synctest-r"), []):
+    for o in res.get(("DW", opt), []):
         wt = (o.get("anch_sync") or {}).get("win_t", [])
         if not wt:
             continue
@@ -392,19 +418,41 @@ def report_r(jobs=None):
                      "joint excess, 10 min after − 10 min before (pp)": f"{100 * (np.nanmean(ej[t + 1:t + 61]) - np.nanmean(ej[t - 60:t])):+.3f}",
                      "old excess, 10 min after − 10 min before (pp)": f"{100 * (np.nanmean(eo[t + 1:t + 61]) - np.nanmean(eo[t - 60:t])):+.3f}"})
     twc = pd.DataFrame(rows)
-    save("tab_dr_window_cost", twc)
+    save(f"tab_{tag.lower()}_window_cost", twc)
     tt = 2 * 10.0 * 0.75 / (0.5 * 86400.0) * 100
-    out += ["\n## synctest-r: the window's user-visible cost (static σ = 0.67, window forced at 7 h, 3 seeds)\n", md_table(twc),
+    out += [f"\n## {opt}: the window's user-visible cost (static σ = 0.67, window forced at 7 h, 3 seeds)\n", md_table(twc),
             f"\nUsers keep r = 25 % of capacity for 10 s per 24 h: 0.75 × 10 s / 86400 s = {100 * 0.75 * 10 / 86400:.4f} % of capacity-time lost. "
             f"Test traffic ≈ 2 × 0.75 × Σc × 10 s ÷ relay-carried bytes = {tt:.4f} %.\n"]
     t3 = "three-way"
-    a_ok = tw.get(("synctest-r", t3, PLACE[0][0]), np.inf) <= 2 and tw.get(("synctest-r", t3, PLACE[1][0]), np.inf) <= 2
-    adopt = a_ok and acc <= 1.5 and hl <= 10 and ok.get("synctest-r", False)
-    why = (f"three-way {tw.get(('synctest-r', t3, PLACE[0][0]), np.nan):.2f}× (i) / {tw.get(('synctest-r', t3, PLACE[1][0]), np.nan):.2f}× (ii); "
-           f"dishonest testers {acc:.2f}×, honest loss {hl:.2f} %; honest check (window excluded) {'ok' if ok.get('synctest-r') else 'fails'}")
-    set_state(dr_decision="adopt synctest-r" if adopt else "not adopted", dr_why=why)
-    out += [f"\n## Decision\n\n{why}.\n\n**SYNCTEST-R: {'ADOPT' if adopt else 'NOT ADOPTED (FINAL unchanged)'}**\n"]
-    open(os.path.join(OUT, "DR_REPORT.md"), "w").write("\n".join(out) + "\n")
+    if opt == "synctest-rf":
+        # feasible-model statistics: co-residence factor per cluster and half, attackers' ĉ/c, tester shortfall
+        rows = []
+        for an, pn in ((ATTS[2][0], PLACE[0][0]), (ATTS[2][0], PLACE[1][0]), (ATTS[0][0], PLACE[0][0])):
+            ss = [o.get("anch_sync") or {} for o in res.get(("D", opt, an, pn), [])]
+            cf = np.concatenate([np.asarray(x.get("coref", []), float) for x in ss]) if ss else np.array([])
+            ac = np.asarray([v for x in ss for v in x.get("att_chat_over_c", [])], float)
+            rows.append({"attack": an, "placement": pn, "co-residence factor: mean / max (cluster-halves)": f"{np.mean(cf):.2f} / {np.max(cf):.2f} ({len(cf)})" if len(cf) else "–",
+                         "attackers' ĉ/c after a test: median / max": f"{np.median(ac[:, 0]):.2f} / {np.max(ac[:, 1]):.2f}" if len(ac) else "–",
+                         "testers short of capacity (%)": f"{100 * sum(x.get('tester_short', 0) for x in ss) / max(sum(x.get('tester_n', 0) for x in ss), 1):.1f}"})
+        tf = pd.DataFrame(rows)
+        save(f"tab_{tag.lower()}_feasible", tf)
+        out += ["\n## Feasible model: what co-residence can claim (all tests in these runs, 5 seeds)\n", md_table(tf),
+                "\nWorst case the model allows: a cluster member alone in its half-round claims the whole machine (n = 20×, before the "
+                "1/(1 − r) = 1.33× of dropping users); with halves drawn from the public seed this happens with probability n / 2^(n−1) "
+                "≈ 4 × 10⁻⁵ per cluster and window. An even split gives ≈ 2×, so test recognition plus co-residence gives ≈ 2 × 1.33 = "
+                "2.67× per test.\n"]
+    t3v = max(tw.get((opt, t3, PLACE[0][0]), np.nan), tw.get((opt, t3, PLACE[1][0]), np.nan))
+    if opt == "synctest-rf" and np.isfinite(t3v) and t3v > 3:
+        out.insert(1, f"\n> **WARNING: under the feasible testing model the three-way attack reaches {t3v:.2f}× fair share (> 3×). The paper "
+                      "reports this feasible number, not the idealised one.**\n")
+    a_ok = tw.get((opt, t3, PLACE[0][0]), np.inf) <= 2 and tw.get((opt, t3, PLACE[1][0]), np.inf) <= 2
+    adopt = a_ok and acc <= 1.5 and hl <= 10 and ok.get(opt, False)
+    why = (f"three-way {tw.get((opt, t3, PLACE[0][0]), np.nan):.2f}× (i) / {tw.get((opt, t3, PLACE[1][0]), np.nan):.2f}× (ii); "
+           f"dishonest testers {acc:.2f}×, honest loss {hl:.2f} % ({hf:.1f} % of honest relays lose > 10 %); honest check (window excluded) "
+           f"{'ok' if ok.get(opt) else 'fails'}")
+    set_state(**{f"{tag.lower()}_decision": f"adopt {opt}" if adopt else "not adopted", f"{tag.lower()}_why": why})
+    out += [f"\n## Decision\n\n{why}.\n\n**{opt.upper()}: {'ADOPT' if adopt else 'NOT ADOPTED (FINAL unchanged)'}**\n"]
+    open(os.path.join(OUT, f"{tag}_REPORT.md"), "w").write("\n".join(out) + "\n")
     print("\n".join(out), flush=True)
 
 
@@ -413,8 +461,9 @@ def rules(jobs=None):
     r = dict(st.get("rules", {}))
     r.update(RULES_D)
     r.update(RULES_DR)
+    r.update(RULES_DF)
     set_state(rules=r)
-    print(json.dumps({**RULES_D, **RULES_DR}, indent=1, ensure_ascii=False))
+    print(json.dumps({**RULES_D, **RULES_DR, **RULES_DF}, indent=1, ensure_ascii=False))
 
 
 def run(jobs):
@@ -422,7 +471,8 @@ def run(jobs):
     T.run(groups(), jobs)
 
 
-ITEMS = {"rules": rules, "run": run, "report": report, "report_r": report_r}
+ITEMS = {"rules": rules, "run": run, "report": report, "report_r": report_r,
+         "report_f": lambda jobs=None: report_r(jobs, opt="synctest-rf", tag="DF", rules_={**RULES_DR, **RULES_DF})}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

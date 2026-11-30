@@ -387,6 +387,19 @@ class PaperRegreTor(Scheme):
                 # relay, c per test-favouring relay. r = 0: synctest as before.
                 self.an_sync_r = float(pc.get("an_sync_r", 0.0))
                 self.an_win_dummy = None
+                # feasible testing model (user, 2026-11-29 ~22:50 CT; key an_sync_feas): the window has two half-rounds; a random half
+                # of relays (public seed, redrawn each window) is tested by the other half, then roles swap. Each testee splits its
+                # test traffic over its k testers (drawn from the other half ∝ remaining test capacity, without replacement); a tester
+                # delivers at most its own available capacity c − min(y, r·c), shared pro rata among the streams it serves; each
+                # tester reports k × its stream's rate (with error LN(an_err)); ĉ = median ÷ (1 − r). Co-resident relays share their
+                # machine within each half-round: the cluster's testees in that half split the machine's test capacity (its members'
+                # c − min(y, r·c), or the whole machine when they prioritise tests); siblings in the other half are free (their
+                # tester traffic is not counted against the machine), so a cluster split across halves claims the machine once per half.
+                # Testers are assigned from the public seed in proportion to their remaining test capacity (balanced assignment).
+                self.an_sync_feas = bool(pc.get("an_sync_feas", False))
+                if self.an_sync_feas:
+                    st_ = self.an_sync_stats
+                    st_.update(coref=[], att_chat_over_c=[], tester_short=0, tester_n=0)
             # ---- final-round opt-in (A6s, "anchored, simple"): the committee lowers ĉ when the MEDIAN over members that read u
             # finds u hot by its probe check (reading > w(0.85)) or by its own-traffic check (share of the member's own carried
             # bytes through u ÷ u's list share < an_ot_thr, skipped when the member's expected circuits to u < an_ot_min);
@@ -1637,11 +1650,86 @@ class PaperRegreTor(Scheme):
             tr = np.where(self.env.A, cc, tr)
         return tr
 
+    def _anch_sync_feas(self, obs, window, r_):
+        """Feasible synchronised window (two half-rounds, k testers from the other half, tester capacity binds)."""
+        env = self.env
+        n = env.n
+        A = env.A
+        k = self.an_sync_k
+        st = self.an_sync_stats
+        c = np.asarray(obs.c, float)
+        dm = (c if self.an_win_dummy is None else self.an_win_dummy) if window else 0.0
+        y_ = np.maximum(obs.rho * c - dm, 0.0)
+        avail = c - np.minimum(y_, r_ * c)                   # honest available test capacity (users limited to r·c)
+        fav = A & bool(self.an_favt)
+        half = self.rng_sync.random(n) < 0.5                 # public seed, redrawn each window
+        w = self.an_tw
+        est = np.full((n, k), np.nan)
+        for h in (True, False):
+            te = np.flatnonzero(half == h)
+            tr = np.flatnonzero(half != h)
+            if len(te) == 0 or len(tr) < k:
+                continue
+            d = np.where(fav, c, avail).copy()
+            if self.an_grp is not None:
+                ga = self.an_grp >= 0
+                gid = self.an_grp[ga]
+                ng = int(gid.max()) + 1
+                Mcap = np.bincount(gid, weights=np.where(fav[ga], c[ga], avail[ga]), minlength=ng)   # machine test capacity
+                inte = np.zeros(n, bool)
+                inte[te] = True
+                gte = ga & inte
+                cte = np.bincount(self.an_grp[gte], weights=c[gte], minlength=ng)           # testees' capacity this half
+                Ctot = np.bincount(gid, weights=c[ga], minlength=ng)
+                d[gte] = Mcap[self.an_grp[gte]] * c[gte] / np.maximum(cte[self.an_grp[gte]], 1e-300)
+                for g_ in np.flatnonzero(cte > 0):
+                    st["coref"].append(float(Ctot[g_] / cte[g_]))
+            # balanced assignment from the public seed: each testee's k streams (d/k each) go to distinct testers drawn in proportion
+            # to their remaining test capacity; a tester delivers min(stream, what it has left), so testers run short only when the
+            # half's demand exceeds its testers' capacity
+            rem = np.zeros(n)
+            rem[tr] = avail[tr]
+            T_ = np.empty((len(te), k), np.int64)
+            fr = np.ones((len(te), k))
+            short = np.zeros(n, bool)
+            for i in self.rng_sync.permutation(len(te)):
+                u = te[i]
+                q = d[u] / k
+                pr = rem[tr] + 1e-12 * w[tr]
+                sel = tr[self.rng_sync.choice(len(tr), k, replace=False, p=pr / pr.sum())]
+                dl = np.minimum(q, rem[sel])
+                short[sel[dl < q * (1 - 1e-9)]] = True
+                rem[sel] -= dl
+                T_[i] = sel
+                fr[i] = dl / max(q, 1e-300)
+            st["tester_short"] += int(short.sum())
+            st["tester_n"] += int(len(np.unique(T_)))
+            e = d[te][:, None] * fr * np.exp(self.rng_an.normal(0.0, self.an_err, (len(te), k)))
+            if self.an_dt:
+                bad = A[T_]
+                e = np.where(bad, np.where(A[te], 3.0, 0.3)[:, None] * d[te][:, None], e)
+                maj = 2 * bad.sum(1) > k
+                st["framed"] += int((maj & ~A[te]).sum())
+                st["boosted"] += int((maj & A[te]).sum())
+                st["honest_tested"] += int((~A[te]).sum())
+                st["acc_tested"] += int(A[te].sum())
+            est[te] = e
+        self.an_c[:] = np.maximum(np.nanmedian(est, axis=1) / (1.0 - r_), 1e-9)
+        if A.any():
+            st["att_chat_over_c"].append([float(np.median(self.an_c[A] / c[A])), float(np.max(self.an_c[A] / c[A]))])
+        self.an_capc = self.an_c.copy()
+        self.an_ntests += n
+        if window:
+            st["windows"] += 1
+            st["win_t"].append(int(obs.t))
+
     def _anch_sync(self, obs, window):
         """(b) an_sync: every relay tested in the same round by an_sync_k peer testers; ĉ = median report + ŷ."""
         n = self.env.n
         idx = np.arange(n)
         r_ = self.an_sync_r
+        if getattr(self, "an_sync_feas", False):
+            return self._anch_sync_feas(obs, window, r_)
         if r_ > 0:
             s = self._anch_read_r(obs, window, r_)
         else:
