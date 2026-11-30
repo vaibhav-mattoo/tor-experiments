@@ -304,5 +304,7 @@
   "A4+A5 (synchronised; INFEASIBLE)": 2,
   "DELAY-ONLY": 3
  },
- "a6s_fp_pct": 7.734056987788331
+ "a6s_fp_pct": 7.734056987788331,
+ "d_decision": "neither",
+ "d_why": "synctest: three-way 4.56× (i) / 4.56× (ii), dishonest testers 1.01× / honest loss 3.84 %, honest check fails; group24: three-way 3.73× (i) / 12.56× (ii), honest check ok"
 }

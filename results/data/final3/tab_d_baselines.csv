@@ -1,0 +1,10 @@
+scheme,attack,attacker share (%),middle / exit (%),ratio to fair share (FINAL's passive)
+FlashFlow (24 h),three-way,50.52 ± 1.56,50.21 ± 2.32 / 50.83 ± 2.00,10.22
+FlashFlow (24 h),MirageFlow + favour probes,50.52 ± 1.56,50.21 ± 2.32 / 50.83 ± 2.00,10.22
+FlashFlow (24 h),MirageFlow n=20,50.52 ± 1.56,50.21 ± 2.32 / 50.83 ± 2.00,10.22
+FlashFlow (hourly),three-way,50.82 ± 0.97,50.41 ± 1.71 / 51.23 ± 0.70,10.26
+FlashFlow (hourly),MirageFlow + favour probes,50.82 ± 0.97,50.41 ± 1.71 / 51.23 ± 0.70,10.26
+FlashFlow (hourly),MirageFlow n=20,50.82 ± 0.97,50.41 ± 1.71 / 51.23 ± 0.70,10.26
+"Tor (sbws, 5-day)",three-way,46.16 ± 7.20,44.50 ± 6.66 / 47.81 ± 8.50,9.53
+"Tor (sbws, 5-day)",MirageFlow + favour probes,46.16 ± 7.20,44.50 ± 6.66 / 47.81 ± 8.50,9.53
+"Tor (sbws, 5-day)",MirageFlow n=20,46.16 ± 7.20,44.50 ± 6.66 / 47.81 ± 8.50,9.53

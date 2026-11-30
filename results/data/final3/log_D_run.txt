@@ -1,0 +1,8 @@
+running 139 / 145 configs
+  done 20/139  7.2 min
+  done 40/139  13.4 min
+  done 60/139  19.6 min
+  done 80/139  25.9 min
+  done 100/139  29.9 min
+  done 120/139  30.4 min
+  done 139/139  32.0 min
