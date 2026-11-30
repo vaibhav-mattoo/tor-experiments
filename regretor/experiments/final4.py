@@ -626,10 +626,195 @@ def c4(jobs):
     B.run_tags(["F8"], jobs)
 
 
+DEVIATIONS = [
+    "C1 stopped at 20/40 runs when the disk filled (ENOSPC, 2026-11-29 18:21); snapshots deleted by the user; restarted from the cache "
+    "(finished runs reused). The restart chain dropped the QC _V1 copy step (it would have overwritten the V1 files).",
+    "The first quick check (QC, V1) crashed in its report on a zero fair share and wrote no tables; QUICK_CHECK.md's pointer to "
+    "QUICK_CHECK_V1.md has no file behind it.",
+    "CK scored recovery with the pre-amendment R-rel rule (33.0 min, amber); rescored with the registered 5 %-absolute rule (mean 18.8, "
+    "worst 20.0 min, green) at the user's instruction; PILOT_REPORT.md corrected with a note, log_CK.txt left as the record.",
+    "The first Breport crashed in fig_capture (5 hard-coded labels, 4 strategies); labels now follow CAPS.",
+    "F8 'MirageFlow + favour probes' baseline rows (FlashFlow, sbws) had no scanner inflation (measured.py applied it only to the plain "
+    "MirageFlow kind): FlashFlow showed 4.86 % instead of ~50 %. Fixed behind the opt-in key scanner_infl and rerun; FlashFlow hourly added.",
+    "MirageFlow placement (one /24 vs distinct /24s) is recorded but read by nothing in FINAL: the runs are bit-identical and reported once.",
+    "Added after the campaign had started (user): the three-way attack (C4), the Douceur-style options group24 / synctest (D), synctest-r "
+    "(DR), synctest-rf (DF), synctest-cc and the CHOICE rule, and the simplification rule (S); each registered in choices.json before its runs.",
+    "Retest cap (hot-relay retests cannot raise ĉ above the last synchronised value) added by Claude to the synchronised options so "
+    "retests do not reopen the attack; written into D_options before the runs.",
+    "Metric correction for the synchronised options (window round left out; literal figures alongside) approved by the user AFTER seeing "
+    "the synctest result (DR_metric).",
+    "synctest-r missed its pre-registered adopt rule only on recovery (21.0 vs 19.0 min worst seed, limit +1 min). The later CHOICE rule "
+    "(set by the user after seeing that result) allows +2 min; under CHOICE no synchronised candidate qualified anyway (synctest-r was not "
+    "a CHOICE candidate; synctest-rf failed static by +1.03 pp and recovery by 17 min; synctest-cc failed by +73 pp).",
+    "Tester assignment for the feasible window changed before registration: a weight-proportional draw left about half the testers "
+    "over-subscribed (honest median ĉ/c = 0.71 in a smoke run); registered with assignment in proportion to remaining capacity.",
+    "The DF/S chain was stopped mid-way to insert synctest-cc and the CHOICE rule; its S ablations had already run (23:20–23:28) on FINAL-v1, "
+    "which is the configuration the CHOICE rule then selected, so they were reused (identical cache keys; S rule registered at a563739).",
+    "synctest-cc's capped credit (ĉ ≤ s/(1 − r)) underestimates every honest relay above utilisation r: static excess 74.8 % (r = 0.5). "
+    "This is the specified formula, not a bug; reported as evaluated and rejected.",
+    "DESIGN.md Part 4 describes FINAL-v1 (daily staggered committee tests) because no synchronised candidate qualified; the synchronised "
+    "window is described as the evaluated defence.",
+    "fig_gaming redrawn as each attack's ratio to its own fair share (the old bars compared single-relay and framing attacks with the "
+    "5-relay passive line).",
+    "Shadow-derived numbers in main.tex (Spearman, AUC, T3, S3) were not rerun tonight.",
+    "The partial combination 'probes + tests' is now measured on the attacker's relays (1.91×) beside the earlier single-relay proxy (1.46×).",
+]
+
+
+MARKERS = [
+    # (main.tex line, marker as it stands, new value, changed sentence or note; source)
+    (501, r"\prelim{2} points of the best central system (static)", "0.45 points", "…within 0.5 points of the best central measurement system on a static network (1.88 % vs FlashFlow 1.43 %)…", "tab_headline"),
+    (502, r"\prelim{2.5}× better under hourly capacity changes", "1.7×", "…is 1.7× better under hourly capacity changes (11.96 % vs 20.68 % for FlashFlow hourly)…", "tab_headline"),
+    (503, r"recovers … in \prelim{15} minutes", "19 minutes (mean 18.8, worst seed 20)", "…recovers from the loss of a quarter of the capacity in about 19 minutes…", "tab_headline (5 %-absolute rule)"),
+    (978, r"$\thc=$\prelim{0.25} (capacity limit)", "— (no cap in FINAL)", "Remove the capacity-limit subsection; FINAL uses a daily staggered capacity test (anchored ĉ = s + ŷ) and continuous hot-relay probes instead (DESIGN.md Part 4).", "CHOICE_REPORT.md"),
+    (982, r"\todo{keep this subsection only if … adopts the cap}", "resolved: cap not adopted", "Delete the subsection.", "CHOICE_REPORT.md"),
+    (1215, r"\prelim{0.8} … twice its fair share from \prelim{0.85}", "no threshold: ≤ 1.15× at every catch rate", "A relay that serves recognised probes first stays within 1.15× of its fair share at catch rates 0.8–0.99 (1.04×, 1.15×, 1.15×).", "tab_f7_gaming"),
+    (1237, r"\todo{Keep Prop. cap only if the cap is adopted…}", "resolved: drop the proposition", "State the capacity-test bound instead: a relay serving tests first reads its whole capacity and keeps ŷ (measured: probes + tests on the attacker's relays 1.91×).", "tab_dr_attacks"),
+    (1333, r"\todo{All \prelim{blue} numbers are from rounds 5–6…}", "resolved", "All numbers below are from the final round (report seeds 3000–3009); remove the note.", "—"),
+    (1390, "Table 1, static σ = 0.67: 3.1 / 1.43 / 1.40 / 4.37 / 33.2 / 58.4 %", "1.88 / 1.43 / 1.40 / 4.37 / 33.2 / 58.4 %", "", "tab_headline"),
+    (1391, "Table 1, circuits > 25 s: 0.00 / 0.12 / 0.07 / 0.19 / 64.4 / 81.0 %", "0.002 / 0.12 / 0.07 / 0.19 / 64.4 / 81.0 %", "", "tab_headline"),
+    (1392, "Table 1, hourly changes: 8.1 / 23.8 / 20.7 / 67.3 / 82.5 / 88.7 %", "11.96 / 23.8 / 20.7 / 67.3 / 82.5 / 88.7 %", "", "tab_headline"),
+    (1393, "Table 1, 30–60 min after a drop: 1.6 / 47.6 / 35.5 / 58.6 / 34.8 / 46.1 %", "2.04 / 47.6 / 35.5 / 58.6 / 34.8 / 46.1 % (old metric; joint 11.95 / 62.1 / 48.9 / 91.3 / 62.5 / 76.7 %)", "", "tab_headline"),
+    (1394, "Table 1, recovery: 15 min / none / none / 35 / 23 / 23 min", "19 min (5 %-absolute: <5 % for good; mean 18.8, worst 20) / never / 138 min / never / never / never", "Recovery row now uses the registered 5 %-absolute rule; R-rel / R-abs in the appendix.", "tab_headline"),
+    (1395, "Table 1, MirageFlow attacker share: 4.6 / 50.5 / – / – / 46.2 / –", "5.45 / 50.5 / 50.8 / – / 46.2 / –", "", "tab_headline, tab_f8"),
+    (1409, r"static excess \prelim{3.1\%}", "1.88 %", "", "tab_headline"),
+    (1410, r"\prelim{1.4\%} for FlashFlow", "1.43 %", "", "tab_headline"),
+    (1412, r"Tor's weights \prelim{58\%}", "58 %", "", "tab_headline"),
+    (1414, r"PeerFlow \prelim{1.10\%} at σ = 0", "1.10 %", "", "tab_f1_efficiency"),
+    (1423, r"\prelim{0.00\%} circuits > 25 s", "0.002 %", "", "tab_headline"),
+    (1424, r"\prelim{0.12\%} for FlashFlow", "0.12 %", "", "tab_headline"),
+    (1425, r"p90 within \prelim{10 ms} of FlashFlow's", "10 ms lower (0.283 vs 0.293 s)", "…and the 90th-percentile round trip is 10 ms lower than FlashFlow's.", "tab_f5_rtt"),
+    (1440, r"hourly changes \prelim{8.1\%} vs \prelim{20.7\%}", "11.96 % vs 20.68 %", "", "tab_headline"),
+    (1441, r"\prelim{23.8\%} daily", "23.80 %", "", "tab_headline"),
+    (1445, r"recovers in \prelim{15} minutes, \prelim{1.6\%} at 30–60 min", "19 minutes (5 %-absolute, every seed; worst 20), 2.04 %", "…our routing recovers in under 20 minutes in every seed, to 2.0 % excess 30–60 minutes after the drop…", "tab_headline"),
+    (1457, r"long runs \prelim{7.3\%} to \prelim{11.4\%}", "10.9 % (0–3 h) to 21.0 % (9–12 h)", "Over twelve hours of hourly changes, our excess rises from 10.9 % to 21.0 % given guard load, while FlashFlow's rises to 48 % (daily) and 28 % (hourly).", "tab_f3_12h (old metric, 5 seeds)"),
+    (1458, r"FlashFlow \prelim{48\%}", "48.4 % (daily), 28.3 % (hourly)", "", "tab_f3_12h"),
+    (1473, r"accomplices \prelim{9.9\%} capacity, \prelim{10.3\%} of choices", "9.94 % capacity, 9.92 % of choices (extreme updates, β = 0.2); 10.01 % (persistent)", "", "tab_f4_capture (10 seeds)"),
+    (1477, r"drops a fifth of circuits → \prelim{1.4\%} of choices", "0.33 % of middle choices", "", "tab_f7_gaming"),
+    (1478, r"kills circuits without an accomplice → \prelim{0\%} of exit choices", "0.00 %", "", "tab_f7_gaming (selective DoS)"),
+    (1480, r"favours young circuits up to \prelim{80\%}", "80 % → 0.62× its fair share (below it)", "A relay that favours young circuits for up to 80 % of exchanges falls below its fair share (0.62×), and one that inflates its baseline early stays at it (0.98×).", "tab_f7_gaming"),
+    (1485, r"scanner-based \prelim{46–51\%}", "46–51 %", "", "tab_f8"),
+    (1486, r"ours \prelim{4.6\%}", "5.45 % (1.13× its fair share)", "", "tab_f8"),
+    (1490, r"probes: \prelim{0.8}, \prelim{0.85}, \prelim{40\%} at \prelim{0.95}", "≤ 1.15× at 0.8–0.99; 5.64 % of middle choices at 0.95", "A relay that serves recognised probes first gains at most 15 % at catch rates 0.8–0.99 (5.6 % of middle choices at 0.95 vs 4.9 % fair).", "tab_f7_gaming"),
+    (1491, r"\prelim{40\%} of middle choices at \prelim{0.95} (continues 1490)", "5.64 %", "See line 1490.", "tab_f7_gaming"),
+    (1492, r"\todo{round-6 Q3 result} (with the capacity limit)", "resolved: no capacity limit", "Replace with the combined-attack limitation: co-resident relays that recognise probes and tests reach 12.6× (scanner-based systems 9.5–10.3×; a synchronised window would cut it to 2.3× at +1.0 pp static cost).", "paper_numbers (limitation), CHOICE_REPORT.md"),
+    (1499, r"\todo{numbers from round 6, F9}", "filled", "Use tab_f9_ablation and tab_s_ablation (3 seeds).", "tab_f9_ablation, tab_s_ablation"),
+    (1506, "ablation: nothing 3.1 % / 15 min", "1.87 % / 18 min (5 %-abs, mean)", "", "tab_f9_ablation"),
+    (1507, "reading only the probed relay: – / none", "1.98 % / 57 min", "", "tab_f9_ablation"),
+    (1508, "coordinate cap: 370 % / –", "5.63 % / never (switching 17.6 %)", "", "tab_s_ablation"),
+    (1509, "step limit: todo", "1.88 % / 18 min (no measurable honest effect)", "", "tab_f9_ablation"),
+    (1510, "averaging within a member: todo", "1.48 % / 22 min (better static, slower recovery)", "", "tab_f9_ablation, tab_s_ablation"),
+    (1511, "coverage: todo", "3.70 % / 32 min", "", "tab_f9_ablation"),
+    (1512, "logarithmic cost: todo", "8.34 % / 34 min", "", "tab_f9_ablation"),
+    (1513, "capacity limit: todo", "→ replace the row by 'daily capacity test': 9.33 % / 24 min; and 'probe check': 9.06 % / never", "", "tab_f9_ablation"),
+    (1522, r"\prelim{370\%} … \todo{Describe the remaining rows.}", "5.6 %; rows described", "…removing the coordinate cap lets overloaded relays build their queue into their own baseline (5.6 % static, no recovery). Without the capacity test, static excess rises to 9.3 %; without the probe check the network never recovers from a drop; reading the whole path triples recovery time; coverage and the logarithmic cost each cost 2–6 points; the step limit has no measurable honest cost.", "tab_rules"),
+    (1530, r"regret bound \todo{numbers}", "bias term 0.77–2.18 of bounds 1.07–10.3 per update", "…the measurement-error term dominates the bound (e.g. static middle: KL 0.36, step 0.0002, bias 1.77 of 2.12; regret 1.68); no interval exceeds it.", "tab_a1_regret"),
+    (1533, r"Ψ within \todo{x}\% of its minimum", "0.29 %", "", "tab_a1_equilibrium_gap"),
+    (1535, r"coefficient of variation \todo{x}", "0.14", "", "tab_a1_equilibrium_gap"),
+    (1539, r"warm-up \prelim{2–3} hours", "2.2 h (σ = 0), 3.1 h (σ = 0.67)", "", "tab_c7_coldstart"),
+    (1542, r"1,500 / 3,000 relays: \prelim{1.3\%} / \prelim{1.2\%}", "1.88 % / 1.76 % (FlashFlow 1.42 / 1.41 %); recovery 19–20 min", "", "tab_f10_scaling (3 seeds)"),
+    (1543, r"\todo{rerun with the calibrated queue model}", "resolved (central Shadow curve)", "Remove the todo.", "tab_f10_scaling"),
+    (1582, r"Spearman \prelim{0.43} / \prelim{0.40}", "not rerun (Shadow)", "", "—"),
+    (1583, r"\prelim{0.40} (continues 1582)", "not rerun (Shadow)", "", "—"),
+    (1584, r"\todo{Confirmation runs (T3).}", "not run tonight", "", "—"),
+    (1592, r"AUC \prelim{0.94} / \prelim{0.80}", "not rerun (Shadow)", "", "—"),
+    (1593, r"AUC \prelim{0.80} (continues 1592)", "not rerun (Shadow)", "", "—"),
+    (1595, r"\todo{T3: catch rate …}", "not run tonight", "", "—"),
+    (1599, r"\todo{S3: Ours against Tor's weights on three networks…}", "not run tonight", "", "—"),
+    (1605, r"probes \prelim{0.19\%}", "0.188 %", "", "tab_a4_costs"),
+    (1611, r"agreement \prelim{41} KB/s, \prelim{5} s", "41.2 KB/s, 4.9 s", "", "tab_a4_costs"),
+    (1619, r"\todo{Analytic speed-test traffic, if the cap is adopted.}", "0.033 % of relay-carried bytes", "Speed tests: each relay is tested once a day for 30 s by ~15 circuits under its normal load: 0.033 % of relay-carried bytes (12 % of relays have more than 16.5 MB/s spare at ρ = 0.5).", "tab_a4_costs"),
+    (1908, r"$\thc$ capacity limit \prelim{0.25}", "row replaced", "Replace by: daily capacity test & once per 24 h, staggered & ĉ = spare + predicted load.", "DESIGN.md Part 4"),
+]
+
+
+RULE_ROWS = [
+    # (rule in FINAL, threat it stops, source table, row name)
+    ("Bounded no-regret step on shared lists (step limit e^±0.25 per period)", "a coalition or a bad period moving the shared lists far in one update", "f9", "− step limit (band)"),
+    ("Daily capacity test, staggered and unannounced (anchored reading ĉ)", "relays that look idle to probes (favouring probes) or inflate their measured weight", "f9", "− speed tests (= DELAY-ONLY)"),
+    ("Continuous hot-relay probes (probe check)", "relays that become overloaded between capacity tests (drops, switching)", "f9", "− probe check"),
+    ("Reading only the probed leg (path minimum)", "delay on other hops attributed to the probed relay", "f9", "− leg-only reading (whole probe path)"),
+    ("Coordinate cap on the probe baseline", "a relay overloaded from its first readings building its queue into its own baseline", "s", "− coordinate cap on the probe baseline"),
+    ("Median-of-means within a member (k = 8)", "single noisy or outlying probe readings", "s", "− median-of-means (k = 1)"),
+    ("Coverage: every relay read by ≥ 15 members; under-read relays keep their share", "shares set by too few (possibly dishonest) readers", "s", "− coverage"),
+    ("Separate share floor", "share collapse of relays that were read too rarely", "s", "− separate floor (merged into keep-share)"),
+    ("Logarithmic cost (utilisation loss)", "mis-scaled delay losses that over-react to queueing", "f9", "− logarithmic cost (delay loss, η = 10)"),
+    ("Committee-only probing (100 seats)", "probe volume and recognisable probers", "f9", "− committee-only probing (all relays probe)"),
+]
+
+
+def rules_table():
+    """tab_rules.csv + a LaTeX table appended to paper_tables.tex: rule in FINAL → threat → measured effect of removing it."""
+    f9 = pd.read_csv(os.path.join(OUT, "tab_f9_ablation.csv")).fillna("")
+    sa = pd.read_csv(os.path.join(OUT, "tab_s_ablation.csv")).fillna("") if os.path.exists(os.path.join(OUT, "tab_s_ablation.csv")) else None
+    fin = f9[f9["arm"] == "final"].iloc[0]
+    base = _num(fin["static joint (%)"])
+
+    def rec5(x):
+        x = str(x)
+        return x.split("5 %-abs")[-1].strip() if "5 %-abs" in x else x
+    rows = []
+    for rule, threat, src, nm in RULE_ROWS:
+        if src == "s" and sa is not None and (sa["version"] == nm).any():
+            r = sa[sa["version"] == nm].iloc[0]
+            eff = (f"static {r['static σ=0.67 joint (%)']}, switching {r['switching joint (%)']}, recovery {str(r['recovery worst seed (min) [per seed]']).split(' [')[0]}, "
+                   f"three-way {r['three-way (× fair)']}, favour probes {r['favour probes a=0.99 (× fair)']}")
+        elif (f9["arm"] == nm).any():
+            r = f9[f9["arm"] == nm].iloc[0]
+            eff = f"static {r['static joint (%)']} ({_num(r['static joint (%)']) - base:+.2f} pp), drop recovery (5 %-abs) {rec5(r['recovery old (min) [seeds]'])}"
+        else:
+            eff = "not ablated"
+        rows.append({"rule in FINAL": rule, "threat it stops": threat, "measured effect of removing it (3 seeds)": eff.replace("inf (+inf)", "never")})
+    rows.append({"rule in FINAL": "(evaluated, not in FINAL) synchronised daily window (synctest-rf: two half-rounds, k = 7, reservation r = 0.25)",
+                 "threat it stops": "co-resident relays that recognise probes and tests (three-way attack)",
+                 "measured effect of removing it (3 seeds)": "FINAL without it: three-way 12.6×; with it 2.3×, but static +1.0 pp and recovery +17 min (CHOICE_REPORT.md)"})
+    df = pd.DataFrame(rows)
+    save("tab_rules", df)
+    esc = lambda x: str(x).replace("e^±0.25", r"$e^{\pm0.25}$").replace("%", r"\%").replace("×", r"$\times$").replace("≥", r"$\geq$").replace("±", r"$\pm$").replace("−", "--").replace("ĉ", r"$\hat c$").replace("σ", r"$\sigma$").replace("_", r"\_")
+    tex = ["", "% tab_rules (generated by final4.rules_table)", r"\begin{table*}[t]", r"\caption{Each rule in FINAL, the threat it stops, and the measured effect of removing it (F9 and the simplification ablations, 3 report seeds).}",
+           r"\label{tab:rules}", r"\footnotesize", r"\begin{tabular}{p{0.28\textwidth}p{0.28\textwidth}p{0.38\textwidth}}", r"\toprule",
+           r"Rule & Threat it stops & Effect of removing it\\", r"\midrule"]
+    tex += [f"{esc(r['rule in FINAL'])} & {esc(r['threat it stops'])} & {esc(r['measured effect of removing it (3 seeds)'])}\\\\" for r in rows]
+    tex += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+    with open(os.path.join(OUT, "paper_tables.tex"), "a") as fh:
+        fh.write("\n".join(tex))
+    return df
+
+
+def a4_window():
+    """A4: the evaluated synchronised window's cost (not in FINAL), beside FINAL's probes / tests / agreement / client bytes."""
+    pth = os.path.join(OUT, "tab_a4_costs.csv")
+    if not os.path.exists(pth):
+        return
+    df = pd.read_csv(pth)
+    df = df[~df["quantity"].astype(str).str.startswith("evaluated window")]
+    thr = "–"
+    cp = os.path.join(OUT, "tab_choice.csv")
+    if os.path.exists(cp):
+        tc = pd.read_csv(cp)
+        r = tc[tc["candidate"].astype(str).str.startswith("synctest-rf")]
+        if len(r):
+            thr = str(r.iloc[0]["user throughput in window ÷ outside"])
+    add = [("evaluated window (synctest-rf, not in FINAL): users' capacity-time lost (%)", f"{100 * 0.75 * 10 / 86400:.4f} (users keep r = 25 % for 10 s/day)"),
+           ("evaluated window (synctest-rf): users' carried traffic in the window round ÷ outside", thr),
+           ("evaluated window (synctest-rf): test traffic share of relay-carried bytes (%)", f"{2 * 0.75 * 10 / (0.5 * 86400) * 100:.4f}"),
+           ("FINAL: user-visible window cost", "none (FINAL's capacity tests are staggered, under normal load)")]
+    df = pd.concat([df, pd.DataFrame(add, columns=["quantity", "value"])], ignore_index=True)
+    save("tab_a4_costs", df)
+
+
 def creport(jobs):
     install()
     B.breport(jobs)
+    a4_window()
     paper_numbers()
+    rules_table()
+    with open(os.path.join(OUT, "CAMPAIGN_REPORT.md"), "a") as fh:
+        fh.write("\n\n## Deviations and post-hoc decisions (final round, part 2)\n\n" + "\n".join(f"{i + 1}. {d}" for i, d in enumerate(DEVIATIONS)) + "\n")
+        for nm in ("D_REPORT", "DR_REPORT", "DF_REPORT", "CHOICE_REPORT", "S_REPORT"):
+            pth = os.path.join(OUT, nm + ".md")
+            if os.path.exists(pth):
+                fh.write("\n\n" + open(pth).read())
 
 
 def _num(c):
@@ -730,7 +915,9 @@ def paper_numbers():
                 "For the scanner-based baselines, a MirageFlow cluster already gives the measured relay the whole link, so probe and "
                 "test recognition add nothing: their three-way rows equal MirageFlow alone. The earlier 'MirageFlow + favour probes' "
                 "baseline rows had no scanner inflation (fixed 2026-11-29).\n", md_table(pd.DataFrame(bl_))]
-    rp = os.path.join(OUT, "tab_dr_attacks.csv")
+    rp = os.path.join(OUT, "tab_df_attacks.csv")
+    if not os.path.exists(rp):
+        rp = os.path.join(OUT, "tab_dr_attacks.csv")
     if os.path.exists(rp):
         st_ = state()
         tr = pd.read_csv(rp).fillna("–")
@@ -743,7 +930,13 @@ def paper_numbers():
                 md_table(tr),
                 "\nBaselines against the three-way attack (scanner-based: equal to MirageFlow alone): "
                 + ", ".join(f"{k} {v}" for k, v in bl3.items()) + ".\n"]
-        hp = os.path.join(OUT, "tab_dr_honest.csv")
+        cp = os.path.join(OUT, "tab_choice.csv")
+        if os.path.exists(cp):
+            st2 = state()
+            txt += [f"\nCHOICE of FINAL (pre-registered; CHOICE_REPORT.md): **FINAL = {st2.get('final_choice', '?')}**; synctest-rf is the evaluated "
+                    "defence (synctest-rf: two half-rounds, k = 7, reservation r = 0.25; synctest-cc: lowest-priority test, credit capped "
+                    "at r/(1 − r)·s).\n", md_table(pd.read_csv(cp).fillna(""))]
+        hp = os.path.join(OUT, "tab_df_honest.csv") if os.path.exists(os.path.join(OUT, "tab_df_honest.csv")) else os.path.join(OUT, "tab_dr_honest.csv")
         if os.path.exists(hp):
             txt += ["\nHonest check (3 seeds; the window round left out under the user-approved metric correction, literal figures beside):\n",
                     md_table(pd.read_csv(hp).fillna(""))]
@@ -756,6 +949,9 @@ def paper_numbers():
         hp = os.path.join(OUT, "tab_d_honest.csv")
         if os.path.exists(hp):
             txt += ["\nHonest check (3 seeds):\n", md_table(pd.read_csv(hp).fillna(""))]
+    txt += ["\n## Every \\prelim{} / \\todo{} in main.tex (final round values; FINAL = A6s−own)\n",
+            "Line numbers refer to main.tex as of 2026-11-30. Empty 'changed sentence': replace the number only.\n",
+            md_table(pd.DataFrame([{"line": a, "as it stands": b, "new value": c, "changed sentence / note": d, "source": e} for a, b, c, d, e in MARKERS]))]
     open(os.path.join(OUT, "paper_numbers.md"), "w").write("\n".join(txt) + "\n")
     print("\n".join(txt), flush=True)
 

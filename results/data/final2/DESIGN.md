@@ -130,3 +130,59 @@ The design has three parts.
 | Bounded Influence: `prop:selection` | **Changes meaning**: it bounds a proposal. |
 | Bounded Influence: `prop:reference`, `thm:cumulative`, `lem:noherding` | **Restate** for the readers-only median with the validity rule; checked empirically (F4 drift lemma, Theorem 6.4). |
 | Parameters table `tab:params` | **Replace** with the three tables above. |
+
+## Part 4 — FINAL after the final round (2026-11-30): three mechanisms, two principles
+
+Supersedes Parts 1–3 where they differ. FINAL = FINAL-v1 (A6s−own): the CHOICE rule (choices.json `CHOICE`) found no synchronised
+candidate that qualified, and the simplification rule (`S_simplify`) dropped nothing. Spec: `final4_spec` in
+`results/data/final3/choices.json`. Measured values: report seeds 3000–3009 unless stated (CAMPAIGN_REPORT.md, paper_numbers.md).
+
+### Mechanism 1 — shared lists with a bounded no-regret step
+- A committee of 100 seats per position posts lists; the reference is the readers-only, seat-weighted coordinate-wise median of the posted
+  lists. Every relay is read by at least r = 15 members; a relay read by fewer than ⌈r/2⌉ members keeps its share (coverage), with a
+  separate floor at e^−0.25 × its last well-read share.
+- Each member updates its list by an exponentiated step on the logarithmic utilisation loss (η = 1), averaged over k = 8 readings per relay
+  (median-of-means), and the new reference is held within e^±0.25 of the old one per 150-s period (step limit).
+- Measured: static joint excess 1.88 % (FlashFlow 24 h 1.43 %); aligned hourly switching 11.96 % (FlashFlow hourly 20.68 %).
+
+### Mechanism 2 — a daily capacity test
+- In FINAL: each relay is tested once per 24 h at an unannounced, staggered time under its normal load by committee members;
+  ĉ = s + ŷ (spare capacity read by the test plus the load ŷ predicted from the public lists at the K̂ scale). ρ̂ = ŷ/ĉ replaces the probe
+  reading in the step.
+- Removing it (= DELAY-ONLY) raises static excess from 1.87 % to 9.33 % (F9, 3 seeds) and lets a probe-favouring relay take ~20× its fair
+  share (quick check).
+
+### Mechanism 3 — continuous hot-relay probes
+- Members probe their successors continuously (path-minimum reading of the probed leg; baseline = min(6-h running minimum,
+  coordinate-predicted RTT × e^0.6)). If the median probe reading over the members that read u exceeds w(0.85), ĉ_u ← min(ĉ_u, ŷ_u/r̂) and
+  u is retested 25–35 min later.
+- Removing the probe check: static 9.06 %, no recovery after a drop. Measured recovery with it: mean 18.8 min, worst seed 20.0 min
+  (5 %-absolute rule, 10 seeds). Overhead: probes 0.188 %, tests 0.033 %, agreement 0.010 % of relay-carried bytes (total 0.231 %).
+
+### Principle 1 — simultaneity (Douceur 2002) — evaluated, NOT in FINAL
+Resource tests resist Sybil identities only if they are simultaneous. FINAL's staggered test is not: a co-resident cluster lends the tested
+relay its whole machine. Measured cost of that gap: MirageFlow n = 20 that also recognises probes and tests (the three-way attack) reaches
+**12.6×** fair share against FINAL (FlashFlow 10.2–10.3×, sbws 9.5×: for them MirageFlow alone already does this). The defence we evaluated
+is a daily synchronised window (synctest-rf):
+- two half-rounds: a random half of relays (public seed, redrawn daily) is tested by the other half, then roles swap; each testee splits
+  its test traffic over k = 7 testers assigned in proportion to their remaining capacity; a tester's test traffic counts against its own
+  capacity; ĉ = median of the 7 tested rates ÷ (1 − r);
+- bound: co-resident relays share their machine within a half-round, so a cluster split across halves claims it once per half,
+  **≈ 2× for an even split** (measured mean co-residence factor 2.37 over 28 cluster-halves; **max 8.70** when few members fell in one
+  half; a member alone in its half could claim 20×, probability n / 2^(n−1) ≈ 4 × 10⁻⁵ per cluster and window);
+- measured: three-way attack **2.26×** under both cluster placements; dishonest testers (20 % by weight) 1.05× for accomplices, honest
+  loss 7.0 % (15.7 % of honest relays lose > 10 %).
+It was not adopted: static excess +1.03 pp and worst-seed recovery 36 min vs 19 min (window excluded; CHOICE_REPORT.md).
+
+### Principle 2 — capped credit (FlashFlow) — evaluated, NOT in FINAL
+A relay can gain from a test only as much as the test lets it claim. With the reservation rule (users limited to r = 0.25 of capacity in
+the window, ĉ = test rate ÷ (1 − r)), a relay that drops its users to serve the test gains at most **1/(1 − r) = 1.33×** (idealised
+synctest-r: attackers' ĉ/c ≈ 1.33; three-way 1.44×). FINAL's ĉ = s + ŷ has no such cap: a relay that serves tests first reads its whole
+capacity and keeps ŷ on top (probes + tests on the attacker's relays: 1.91×). The variant with credit capped at r/(1 − r)·s and no user
+throttling (synctest-cc) underestimates every honest relay above utilisation r (static excess 74.8 %) and was rejected.
+
+### The window's user-visible cost (evaluated designs)
+- synctest-rf: users keep 25 % of capacity for 10 s per day (0.0087 % of capacity-time); users' carried traffic in the window round
+  0.36 of normal; joint excess in the 10 min after the window −0.06 pp vs the 10 min before (3 seeds); test traffic ≈ 0.035 % of
+  relay-carried bytes.
+- synctest-cc: no throttling, carried traffic 1.00 of normal in the window (strict lowest-priority test traffic, idealised).

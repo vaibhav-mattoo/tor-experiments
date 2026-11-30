@@ -1,4 +1,3 @@
-=== CHOICE start 23:59
 running 0 / 338 configs
 # CHOICE of FINAL
 
@@ -12,8 +11,8 @@ r for synctest-cc: **synctest-cc r=0.5** (0.5 static 74.79 / switching 110.29; 0
 | candidate | three-way (i) / (ii) (× fair) | probes + tests, no co-res. (×) | MirageFlow alone (×) | dishonest testers: accomplices (×) / honest loss (%) / losing > 10 % (%) | static joint (%) vs FINAL-v1 | switching joint (%) | recovery worst (min), window excl. / literal | user throughput in window ÷ outside | qualifies |
 |---|---|---|---|---|---|---|---|---|---|
 | synctest-rf | 2.26 / 2.26 | 1.38 | 1.07 | 1.05 / 7.02 / 15.7 | 2.91 (+1.03) | 12.71 (+0.30) | 36.0 / 41.0 (FINAL-v1 19.0) | 0.355 | no |
-| synctest-cc r=0.5 (chosen r) | 3.50 / 3.50 | 3.22 | 0.73 | 1.02 / 5.98 / 14.1 | 74.79 (+72.92) | 110.29 (+97.88) | nan / nan (FINAL-v1 19.0) | 1.001 | no |
-| synctest-cc r=0.6 | 3.48 / 3.48 | 3.33 | 0.56 | 1.02 / 7.85 / 16.7 | 75.41 (+73.54) | 111.72 (+99.31) | nan / nan (FINAL-v1 19.0) | 0.999 | no |
+| synctest-cc r=0.5 (chosen r) | 3.50 / 3.50 | 3.22 | 0.73 | 1.02 / 5.98 / 14.1 | 74.79 (+72.92) | 110.29 (+97.88) | never (some seed) / never (some seed) (FINAL-v1 19.0) | 1.001 | no |
+| synctest-cc r=0.6 | 3.48 / 3.48 | 3.33 | 0.56 | 1.02 / 7.85 / 16.7 | 75.41 (+73.54) | 111.72 (+99.31) | never (some seed) / never (some seed) (FINAL-v1 19.0) | 0.999 | no |
 
 
 > **synctest-rf's window throttles users to r = 25 % of capacity for 10 s a day (DF_REPORT.md: window cost).**

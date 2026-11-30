@@ -501,6 +501,10 @@ def cand_eval(res, nm, fs, fw):
                 ds=ds, dw=dw, rec=wr, rec_lit=wl, thr=thr_m, pt=pt, mf=mf, q=q, s=s)
 
 
+def _rf(x):
+    return f"{x:.1f}" if np.isfinite(x) else "never (some seed)"
+
+
 def choose(jobs=None):
     res = results()
     fs, fw, _ = hcheck(res, "FINAL", False)
@@ -519,7 +523,7 @@ def choose(jobs=None):
                      "probes + tests, no co-res. (×)": f"{e['pt']:.2f}", "MirageFlow alone (×)": f"{e['mf']:.2f}",
                      "dishonest testers: accomplices (×) / honest loss (%) / losing > 10 % (%)": f"{e['acc']:.2f} / {e['hl']:.2f} / {e['hf']:.1f}",
                      "static joint (%) vs FINAL-v1": f"{e['static']:.2f} ({e['ds']:+.2f})", "switching joint (%)": f"{e['switch']:.2f} ({e['dw']:+.2f})",
-                     "recovery worst (min), window excl. / literal": f"{e['rec']:.1f} / {e['rec_lit']:.1f} (FINAL-v1 {fw:.1f})",
+                     "recovery worst (min), window excl. / literal": f"{_rf(e['rec'])} / {_rf(e['rec_lit'])} (FINAL-v1 {fw:.1f})",
                      "user throughput in window ÷ outside": f"{e['thr']:.3f}" if np.isfinite(e["thr"]) else "–",
                      "qualifies": "yes" if e["q"] else "no"})
     tc = pd.DataFrame(rows)

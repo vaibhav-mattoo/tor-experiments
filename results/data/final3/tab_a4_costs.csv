@@ -11,3 +11,7 @@ agreement: KB/s per member / latency per 150-s period,"41.2 / 4.9 s (interactive
 "same, smallest seat-decile members",2.780
 "spare-capacity tests (15 circuits × 1.1 MB/s, 30 s, daily): share at ρ = 0.5 (%)",0.0312
 relays whose spare at ρ = 0.5 exceeds 16.5 MB/s (%) / their capacity (%),12.0 / 33.7
+"evaluated window (synctest-rf, not in FINAL): users' capacity-time lost (%)",0.0087 (users keep r = 25 % for 10 s/day)
+evaluated window (synctest-rf): users' carried traffic in the window round ÷ outside,0.355
+evaluated window (synctest-rf): test traffic share of relay-carried bytes (%),0.0347
+FINAL: user-visible window cost,"none (FINAL's capacity tests are staggered, under normal load)"

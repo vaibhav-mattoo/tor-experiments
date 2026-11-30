@@ -1,4 +1,3 @@
-=== REPORT start 00:01
 running 0 / 829 configs
 running 0 / 1 configs
 /home/vaibhav/optimal-locaware-loadbalancing/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:431: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
@@ -75,15 +74,24 @@ For the scanner-based baselines, a MirageFlow cluster already gives the measured
 
 group24: relays sharing a /24 tested in the same slot; synctest: all relays tested in one daily 10-s window by 3 peer testers (median); synctest-r: synctest with FlashFlow's reservation rule (users limited to r = 0.25 of capacity in the window, ĉ = test rate ÷ (1 − r), so a relay that drops its users gains at most 1/(1 − r) = 1.33×). Pre-registered adopt rules: D_REPORT.md, DR_REPORT.md. synctest-r: **not adopted** — three-way 1.44× (i) / 1.44× (ii); dishonest testers 1.07×, honest loss 7.67 %; honest check (window excluded) fails.
 
-| attack | placement | FINAL | group24 | synctest | synctest-r |
-|---|---|---|---|---|---|
-| three-way | (i) one /24 | 12.56× | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
-| three-way | (ii) distinct /24s | 12.56× | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
-| MirageFlow n=20 alone | (i) one /24 | 1.13× | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) | 1.05× (5.05 ± 0.46 / 5.09 ± 0.25) |
-| probes + tests, no co-residence (attacker's relays) | – | 1.91× | – | – | 1.42× (6.83 ± 0.75 / 6.97 ± 0.58) |
+| attack | placement | FINAL | group24 | synctest | synctest-r | synctest-rf |
+|---|---|---|---|---|---|---|
+| three-way | (i) one /24 | 12.56× | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) | 2.26× (11.12 ± 2.67 / 11.28 ± 2.37) |
+| three-way | (ii) distinct /24s | 12.56× | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) | 2.26× (11.12 ± 2.67 / 11.28 ± 2.37) |
+| MirageFlow n=20 alone | (i) one /24 | 1.13× | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) | 1.05× (5.05 ± 0.46 / 5.09 ± 0.25) | 1.07× (5.27 ± 0.36 / 5.10 ± 0.23) |
+| probes + tests, no co-residence (attacker's relays) | – | 1.91× | – | – | 1.42× (6.83 ± 0.75 / 6.97 ± 0.58) | 1.38× (5.81 ± 0.74 / 6.92 ± 0.43) |
 
 
 Baselines against the three-way attack (scanner-based: equal to MirageFlow alone): FlashFlow (24 h), own guards 10.21×, FlashFlow (hourly), own guards 10.25×, Tor (sbws, 5-day), own guards 9.52×.
+
+
+CHOICE of FINAL (pre-registered; CHOICE_REPORT.md): **FINAL = FINAL-v1**; synctest-rf is the evaluated defence (synctest-rf: two half-rounds, k = 7, reservation r = 0.25; synctest-cc: lowest-priority test, credit capped at r/(1 − r)·s).
+
+| candidate | three-way (i) / (ii) (× fair) | probes + tests, no co-res. (×) | MirageFlow alone (×) | dishonest testers: accomplices (×) / honest loss (%) / losing > 10 % (%) | static joint (%) vs FINAL-v1 | switching joint (%) | recovery worst (min), window excl. / literal | user throughput in window ÷ outside | qualifies |
+|---|---|---|---|---|---|---|---|---|---|
+| synctest-rf | 2.26 / 2.26 | 1.38 | 1.07 | 1.05 / 7.02 / 15.7 | 2.91 (+1.03) | 12.71 (+0.30) | 36.0 / 41.0 (FINAL-v1 19.0) | 0.355 | no |
+| synctest-cc r=0.5 (chosen r) | 3.50 / 3.50 | 3.22 | 0.73 | 1.02 / 5.98 / 14.1 | 74.79 (+72.92) | 110.29 (+97.88) | never (some seed) / never (some seed) (FINAL-v1 19.0) | 1.001 | no |
+| synctest-cc r=0.6 | 3.48 / 3.48 | 3.33 | 0.56 | 1.02 / 7.85 / 16.7 | 75.41 (+73.54) | 111.72 (+99.31) | never (some seed) / never (some seed) (FINAL-v1 19.0) | 0.999 | no |
 
 
 Honest check (3 seeds; the window round left out under the user-approved metric correction, literal figures beside):
@@ -95,6 +103,8 @@ Honest check (3 seeds; the window round left out under the user-approved metric 
 | synctest | literal | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no |
 | synctest-r | window excluded (rule) | 1.86 ± 0.23 (-0.01 pp) | 11.60 ± 5.63 (-0.81 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
 | synctest-r | literal | 2.16 ± 0.78 (+0.29 pp) | 11.80 ± 5.44 (-0.61 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-rf | window excluded (rule) | 2.91 ± 1.36 (+1.03 pp) | 12.71 ± 4.15 (+0.30 pp) | 36.0 / 30.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-rf | literal | 3.21 ± 0.81 (+1.34 pp) | 12.91 ± 3.86 (+0.49 pp) | 41.0 / 35.0 (FINAL 19.0) | 0.000 ± 0.000 | no |
 
 
 ## Douceur-style test options (tested, adopt rule pre-registered; D_REPORT.md)
@@ -118,4 +128,74 @@ Honest check (3 seeds):
 | FINAL | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
 | group24 | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
 | synctest | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no | 2 | 1.92 |
+
+
+## Every \prelim{} / \todo{} in main.tex (final round values; FINAL = A6s−own)
+
+Line numbers refer to main.tex as of 2026-11-30. Empty 'changed sentence': replace the number only.
+
+| line | as it stands | new value | changed sentence / note | source |
+|---|---|---|---|---|
+| 501 | \prelim{2} points of the best central system (static) | 0.45 points | …within 0.5 points of the best central measurement system on a static network (1.88 % vs FlashFlow 1.43 %)… | tab_headline |
+| 502 | \prelim{2.5}× better under hourly capacity changes | 1.7× | …is 1.7× better under hourly capacity changes (11.96 % vs 20.68 % for FlashFlow hourly)… | tab_headline |
+| 503 | recovers … in \prelim{15} minutes | 19 minutes (mean 18.8, worst seed 20) | …recovers from the loss of a quarter of the capacity in about 19 minutes… | tab_headline (5 %-absolute rule) |
+| 978 | $\thc=$\prelim{0.25} (capacity limit) | — (no cap in FINAL) | Remove the capacity-limit subsection; FINAL uses a daily staggered capacity test (anchored ĉ = s + ŷ) and continuous hot-relay probes instead (DESIGN.md Part 4). | CHOICE_REPORT.md |
+| 982 | \todo{keep this subsection only if … adopts the cap} | resolved: cap not adopted | Delete the subsection. | CHOICE_REPORT.md |
+| 1215 | \prelim{0.8} … twice its fair share from \prelim{0.85} | no threshold: ≤ 1.15× at every catch rate | A relay that serves recognised probes first stays within 1.15× of its fair share at catch rates 0.8–0.99 (1.04×, 1.15×, 1.15×). | tab_f7_gaming |
+| 1237 | \todo{Keep Prop. cap only if the cap is adopted…} | resolved: drop the proposition | State the capacity-test bound instead: a relay serving tests first reads its whole capacity and keeps ŷ (measured: probes + tests on the attacker's relays 1.91×). | tab_dr_attacks |
+| 1333 | \todo{All \prelim{blue} numbers are from rounds 5–6…} | resolved | All numbers below are from the final round (report seeds 3000–3009); remove the note. | — |
+| 1390 | Table 1, static σ = 0.67: 3.1 / 1.43 / 1.40 / 4.37 / 33.2 / 58.4 % | 1.88 / 1.43 / 1.40 / 4.37 / 33.2 / 58.4 % |  | tab_headline |
+| 1391 | Table 1, circuits > 25 s: 0.00 / 0.12 / 0.07 / 0.19 / 64.4 / 81.0 % | 0.002 / 0.12 / 0.07 / 0.19 / 64.4 / 81.0 % |  | tab_headline |
+| 1392 | Table 1, hourly changes: 8.1 / 23.8 / 20.7 / 67.3 / 82.5 / 88.7 % | 11.96 / 23.8 / 20.7 / 67.3 / 82.5 / 88.7 % |  | tab_headline |
+| 1393 | Table 1, 30–60 min after a drop: 1.6 / 47.6 / 35.5 / 58.6 / 34.8 / 46.1 % | 2.04 / 47.6 / 35.5 / 58.6 / 34.8 / 46.1 % (old metric; joint 11.95 / 62.1 / 48.9 / 91.3 / 62.5 / 76.7 %) |  | tab_headline |
+| 1394 | Table 1, recovery: 15 min / none / none / 35 / 23 / 23 min | 19 min (5 %-absolute: <5 % for good; mean 18.8, worst 20) / never / 138 min / never / never / never | Recovery row now uses the registered 5 %-absolute rule; R-rel / R-abs in the appendix. | tab_headline |
+| 1395 | Table 1, MirageFlow attacker share: 4.6 / 50.5 / – / – / 46.2 / – | 5.45 / 50.5 / 50.8 / – / 46.2 / – |  | tab_headline, tab_f8 |
+| 1409 | static excess \prelim{3.1\%} | 1.88 % |  | tab_headline |
+| 1410 | \prelim{1.4\%} for FlashFlow | 1.43 % |  | tab_headline |
+| 1412 | Tor's weights \prelim{58\%} | 58 % |  | tab_headline |
+| 1414 | PeerFlow \prelim{1.10\%} at σ = 0 | 1.10 % |  | tab_f1_efficiency |
+| 1423 | \prelim{0.00\%} circuits > 25 s | 0.002 % |  | tab_headline |
+| 1424 | \prelim{0.12\%} for FlashFlow | 0.12 % |  | tab_headline |
+| 1425 | p90 within \prelim{10 ms} of FlashFlow's | 10 ms lower (0.283 vs 0.293 s) | …and the 90th-percentile round trip is 10 ms lower than FlashFlow's. | tab_f5_rtt |
+| 1440 | hourly changes \prelim{8.1\%} vs \prelim{20.7\%} | 11.96 % vs 20.68 % |  | tab_headline |
+| 1441 | \prelim{23.8\%} daily | 23.80 % |  | tab_headline |
+| 1445 | recovers in \prelim{15} minutes, \prelim{1.6\%} at 30–60 min | 19 minutes (5 %-absolute, every seed; worst 20), 2.04 % | …our routing recovers in under 20 minutes in every seed, to 2.0 % excess 30–60 minutes after the drop… | tab_headline |
+| 1457 | long runs \prelim{7.3\%} to \prelim{11.4\%} | 10.9 % (0–3 h) to 21.0 % (9–12 h) | Over twelve hours of hourly changes, our excess rises from 10.9 % to 21.0 % given guard load, while FlashFlow's rises to 48 % (daily) and 28 % (hourly). | tab_f3_12h (old metric, 5 seeds) |
+| 1458 | FlashFlow \prelim{48\%} | 48.4 % (daily), 28.3 % (hourly) |  | tab_f3_12h |
+| 1473 | accomplices \prelim{9.9\%} capacity, \prelim{10.3\%} of choices | 9.94 % capacity, 9.92 % of choices (extreme updates, β = 0.2); 10.01 % (persistent) |  | tab_f4_capture (10 seeds) |
+| 1477 | drops a fifth of circuits → \prelim{1.4\%} of choices | 0.33 % of middle choices |  | tab_f7_gaming |
+| 1478 | kills circuits without an accomplice → \prelim{0\%} of exit choices | 0.00 % |  | tab_f7_gaming (selective DoS) |
+| 1480 | favours young circuits up to \prelim{80\%} | 80 % → 0.62× its fair share (below it) | A relay that favours young circuits for up to 80 % of exchanges falls below its fair share (0.62×), and one that inflates its baseline early stays at it (0.98×). | tab_f7_gaming |
+| 1485 | scanner-based \prelim{46–51\%} | 46–51 % |  | tab_f8 |
+| 1486 | ours \prelim{4.6\%} | 5.45 % (1.13× its fair share) |  | tab_f8 |
+| 1490 | probes: \prelim{0.8}, \prelim{0.85}, \prelim{40\%} at \prelim{0.95} | ≤ 1.15× at 0.8–0.99; 5.64 % of middle choices at 0.95 | A relay that serves recognised probes first gains at most 15 % at catch rates 0.8–0.99 (5.6 % of middle choices at 0.95 vs 4.9 % fair). | tab_f7_gaming |
+| 1491 | \prelim{40\%} of middle choices at \prelim{0.95} (continues 1490) | 5.64 % | See line 1490. | tab_f7_gaming |
+| 1492 | \todo{round-6 Q3 result} (with the capacity limit) | resolved: no capacity limit | Replace with the combined-attack limitation: co-resident relays that recognise probes and tests reach 12.6× (scanner-based systems 9.5–10.3×; a synchronised window would cut it to 2.3× at +1.0 pp static cost). | paper_numbers (limitation), CHOICE_REPORT.md |
+| 1499 | \todo{numbers from round 6, F9} | filled | Use tab_f9_ablation and tab_s_ablation (3 seeds). | tab_f9_ablation, tab_s_ablation |
+| 1506 | ablation: nothing 3.1 % / 15 min | 1.87 % / 18 min (5 %-abs, mean) |  | tab_f9_ablation |
+| 1507 | reading only the probed relay: – / none | 1.98 % / 57 min |  | tab_f9_ablation |
+| 1508 | coordinate cap: 370 % / – | 5.63 % / never (switching 17.6 %) |  | tab_s_ablation |
+| 1509 | step limit: todo | 1.88 % / 18 min (no measurable honest effect) |  | tab_f9_ablation |
+| 1510 | averaging within a member: todo | 1.48 % / 22 min (better static, slower recovery) |  | tab_f9_ablation, tab_s_ablation |
+| 1511 | coverage: todo | 3.70 % / 32 min |  | tab_f9_ablation |
+| 1512 | logarithmic cost: todo | 8.34 % / 34 min |  | tab_f9_ablation |
+| 1513 | capacity limit: todo | → replace the row by 'daily capacity test': 9.33 % / 24 min; and 'probe check': 9.06 % / never |  | tab_f9_ablation |
+| 1522 | \prelim{370\%} … \todo{Describe the remaining rows.} | 5.6 %; rows described | …removing the coordinate cap lets overloaded relays build their queue into their own baseline (5.6 % static, no recovery). Without the capacity test, static excess rises to 9.3 %; without the probe check the network never recovers from a drop; reading the whole path triples recovery time; coverage and the logarithmic cost each cost 2–6 points; the step limit has no measurable honest cost. | tab_rules |
+| 1530 | regret bound \todo{numbers} | bias term 0.77–2.18 of bounds 1.07–10.3 per update | …the measurement-error term dominates the bound (e.g. static middle: KL 0.36, step 0.0002, bias 1.77 of 2.12; regret 1.68); no interval exceeds it. | tab_a1_regret |
+| 1533 | Ψ within \todo{x}\% of its minimum | 0.29 % |  | tab_a1_equilibrium_gap |
+| 1535 | coefficient of variation \todo{x} | 0.14 |  | tab_a1_equilibrium_gap |
+| 1539 | warm-up \prelim{2–3} hours | 2.2 h (σ = 0), 3.1 h (σ = 0.67) |  | tab_c7_coldstart |
+| 1542 | 1,500 / 3,000 relays: \prelim{1.3\%} / \prelim{1.2\%} | 1.88 % / 1.76 % (FlashFlow 1.42 / 1.41 %); recovery 19–20 min |  | tab_f10_scaling (3 seeds) |
+| 1543 | \todo{rerun with the calibrated queue model} | resolved (central Shadow curve) | Remove the todo. | tab_f10_scaling |
+| 1582 | Spearman \prelim{0.43} / \prelim{0.40} | not rerun (Shadow) |  | — |
+| 1583 | \prelim{0.40} (continues 1582) | not rerun (Shadow) |  | — |
+| 1584 | \todo{Confirmation runs (T3).} | not run tonight |  | — |
+| 1592 | AUC \prelim{0.94} / \prelim{0.80} | not rerun (Shadow) |  | — |
+| 1593 | AUC \prelim{0.80} (continues 1592) | not rerun (Shadow) |  | — |
+| 1595 | \todo{T3: catch rate …} | not run tonight |  | — |
+| 1599 | \todo{S3: Ours against Tor's weights on three networks…} | not run tonight |  | — |
+| 1605 | probes \prelim{0.19\%} | 0.188 % |  | tab_a4_costs |
+| 1611 | agreement \prelim{41} KB/s, \prelim{5} s | 41.2 KB/s, 4.9 s |  | tab_a4_costs |
+| 1619 | \todo{Analytic speed-test traffic, if the cap is adopted.} | 0.033 % of relay-carried bytes | Speed tests: each relay is tested once a day for 30 s by ~15 circuits under its normal load: 0.033 % of relay-carried bytes (12 % of relays have more than 16.5 MB/s spare at ρ = 0.5). | tab_a4_costs |
+| 1908 | $\thc$ capacity limit \prelim{0.25} | row replaced | Replace by: daily capacity test & once per 24 h, staggered & ĉ = spare + predicted load. | DESIGN.md Part 4 |
 
