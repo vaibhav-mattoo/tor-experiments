@@ -2,7 +2,7 @@
 
 ## Stated limitation: combined attack
 
-Our worst measured attack combines three capabilities: **co-resident relays (MirageFlow n = 20) that recognise both probes (a = 0.95) and tests** reach **12.55× their fair share** (middle / exit 61.74 ± 2.79 / 56.86 ± 4.53 %; fair share 4.92 / 5.02 %; 5 seeds). We state this as a limitation. Each partial combination gains less (table below), and the worst single capability reaches 1.15× (favour probes a=0.95).
+Our worst measured attack combines three capabilities: **co-resident relays (MirageFlow n = 20) that recognise both probes (a = 0.95) and tests** reach **12.55× their fair share** (middle / exit 61.74 ± 2.79 / 56.86 ± 4.53 %; fair share 4.92 / 5.02 %; 5 seeds). We state this as a limitation. Each partial combination gains less (table below), and the worst single capability reaches 12.55× (MirageFlow n=20 + favour probes a=0.95 + favour tests, distinct /24s).
 
 | attack | capabilities | seeds | middle / exit share (%) | ratio to fair share | role |
 |---|---|---|---|---|---|
@@ -34,6 +34,7 @@ Ratio: max over middle/exit of the attacker's share ÷ the passive (fair) share 
 | baseline inflation +150 ms (first 2 h) | F7 | 4.83 ± 0.45 / 3.66 ± 0.28 | 0.98 |
 | MirageFlow n=5 | F8 | 5.27 ± 0.54 / 5.16 ± 0.22 | 1.07 |
 | MirageFlow n=20 (identical in one /24 or across /24s, since nothing groups by subnet) | F8 | 5.54 ± 0.93 / 5.36 ± 0.37 | 1.13 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests, distinct /24s | F8 | 61.74 ± 2.79 / 56.86 ± 4.53 | 12.55 |
 | capture: persistent | F4 | accomplices 10.01 ± 0.20 (capacity 9.94) | 1.01 |
 | capture: bait-and-switch | F4 | accomplices 9.97 ± 0.19 (capacity 9.94) | 1.00 |
 | capture: extreme β=0.2 | F4 | accomplices 9.92 ± 0.20 (capacity 9.94) | 1.00 |

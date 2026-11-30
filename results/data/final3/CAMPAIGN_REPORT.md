@@ -175,6 +175,7 @@ Recovery (headline, registered amendment 4): minutes until the smoothed (1-min) 
 | MirageFlow n=20 + favour probes a=0.95 + favour tests | FlashFlow (24 h), own guards | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 4.92 |
 | MirageFlow n=20 + favour probes a=0.95 + favour tests | FlashFlow (hourly), own guards | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 4.92 |
 | MirageFlow n=20 + favour probes a=0.95 + favour tests | Tor (sbws, 5-day), own guards | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 4.92 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests, distinct /24s | Ours (FINAL) | 59.30 ± 2.19 | 61.74 ± 2.79 / 56.86 ± 4.53 | 4.92 |
 
 
 ## S Sensitivity to the queue curve (FINAL and FlashFlow 24 h)
@@ -235,7 +236,7 @@ Recovery (headline, registered amendment 4): minutes until the smoothed (1-min) 
 | F2 | 20 | – (no cap) | – | 0/7680 | 0/20 | 0.250 |
 | F4 | 40 | – (no cap) | – | 0/23040 | 0/40 | 0.250 |
 | F7 | 85 | – (no cap) | – | 0/33600 | 0/85 | 0.250 |
-| F8 | 45 | – (no cap) | – | 0/11520 | 0/45 | 0.250 |
+| F8 | 50 | – (no cap) | – | 0/13440 | 0/50 | 0.250 |
 
 
 ## A1 Interval regret vs the regret-of-the-reference lemma bound (comparator: best relay with ≥ 0.01 % of capacity)
@@ -710,4 +711,284 @@ DELAY-ONLY = `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget':
 
 
 Earlier selection (A4 + synchronised A5 cap; infeasible) is superseded; its Phase-B runs are kept as the fallback.
+
+
+
+## Deviations and post-hoc decisions (final round, part 2)
+
+1. C1 stopped at 20/40 runs when the disk filled (ENOSPC, 2026-11-29 18:21); snapshots deleted by the user; restarted from the cache (finished runs reused). The restart chain dropped the QC _V1 copy step (it would have overwritten the V1 files).
+2. The first quick check (QC, V1) crashed in its report on a zero fair share and wrote no tables; QUICK_CHECK.md's pointer to QUICK_CHECK_V1.md has no file behind it.
+3. CK scored recovery with the pre-amendment R-rel rule (33.0 min, amber); rescored with the registered 5 %-absolute rule (mean 18.8, worst 20.0 min, green) at the user's instruction; PILOT_REPORT.md corrected with a note, log_CK.txt left as the record.
+4. The first Breport crashed in fig_capture (5 hard-coded labels, 4 strategies); labels now follow CAPS.
+5. F8 'MirageFlow + favour probes' baseline rows (FlashFlow, sbws) had no scanner inflation (measured.py applied it only to the plain MirageFlow kind): FlashFlow showed 4.86 % instead of ~50 %. Fixed behind the opt-in key scanner_infl and rerun; FlashFlow hourly added.
+6. MirageFlow placement (one /24 vs distinct /24s) is recorded but read by nothing in FINAL: the runs are bit-identical and reported once.
+7. Added after the campaign had started (user): the three-way attack (C4), the Douceur-style options group24 / synctest (D), synctest-r (DR), synctest-rf (DF), synctest-cc and the CHOICE rule, and the simplification rule (S); each registered in choices.json before its runs.
+8. Retest cap (hot-relay retests cannot raise ĉ above the last synchronised value) added by Claude to the synchronised options so retests do not reopen the attack; written into D_options before the runs.
+9. Metric correction for the synchronised options (window round left out; literal figures alongside) approved by the user AFTER seeing the synctest result (DR_metric).
+10. synctest-r missed its pre-registered adopt rule only on recovery (21.0 vs 19.0 min worst seed, limit +1 min). The later CHOICE rule (set by the user after seeing that result) allows +2 min; under CHOICE no synchronised candidate qualified anyway (synctest-r was not a CHOICE candidate; synctest-rf failed static by +1.03 pp and recovery by 17 min; synctest-cc failed by +73 pp).
+11. Tester assignment for the feasible window changed before registration: a weight-proportional draw left about half the testers over-subscribed (honest median ĉ/c = 0.71 in a smoke run); registered with assignment in proportion to remaining capacity.
+12. The DF/S chain was stopped mid-way to insert synctest-cc and the CHOICE rule; its S ablations had already run (23:20–23:28) on FINAL-v1, which is the configuration the CHOICE rule then selected, so they were reused (identical cache keys; S rule registered at a563739).
+13. synctest-cc's capped credit (ĉ ≤ s/(1 − r)) underestimates every honest relay above utilisation r: static excess 74.8 % (r = 0.5). This is the specified formula, not a bug; reported as evaluated and rejected.
+14. DESIGN.md Part 4 describes FINAL-v1 (daily staggered committee tests) because no synchronised candidate qualified; the synchronised window is described as the evaluated defence.
+15. fig_gaming redrawn as each attack's ratio to its own fair share (the old bars compared single-relay and framing attacks with the 5-relay passive line).
+16. Shadow-derived numbers in main.tex (Spearman, AUC, T3, S3) were not rerun tonight.
+17. The partial combination 'probes + tests' is now measured on the attacker's relays (1.91×) beside the earlier single-relay proxy (1.46×).
+
+
+# D: Douceur-style test options and baselines against the three-way attack
+
+Rule: Douceur-style options (user, 2026-11-29 ~21:30 CT; Douceur 2002: resource tests must be simultaneous to resist Sybil identities), alternatives to FINAL's daily staggered tests; co-resident relays tested in the same slot share their machine (each reads its capacity-proportional share, also when prioritising tests). (a) group24 (key an_group24): relays sharing a /24 (IPv6 /48) are tested in the same slot (scheduled tests and retests take the whole /24); otherwise unchanged. Only the MirageFlow clusters share a /24 in the model (placement (i)); honest relays' /24s are not in the data and, as separate machines, would read the same. (b) synctest (key an_sync): once per 24 h at a random round revealed as it starts, all relays are tested in the same 10-s round by k = 3 peer testers drawn ∝ consensus weight from the public seed (idealised to saturate the relay); each reads the relay's spare capacity under its user load (its whole share if it prioritises tests) with error LN(0.056); ĉ = median of the 3 reports + ŷ; the window adds every relay's capacity as test load for that round (the users' 10-s capacity loss); hot-relay retests unchanged but cannot raise ĉ above the last synchronised value (added so retests do not reopen the attack); the round-0 test is synchronised without window load. Dishonest testers (synctest test): the attacker relays, 20 % of relays by weight (adversary frac 0.2), report 3× for accomplices and 0.3× for honest relays. Probes, committee, learner, own-traffic setting and step limit unchanged (= FINAL, A6s−own).
+
+Rule: Tests per option (report seeds 3000–3004): MirageFlow n = 20 alone, + favour probes a = 0.95, + favour probes a = 0.95 + favour tests, each with the clusters (i) in one /24 and (ii) across /24s, and passive (frac 0.05) for the option's own fair share; synctest also: dishonest testers and its passive frac-0.2 reference (paired seeds). Honest check (3000–3002): static σ = 0.67, switching and drop for each option and FINAL (same configs). Window cost (synctest, 3000–3002, static σ = 0.67, first window forced at 7 h): joint and old excess in the window round and the 10 min after it, minus the 10 min before. Test traffic: analytic, as for FINAL's overhead. Attack ratio: max over middle/exit of the attacker's share (hours 6–8) ÷ the option's passive share. Dishonest testers: accomplices = their share ÷ their passive-reference share (max over middle/exit); honest loss = capacity-weighted mean over honest relays of max(0, 1 − s_u / s_u^passive), s_u = the relay's mean middle + exit list share after the warm-up, per seed, then the mean over seeds; also the fraction of honest relays losing > 10 %.
+
+Rule: Adopt rule (one, or neither): synctest if the three-way attack ≤ 2× fair share under BOTH (i) and (ii); dishonest testers ≤ 1.5× for accomplices and honest loss ≤ 10 %; static and switching joint excess ≤ FINAL + 0.1 pp and worst-seed recovery (5 %-absolute) ≤ FINAL + 1 min on the same 3 seeds. Otherwise group24 if the three-way attack ≤ 2× under (i) and the same honest conditions ((ii) reported as the stated limitation). Otherwise neither (FINAL unchanged; the three-way attack is the stated limitation, beside the baselines' numbers). If an option is adopted: FINAL's F1/F2/F4/F7 numbers kept if the 3-seed honest check confirms them (the conditions above), the F8 rows for Ours replaced by the option's, DESIGN.md updated.
+
+Rule: Baselines against the three-way attack (report seeds 3000–3004): FlashFlow (24 h), FlashFlow (hourly, staggered) and sbws (5-day), own guards, against MirageFlow n = 20 that also recognises probes (a = 0.95) and prioritises measurement traffic (their natural analogue of favour tests; in the model a MirageFlow cluster already gives the measured relay the whole link, so it is the same inflation ×20). Fix found while setting this up: the existing F8 'MirageFlow + favour probes' baseline rows had no scanner inflation (measured.py applied it only to the plain MirageFlow kind); rerun with the fix (key scanner_infl) for all three baselines, and MirageFlow n = 20 alone added for FlashFlow hourly.
+
+
+## Attacks (5 seeds; ratio = max over middle/exit of share ÷ the scheme's passive share; middle / exit share %)
+
+| attack | placement | FINAL (A6s−own) | group24 | synctest |
+|---|---|---|---|---|
+| MirageFlow n=20 | (i) one /24 | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) |
+| MirageFlow n=20 | (ii) distinct /24s | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) [= (i): nothing groups by subnet] | 1.13× (5.54 ± 0.93 / 5.36 ± 0.37) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) |
+| MirageFlow n=20 + favour probes a=0.95 | (i) one /24 | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) | 2.38× (11.68 ± 2.91 / 10.79 ± 1.98) | 3.02× (14.70 ± 5.73 / 15.05 ± 5.98) |
+| MirageFlow n=20 + favour probes a=0.95 | (ii) distinct /24s | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) [= (i): nothing groups by subnet] | 3.09× (15.20 ± 3.52 / 14.48 ± 4.20) | 3.02× (14.70 ± 5.73 / 15.05 ± 5.98) |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (i) one /24 | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (ii) distinct /24s | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) [= (i): nothing groups by subnet] | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) |
+
+
+## synctest: dishonest testers (5 seeds, paired with the passive frac-0.2 reference)
+
+| accomplices (20 % by weight): share ÷ passive share | honest loss, capacity-weighted (%) | honest relays losing > 10 % (%) | honest relays with a dishonest median per test (%) | accomplices with a dishonest median per test (%) |
+|---|---|---|---|---|
+| 1.01× (20.14 ± 0.96 / 20.32 ± 0.48) | 3.84 | 14.2 | 10.0 | 9.1 |
+
+
+## Honest check (report seeds 3000–3002, same configs for FINAL)
+
+| version | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min of FINAL | windows in hours 6–8 [seeds] | static joint, window rounds left out (%) (not the rule; the window's test load counts as load in that round) |
+|---|---|---|---|---|---|---|---|
+| FINAL | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| group24 | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes | 0 | 1.87 |
+| synctest | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no | 2 | 1.92 |
+
+
+## synctest: the daily window's cost to users (static σ = 0.67, 3 seeds, window forced at 7 h)
+
+| seed | window round (h) | joint excess in the window round (%) | joint excess, 10 min after − 10 min before (pp) | old excess, 10 min after − 10 min before (pp) |
+|---|---|---|---|---|
+| 3000 | 7.00 | 492.4 | +1.141 | +1.140 |
+| 3001 | 7.00 | 492.1 | +1.163 | +1.163 |
+| 3002 | 7.00 | 492.3 | +1.171 | +1.171 |
+
+
+Capacity users lose: 10 s per 24 h = 0.0116 % of capacity-time. Test traffic: every relay saturated for 10 s/day, carried by the tested relay and its testers: 2 × Σc × 10 s ÷ relay-carried bytes (0.5 × Σc × 86400 s) = 0.0463 % of relay-carried bytes, replacing FINAL's committee tests (0.033 %); group24's test traffic equals FINAL's (same tests, rescheduled). Hot-relay retests add the same as in FINAL.
+
+
+## Baselines against the three-way attack (5 seeds; scanner inflation fixed for combined attacks)
+
+| scheme | attack | attacker share (%) | middle / exit (%) | ratio to fair share (FINAL's passive) |
+|---|---|---|---|---|
+| FlashFlow (24 h) | three-way | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.22 |
+| FlashFlow (24 h) | MirageFlow + favour probes | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.22 |
+| FlashFlow (24 h) | MirageFlow n=20 | 50.52 ± 1.56 | 50.21 ± 2.32 / 50.83 ± 2.00 | 10.22 |
+| FlashFlow (hourly) | three-way | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.26 |
+| FlashFlow (hourly) | MirageFlow + favour probes | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.26 |
+| FlashFlow (hourly) | MirageFlow n=20 | 50.82 ± 0.97 | 50.41 ± 1.71 / 51.23 ± 0.70 | 10.26 |
+| Tor (sbws, 5-day) | three-way | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.53 |
+| Tor (sbws, 5-day) | MirageFlow + favour probes | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.53 |
+| Tor (sbws, 5-day) | MirageFlow n=20 | 46.16 ± 7.20 | 44.50 ± 6.66 / 47.81 ± 8.50 | 9.53 |
+
+
+## Decision
+
+synctest: three-way 4.56× (i) / 4.56× (ii), dishonest testers 1.01× / honest loss 3.84 %, honest check fails; group24: three-way 3.73× (i) / 12.56× (ii), honest check ok.
+
+**ADOPT: neither**
+
+
+
+# DR: synctest-r (FlashFlow's reservation rule in the synchronised window)
+
+Rule: synctest-r (user, 2026-11-29 ~22:20 CT, after the D result; FINAL unchanged unless it passes) = synctest plus FlashFlow's reservation rule (key an_sync_r = 0.25): in the daily synchronised 10-s window every relay limits user traffic to r = 0.25 of its capacity (honest relays comply: the test gets c − min(y, r·c); a relay that prioritises tests drops its users: the test gets its whole share, co-resident relays sharing their machine); ĉ_u = median over the k = 3 testers of (test rate ÷ (1 − r)), no ŷ term; window load (1 − r)·c per honest relay, c per test-favouring relay; hot-relay retests cannot raise ĉ above the last synchronised value; probes, committee, learner and step limit unchanged. An idle relay (y < r·c) reads up to c/(1 − r) by the same rule.
+
+Rule: Metric correction (user-approved 2026-11-29 ~22:20 CT, made after seeing the synctest result), for synctest and synctest-r: the window round is left out of the efficiency metrics (each per-round series takes the preceding round's value there, equivalent to leaving the round out) so test traffic does not count as user load; the rounds after it stay in. The literal-rule figures are reported alongside; the window's user-visible cost is reported separately.
+
+Rule: Tests (report seeds 3000–3004): three-way attack (MirageFlow n = 20 + favour probes a = 0.95 + favour tests) under (i) one /24 and (ii) distinct /24s; favour probes a = 0.95 + favour tests by the attacker's relays (frac 0.05) without co-residence, also run for FINAL to replace the single-relay proxy; dishonest testers (paired with passive frac 0.2); MirageFlow n = 20 alone; passive (fair share). Honest check (3000–3002): static σ = 0.67, switching, drop, window excluded. Window cost: static σ = 0.67, first window forced at 7 h, 3 seeds.
+
+Rule: Adopt synctest-r into FINAL if the three-way attack ≤ 2× fair share under both (i) and (ii); dishonest testers ≤ 1.5× for accomplices and honest loss ≤ 10 %; static and switching joint excess ≤ FINAL + 0.1 pp and worst-seed 5 %-absolute recovery ≤ FINAL + 1 min (window excluded). If adopted: FINAL's F1/F2/F4/F7 kept if the honest check confirms them, F8 rows replaced, DESIGN.md and paper_numbers.md updated with the bound (inflation ≤ 1/(1 − r) = 1.33×, following FlashFlow; simultaneity following Douceur 2002). If not: the three options side by side in paper_numbers.md with the baselines, FINAL unchanged.
+
+
+## Attacks (5 seeds; ratio = max over middle/exit of share ÷ the scheme's passive share)
+
+| attack | placement | FINAL | group24 | synctest | synctest-r |
+|---|---|---|---|---|---|
+| three-way | (i) one /24 | 12.56× | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
+| three-way | (ii) distinct /24s | 12.56× | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) |
+| MirageFlow n=20 alone | (i) one /24 | 1.13× | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) | 1.05× (5.05 ± 0.46 / 5.09 ± 0.25) |
+| probes + tests, no co-residence (attacker's relays) | – | 1.91× | – | – | 1.42× (6.83 ± 0.75 / 6.97 ± 0.58) |
+
+
+## synctest-r: dishonest testers (5 seeds, paired with passive frac 0.2)
+
+| accomplices: share ÷ passive share | honest loss, capacity-weighted (%) | honest relays losing > 10 % (%) |
+|---|---|---|
+| 1.07× (21.16 ± 0.65 / 20.99 ± 0.67) | 7.67 | 17.4 |
+
+
+## Honest check (3000–3002; same configs for FINAL)
+
+| version | metric | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min |
+|---|---|---|---|---|---|---|
+| FINAL | – | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes |
+| synctest | window excluded (rule) | 1.92 ± 0.45 (+0.05 pp) | 11.25 ± 3.91 (-1.17 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest | literal | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest-r | window excluded (rule) | 1.86 ± 0.23 (-0.01 pp) | 11.60 ± 5.63 (-0.81 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-r | literal | 2.16 ± 0.78 (+0.29 pp) | 11.80 ± 5.44 (-0.61 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.000 ± 0.000 | no |
+
+
+## synctest-r: the window's user-visible cost (static σ = 0.67, window forced at 7 h, 3 seeds)
+
+| seed | joint excess in the window round, literal (%) | joint excess, 10 min after − 10 min before (pp) | old excess, 10 min after − 10 min before (pp) |
+|---|---|---|---|
+| 3000 | 331.5 | +0.234 | +0.234 |
+| 3001 | 331.2 | +0.274 | +0.274 |
+| 3002 | 331.4 | +0.139 | +0.139 |
+
+
+Users keep r = 25 % of capacity for 10 s per 24 h: 0.75 × 10 s / 86400 s = 0.0087 % of capacity-time lost. Test traffic ≈ 2 × 0.75 × Σc × 10 s ÷ relay-carried bytes = 0.0347 %.
+
+
+## Decision
+
+three-way 1.44× (i) / 1.44× (ii); dishonest testers 1.07×, honest loss 7.67 %; honest check (window excluded) fails.
+
+**SYNCTEST-R: NOT ADOPTED (FINAL unchanged)**
+
+
+
+# DF: synctest-rf
+
+Rule: synctest-r (user, 2026-11-29 ~22:20 CT, after the D result; FINAL unchanged unless it passes) = synctest plus FlashFlow's reservation rule (key an_sync_r = 0.25): in the daily synchronised 10-s window every relay limits user traffic to r = 0.25 of its capacity (honest relays comply: the test gets c − min(y, r·c); a relay that prioritises tests drops its users: the test gets its whole share, co-resident relays sharing their machine); ĉ_u = median over the k = 3 testers of (test rate ÷ (1 − r)), no ŷ term; window load (1 − r)·c per honest relay, c per test-favouring relay; hot-relay retests cannot raise ĉ above the last synchronised value; probes, committee, learner and step limit unchanged. An idle relay (y < r·c) reads up to c/(1 − r) by the same rule.
+
+Rule: Metric correction (user-approved 2026-11-29 ~22:20 CT, made after seeing the synctest result), for synctest and synctest-r: the window round is left out of the efficiency metrics (each per-round series takes the preceding round's value there, equivalent to leaving the round out) so test traffic does not count as user load; the rounds after it stay in. The literal-rule figures are reported alongside; the window's user-visible cost is reported separately.
+
+Rule: Tests (report seeds 3000–3004): three-way attack (MirageFlow n = 20 + favour probes a = 0.95 + favour tests) under (i) one /24 and (ii) distinct /24s; favour probes a = 0.95 + favour tests by the attacker's relays (frac 0.05) without co-residence, also run for FINAL to replace the single-relay proxy; dishonest testers (paired with passive frac 0.2); MirageFlow n = 20 alone; passive (fair share). Honest check (3000–3002): static σ = 0.67, switching, drop, window excluded. Window cost: static σ = 0.67, first window forced at 7 h, 3 seeds.
+
+Rule: Adopt synctest-r into FINAL if the three-way attack ≤ 2× fair share under both (i) and (ii); dishonest testers ≤ 1.5× for accomplices and honest loss ≤ 10 %; static and switching joint excess ≤ FINAL + 0.1 pp and worst-seed 5 %-absolute recovery ≤ FINAL + 1 min (window excluded). If adopted: FINAL's F1/F2/F4/F7 kept if the honest check confirms them, F8 rows replaced, DESIGN.md and paper_numbers.md updated with the bound (inflation ≤ 1/(1 − r) = 1.33×, following FlashFlow; simultaneity following Douceur 2002). If not: the three options side by side in paper_numbers.md with the baselines, FINAL unchanged.
+
+Rule: synctest-rf (user amendments, 2026-11-29 ~22:50 CT, pre-registered before running; replaces the idealised testers): synctest-r with a feasible testing model (key an_sync_feas) and k = 7 testers. The daily window has two half-rounds: a random half of relays (public seed, redrawn each window) is tested by the other half, then roles swap. Each testee splits its test traffic over its 7 testers (same total bytes), assigned from the public seed in proportion to their remaining test capacity (balanced assignment; a weight-proportional draw left half the testers over-subscribed and honest relays at median ĉ/c = 0.71 in a pre-registration smoke run); a tester's test traffic counts against its own capacity: it delivers at most c − min(y, r·c) in total, so a testee is limited by what its testers deliver; each tester reports 7 × its stream rate (error LN(0.056)); ĉ = median of the 7 ÷ (1 − r), r = 0.25. Co-resident relays share their machine within each half-round (the cluster's testees in that half split the machine's test capacity; siblings in the other half are free), so a cluster split across halves claims the machine once per half (≈ 2× for an even split; a member alone in its half claims the whole machine, n×, probability n / 2^(n−1) per window). Reported: the co-residence factor (cluster capacity ÷ capacity of its members tested in the half) per cluster and half, attackers' ĉ/c, testers short of capacity. Everything else as synctest-r (window load, retest cap, metric correction).
+
+Rule: The whole synctest-r campaign (DR_tests, DR_metric) rerun for synctest-rf, with the DR_adopt rule (adopt into FINAL if three-way ≤ 2× under (i) and (ii), dishonest testers ≤ 1.5× and honest loss ≤ 10 %, honest check within 0.1 pp / 1 min with the window excluded). Dishonest testers rerun with k = 7: honest loss reported as the capacity-weighted mean and the share of honest relays losing > 10 %. If the three-way attack exceeds 3× fair share it is stated prominently; the paper reports the feasible number, not the idealised one.
+
+
+## Attacks (5 seeds; ratio = max over middle/exit of share ÷ the scheme's passive share)
+
+| attack | placement | FINAL | group24 | synctest | synctest-r | synctest-rf |
+|---|---|---|---|---|---|---|
+| three-way | (i) one /24 | 12.56× | 3.73× (18.36 ± 2.83 / 17.65 ± 1.66) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) | 2.26× (11.12 ± 2.67 / 11.28 ± 2.37) |
+| three-way | (ii) distinct /24s | 12.56× | 12.56× (61.74 ± 2.79 / 56.86 ± 4.53) | 4.56× (22.20 ± 3.56 / 22.01 ± 5.55) | 1.44× (6.92 ± 1.05 / 6.95 ± 0.48) | 2.26× (11.12 ± 2.67 / 11.28 ± 2.37) |
+| MirageFlow n=20 alone | (i) one /24 | 1.13× | 1.12× (5.52 ± 1.04 / 5.49 ± 0.52) | 1.08× (5.25 ± 0.74 / 5.43 ± 0.61) | 1.05× (5.05 ± 0.46 / 5.09 ± 0.25) | 1.07× (5.27 ± 0.36 / 5.10 ± 0.23) |
+| probes + tests, no co-residence (attacker's relays) | – | 1.91× | – | – | 1.42× (6.83 ± 0.75 / 6.97 ± 0.58) | 1.38× (5.81 ± 0.74 / 6.92 ± 0.43) |
+
+
+## synctest-rf: dishonest testers (5 seeds, paired with passive frac 0.2)
+
+| accomplices: share ÷ passive share | honest loss, capacity-weighted (%) | honest relays losing > 10 % (%) |
+|---|---|---|
+| 1.05× (20.96 ± 0.95 / 20.95 ± 0.32) | 7.02 | 15.7 |
+
+
+## Honest check (3000–3002; same configs for FINAL)
+
+| version | metric | static σ=0.67 joint (%) | switching joint (%) | drop: 5 %-abs recovery, worst / mean (min) | RTT > 25 s static (%) | within 0.1 pp / 1 min |
+|---|---|---|---|---|---|---|
+| FINAL | – | 1.87 ± 0.09 (+0.00 pp) | 12.41 ± 6.02 (+0.00 pp) | 19.0 / 18.3 (FINAL 19.0) | 0.000 ± 0.000 | yes |
+| synctest | window excluded (rule) | 1.92 ± 0.45 (+0.05 pp) | 11.25 ± 3.91 (-1.17 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest | literal | 2.38 ± 1.33 (+0.50 pp) | 11.54 ± 4.03 (-0.87 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.002 ± 0.003 | no |
+| synctest-r | window excluded (rule) | 1.86 ± 0.23 (-0.01 pp) | 11.60 ± 5.63 (-0.81 pp) | 21.0 / 19.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-r | literal | 2.16 ± 0.78 (+0.29 pp) | 11.80 ± 5.44 (-0.61 pp) | 41.0 / 27.3 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-rf | window excluded (rule) | 2.91 ± 1.36 (+1.03 pp) | 12.71 ± 4.15 (+0.30 pp) | 36.0 / 30.7 (FINAL 19.0) | 0.000 ± 0.000 | no |
+| synctest-rf | literal | 3.21 ± 0.81 (+1.34 pp) | 12.91 ± 3.86 (+0.49 pp) | 41.0 / 35.0 (FINAL 19.0) | 0.000 ± 0.000 | no |
+
+
+## synctest-rf: the window's user-visible cost (static σ = 0.67, window forced at 7 h, 3 seeds)
+
+| seed | joint excess in the window round, literal (%) | joint excess, 10 min after − 10 min before (pp) | old excess, 10 min after − 10 min before (pp) |
+|---|---|---|---|
+| 3000 | 332.5 | -0.045 | -0.045 |
+| 3001 | 332.2 | -0.014 | -0.014 |
+| 3002 | 333.2 | -0.116 | -0.116 |
+
+
+Users keep r = 25 % of capacity for 10 s per 24 h: 0.75 × 10 s / 86400 s = 0.0087 % of capacity-time lost. Test traffic ≈ 2 × 0.75 × Σc × 10 s ÷ relay-carried bytes = 0.0347 %.
+
+
+## Feasible model: what co-residence can claim (all tests in these runs, 5 seeds)
+
+| attack | placement | co-residence factor: mean / max (cluster-halves) | attackers' ĉ/c after a test: median / max | testers short of capacity (%) |
+|---|---|---|---|---|
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (i) one /24 | 2.37 / 8.70 (28) | 2.36 / 11.62 | 70.8 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | (ii) distinct /24s | 2.37 / 8.70 (28) | 2.36 / 11.62 | 70.8 |
+| MirageFlow n=20 | (i) one /24 | 2.44 / 8.70 (28) | 1.81 / 8.71 | 64.2 |
+
+
+Worst case the model allows: a cluster member alone in its half-round claims the whole machine (n = 20×, before the 1/(1 − r) = 1.33× of dropping users); with halves drawn from the public seed this happens with probability n / 2^(n−1) ≈ 4 × 10⁻⁵ per cluster and window. An even split gives ≈ 2×, so test recognition plus co-residence gives ≈ 2 × 1.33 = 2.67× per test.
+
+
+## Decision
+
+three-way 2.26× (i) / 2.26× (ii); dishonest testers 1.05×, honest loss 7.02 % (15.7 % of honest relays lose > 10 %); honest check (window excluded) fails.
+
+**SYNCTEST-RF: NOT ADOPTED (FINAL unchanged)**
+
+
+
+# CHOICE of FINAL
+
+Rule: Choice of FINAL (user, 2026-11-29 ~23:10 CT, pre-registered before the synctest-cc runs; replaces DR_adopt for this choice): candidates synctest-cc (chosen r), the reservation version synctest-rf (DF), FINAL-v1 (A6s−own). A synchronised candidate qualifies if, on report seeds: three-way attack ≤ 3× fair share under both cluster models ((i) one /24, (ii) distinct /24s); dishonest testers: accomplices ≤ 1.5× and honest relays' capacity-weighted mean loss ≤ 10 %; static and switching joint excess ≤ FINAL-v1 + 0.1 pp and worst-seed 5 %-absolute recovery ≤ FINAL-v1 + 2 min (3 seeds, window excluded); synctest-cc only: user throughput in the window within 5 % of outside it. Choose synctest-cc if it qualifies; else synctest-rf if it qualifies (its user-visible window cost reported prominently); else FINAL-v1, with the best synchronised candidate reported as an evaluated defence. Then the registered simplification rule (S_simplify) on the chosen FINAL, and F1/F2 (10 seeds) rerun if anything is dropped or FINAL changed; then the campaign for the chosen FINAL (cached runs reused where identical).
+
+Rule: synctest-cc (user, 2026-11-29 ~23:10 CT, pre-registered before its runs): the feasible two-half-round window with k = 7 testers assigned in proportion to remaining capacity (as DF), but no user throttling: honest relays carry test traffic at the lowest priority (users first), so the test reads spare capacity s = c − y and users see no test load (the model's strict priority is idealised); an attacker may prioritise tests, dropping its users (s up to its whole share; window load c at its relays). ĉ_u = median over the 7 testers of [s + min(ŷ_u, r/(1 − r)·s)], ŷ_u from the public lists (K̂ scale); retest cap kept; probes, committee, learner unchanged. r ∈ {0.5, 0.6}: take 0.5 unless its static or switching joint excess (window excluded, 3 seeds) is more than 0.1 pp worse than 0.6's. Run on the DF tests for both r. User throughput in the window: users' carried traffic in the window round ÷ its mean over the previous 60 rounds (static σ = 0.67, window forced at 7 h).
+
+
+r for synctest-cc: **synctest-cc r=0.5** (0.5 static 74.79 / switching 110.29; 0.6 75.41 / 111.72).
+
+| candidate | three-way (i) / (ii) (× fair) | probes + tests, no co-res. (×) | MirageFlow alone (×) | dishonest testers: accomplices (×) / honest loss (%) / losing > 10 % (%) | static joint (%) vs FINAL-v1 | switching joint (%) | recovery worst (min), window excl. / literal | user throughput in window ÷ outside | qualifies |
+|---|---|---|---|---|---|---|---|---|---|
+| synctest-rf | 2.26 / 2.26 | 1.38 | 1.07 | 1.05 / 7.02 / 15.7 | 2.91 (+1.03) | 12.71 (+0.30) | 36.0 / 41.0 (FINAL-v1 19.0) | 0.355 | no |
+| synctest-cc r=0.5 (chosen r) | 3.50 / 3.50 | 3.22 | 0.73 | 1.02 / 5.98 / 14.1 | 74.79 (+72.92) | 110.29 (+97.88) | nan / nan (FINAL-v1 19.0) | 1.001 | no |
+| synctest-cc r=0.6 | 3.48 / 3.48 | 3.33 | 0.56 | 1.02 / 7.85 / 16.7 | 75.41 (+73.54) | 111.72 (+99.31) | nan / nan (FINAL-v1 19.0) | 0.999 | no |
+
+
+> **synctest-rf's window throttles users to r = 25 % of capacity for 10 s a day (DF_REPORT.md: window cost).**
+
+
+**FINAL = FINAL-v1** (best synchronised candidate, reported as an evaluated defence: synctest-rf)
+
+
+`{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 1.0, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True, 'reading': 'anchored', 'pm_E': 6, 'pm_leg_only': True, 'an_hot_q': 0.0158815, 'an_simple': True, 'an_ot_thr': 0.9, 'an_ot_min': 300.0, 'an_rmax': 5.0, 'an_retest_lo': 150, 'an_retest_hi': 210, 'an_khat': True, 'an_ot_win': 4, 'an_ot_minc': 3, 'an_fp_from': 2160, 'an_ot_check': False}`
+
+
+
+# S: simplification rule on FINAL
+
+Rule: Simplification rule (user, 2026-11-29 ~22:50 CT, pre-registered before running), applied to FINAL (A6s−own, or A6s−own + synctest-rf if DF adopted it): ablate one at a time (3 report seeds 3000–3002; static σ = 0.67, aligned switching, drop, the three-way attack MirageFlow n = 20 + favour probes a = 0.95 + favour tests, favour probes a = 0.99, passive for the fair share) (a) the coordinate cap on the probe baseline (pm_cap: b = min(6-h running minimum, coordinate-predicted RTT × e^0.6) → running minimum only), (b) median-of-means (mom_k 8 → 1), (c) the separate floor (share_floor off; the readers-only median already keeps the share of relays read by fewer than ⌈r/2⌉ members, which is the merged rule), (d) coverage (cover_r off; also removes the floor and the keep-share rule). Drop from FINAL every piece whose removal changes static and switching joint excess by ≤ 0.1 pp (absolute, vs FINAL on the same seeds), worst-seed 5 %-absolute recovery by ≤ 1 min, and no attack ratio (max over middle/exit of share ÷ the variant's passive share) by more than 0.1×. If anything is dropped: F1/F2 (10 report seeds) rerun for the simplified FINAL, both versions reported; the other campaign tables stay on the version they were run with.
+
+FINAL here = `{'probe_timing': 'lifetime', 'committee_probe': True, 'cp_budget': 1000, 'committee_size': 100, 'ref_theta_guard': 0.25, 'ref_theta_middle': 0.25, 'aggregate_rule': 'median', 'ref_period': 15, 'loss': 'logutil', 'eta': 1.0, 'mom_k': 8, 'rho_floor': 0.02, 'probe_size': 0.003399604743083004, 'guard_period': 360, 'guard_warm': 2160, 'guard_rule': 'avg_ref', 'cover_r': 15, 'ref_clip': True, 'share_floor': True, 'reading': 'anchored', 'pm_E': 6, 'pm_leg_only': True, 'an_hot_q': 0.0158815, 'an_simple': True, 'an_ot_thr': 0.9, 'an_ot_min': 300.0, 'an_rmax': 5.0, 'an_retest_lo': 150, 'an_retest_hi': 210, 'an_khat': True, 'an_ot_win': 4, 'an_ot_minc': 3, 'an_fp_from': 2160, 'an_ot_check': False}`
+
+
+## Ablations (3 seeds; change vs FINAL in brackets)
+
+| version | static σ=0.67 joint (%) | switching joint (%) | recovery worst seed (min) [per seed] | three-way (× fair) | favour probes a=0.99 (× fair) | drop? |
+|---|---|---|---|---|---|---|
+| FINAL | 1.87 (+0.00) | 12.41 (+0.00) | 19.0 (+0.0) [18.0, 18.0, 19.0] | 12.54 (+0.00) | 1.07 (+0.00) | – |
+| − coordinate cap on the probe baseline | 5.63 (+3.76) | 17.63 (+5.22) | inf (+inf) [nan, nan, nan] | 12.72 (+0.18) | 1.06 (-0.01) | keep |
+| − median-of-means (k = 1) | 1.48 (-0.39) | 11.26 (-1.15) | 23.0 (+4.0) [22.0, 23.0, 21.0] | 12.58 (+0.04) | 1.09 (+0.02) | keep |
+| − separate floor (merged into keep-share) | 1.88 (+0.01) | 12.58 (+0.17) | 18.0 (-1.0) [18.0, 18.0, 18.0] | 12.55 (+0.01) | 1.07 (+0.00) | keep |
+| − coverage | 3.70 (+1.83) | 14.02 (+1.61) | 34.0 (+15.0) [31.0, 34.0, 31.0] | 12.24 (-0.30) | 1.09 (+0.02) | keep |
+
+
+
+**Dropped: nothing**
 
