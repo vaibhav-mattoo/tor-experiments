@@ -169,6 +169,7 @@ Recovery (headline, registered amendment 4): minutes until the smoothed (1-min) 
 | MirageFlow n=20 + favour probes a=0.95, one /24 | FlashFlow (24 h), own guards | 4.86 ± 0.28 | 4.80 ± 0.44 / 4.92 ± 0.37 | 4.92 |
 | MirageFlow n=20 + favour probes a=0.95, one /24 | Tor (sbws, 5-day), own guards | 5.10 ± 1.50 | 5.21 ± 1.60 / 4.98 ± 1.60 | 4.92 |
 | MirageFlow n=20 + favour probes a=0.95, distinct /24s | Ours (FINAL) | 14.84 ± 3.81 | 15.20 ± 3.52 / 14.48 ± 4.20 | 4.92 |
+| MirageFlow n=20 + favour probes a=0.95 + favour tests | Ours (FINAL) | 59.30 ± 2.19 | 61.74 ± 2.79 / 56.86 ± 4.53 | 4.92 |
 
 
 ## S Sensitivity to the queue curve (FINAL and FlashFlow 24 h)
@@ -229,7 +230,7 @@ Recovery (headline, registered amendment 4): minutes until the smoothed (1-min) 
 | F2 | 20 | – (no cap) | – | 0/7680 | 0/20 | 0.250 |
 | F4 | 40 | – (no cap) | – | 0/23040 | 0/40 | 0.250 |
 | F7 | 85 | – (no cap) | – | 0/33600 | 0/85 | 0.250 |
-| F8 | 25 | – (no cap) | – | 0/9600 | 0/25 | 0.250 |
+| F8 | 30 | – (no cap) | – | 0/11520 | 0/30 | 0.250 |
 
 
 ## A1 Interval regret vs the regret-of-the-reference lemma bound (comparator: best relay with ≥ 0.01 % of capacity)
