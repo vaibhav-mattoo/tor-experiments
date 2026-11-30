@@ -1,0 +1,5 @@
+=== DF-run start Sun Nov 29 10:59:53 PM CST 2026
+running 47 / 244 configs
+  done 20/47  6.8 min
+  done 40/47  13.2 min
+  done 47/47  15.0 min

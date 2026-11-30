@@ -1,0 +1,4 @@
+attack,placement,co-residence factor: mean / max (cluster-halves),attackers' ĉ/c after a test: median / max,testers short of capacity (%)
+MirageFlow n=20 + favour probes a=0.95 + favour tests,(i) one /24,2.37 / 8.70 (28),2.36 / 11.62,70.8
+MirageFlow n=20 + favour probes a=0.95 + favour tests,(ii) distinct /24s,2.37 / 8.70 (28),2.36 / 11.62,70.8
+MirageFlow n=20,(i) one /24,2.44 / 8.70 (28),1.81 / 8.71,64.2
